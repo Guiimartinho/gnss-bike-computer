@@ -44,6 +44,9 @@ sys.path.insert(0, str(HERE))
 import mpn as MPN  # noqa: E402
 
 SAIDA = HERE.parent / "fabricacao"
+# this order's sheets go apart: the owner buys at LCSC and DigiKey
+# (lcsc_digikey.py, 2026-10-26), whose sheets carry the same names
+PEDIDO = SAIDA / "mouser"
 API = "https://api.mouser.com/api/v1/search/partnumber?apiKey="
 # small passives are cheap at ten and easy to lose: a few spares each
 PASSIVOS = ("C", "R", "L", "FB", "JP")
@@ -174,7 +177,8 @@ def main() -> int:
     achados = consultar([p["mpn"] for p in pedidos])
     total, n_mouser = 0.0, 0
     saindo = []
-    saida = SAIDA / f"mouser-{variante}.csv"
+    PEDIDO.mkdir(exist_ok=True)
+    saida = PEDIDO / f"mouser-{variante}.csv"
     with open(saida, "w", encoding="utf-8", newline="") as f:
         w = csv.writer(f)
         w.writerow(["Mouser No", "Mfr No", "Manufacturer", "Quantity", "Unit Price (USD)",
@@ -205,12 +209,12 @@ def main() -> int:
     # the customer number goes on the order and on the bags: the project's
     # name and the designators
     pela_lcsc.sort(key=lambda x: x[4])
-    saida_lcsc = SAIDA / f"lcsc-{variante}.xlsx"
+    saida_lcsc = PEDIDO / f"lcsc-{variante}.xlsx"
     planilha(saida_lcsc, ["LCSC Part Number", "Quantity", "Manufacturer", "Manufacturer Part Number",
                           "Customer Part Number", "Note"],
              [[codigo, q, fab, num, f"GNSS Bike {refs}", motivo]
               for codigo, q, fab, num, refs, motivo in pela_lcsc])
-    saida_dk = SAIDA / f"digikey-{variante}.xlsx"
+    saida_dk = PEDIDO / f"digikey-{variante}.xlsx"
     planilha(saida_dk, ["Digi-Key Part Number", "Manufacturer Part Number", "Manufacturer", "Quantity",
                         "Customer Reference", "Reference Designator", "Note"],
              [[codigo, num, fab, q, f"GNSS Bike {refs}", refs, nota]

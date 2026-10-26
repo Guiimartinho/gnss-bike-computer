@@ -362,7 +362,10 @@ python hardware_gnssbike/cad/make_fab.py              # as BOMs
 python hardware_gnssbike/cad/mouser.py jdi 2          # tela e numero de placas
 ```
 
-O resultado vai para `hardware_gnssbike/fabricacao/`, um arquivo por loja:
+Em 2026-10-26 o dono escolheu comprar na LCSC e na DigiKey
+([abaixo](#compra-sem-a-mouser-lcsc-e-digikey)); este pedido fica para
+comparar. O resultado vai para `hardware_gnssbike/fabricacao/mouser/`, um
+arquivo por loja:
 
 - `mouser-<tela>.csv`, no formato que a ferramenta de BOM da Mouser aceita,
   com uma linha por peça, como o projeto da Mouser as junta;
@@ -497,10 +500,11 @@ nunca rolo. As credenciais da DigiKey são pessoais: ficam em
 
 ```sh
 python hardware_gnssbike/cad/make_fab.py                  # as BOMs
-python hardware_gnssbike/cad/lcsc_digikey.py jdi 2 lcsc   # tela, placas e a loja que vem primeiro
+python hardware_gnssbike/cad/lcsc_digikey.py jdi 5 lcsc   # tela, placas e a loja que vem primeiro
 ```
 
-As planilhas vão para `hardware_gnssbike/fabricacao/sem-mouser/`:
+É o pedido que o dono escolheu em 2026-10-26, e as planilhas vão para
+`hardware_gnssbike/fabricacao/`, ao lado dos arquivos da JLCPCB:
 `lcsc-<tela>.xlsx` e `digikey-<tela>.xlsx`, com preço, estoque e o motivo de
 cada linha que foi para a segunda loja. O que o dono já comprou fica em
 `mpn.JA_COMPRADO` e não entra em pedido nenhum, nem no da Mouser.

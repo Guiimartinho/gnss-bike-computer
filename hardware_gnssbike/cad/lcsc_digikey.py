@@ -43,7 +43,8 @@ sys.path.insert(0, str(HERE))
 import mouser as MO  # noqa: E402
 import mpn as MPN  # noqa: E402
 
-SAIDA = MO.SAIDA / "sem-mouser"
+# the order the owner buys (2026-10-26), next to the fab files
+SAIDA = MO.SAIDA
 LCSC = "https://wmsc.lcsc.com/ftps/wm/product/detail?productCode="
 DK = "https://api.digikey.com"
 UA = {"User-Agent": "gnssbike-pedido/1.0"}
@@ -301,7 +302,7 @@ def main() -> int:
           f"precos das lojas em US$, sem frete nem imposto")
     for loja, saida in ((primeira, saida_lcsc if primeira == "lcsc" else saida_dk),
                         (outra, saida_dk if primeira == "lcsc" else saida_lcsc)):
-        print(f"  sem-mouser/{saida.name}: {len(lojas[loja])} linhas, US$ {total(lojas[loja]):.2f}")
+        print(f"  {saida.name}: {len(lojas[loja])} linhas, US$ {total(lojas[loja]):.2f}")
         if loja == outra:
             for ln, o in lojas[loja]:
                 print(f"    {','.join(ln['refs'])[:32]}: {o['codigo']} {o['mpn']} x{o['q']} - {motivo(ln, loja, primeira)}")
