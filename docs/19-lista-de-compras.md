@@ -515,6 +515,10 @@ nem imposto:
 | Sharp | LCSC | 60 linhas, 120,71 | 11 linhas, 207,13 | **327,84** |
 | Sharp | DigiKey | 12 linhas, 11,25 | 59 linhas, 344,27 | 355,52 |
 
+Para 5 placas da JDI, no mesmo dia: US$ 369,21 com a LCSC primeiro (LCSC
+252,05 em 58 linhas, DigiKey 117,16 em 10) e US$ 424,71 com a DigiKey
+primeiro (LCSC 20,23, DigiKey 404,48).
+
 Com a LCSC primeiro, a DigiKey leva:
 - o nPM1300;
 - a flash, que o `mpn.DIGIKEY` manda para lá (US$ 3,29 contra 6,43 na LCSC);

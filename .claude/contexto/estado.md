@@ -24,7 +24,7 @@ Registro que saiu do [`CLAUDE.md`](../../CLAUDE.md) em 2026-10-16 (era a seção
   - **Gerbers de 2026-10-19:** gerados de novo, mudou só a data, porque a placa não mudou no cobre desde então.
   - **LCSC e DigiKey juntas:** vendem tudo, menos a JDI (conferido linha a linha).
   - **`lcsc_digikey.py`:** divide o pedido entre as duas, pela API de produto da LCSC e pela API da DigiKey. As credenciais do dono ficam em `.claude/local/digikey_api.json`; mande só para `api.digikey.com` e nunca imprima.
-  - **Pedido de 2 placas da JDI:** US$ 165,12 com a LCSC primeiro, sem frete.
+  - **Pedido da JDI com a LCSC primeiro, sem frete:** US$ 165,12 para 2 placas; US$ 369,21 para 5, as planilhas que estão em `fabricacao/sem-mouser/`.
   - **nPM1300:** zerou na LCSC e na JLCPCB.
   - **Módulo ME54BS13:** o dono comprou. Com a JDI, fica em `mpn.JA_COMPRADO`, fora dos pedidos.
 - **Em aberto da fase 6:** o teste com cabo (o `$QRY` foi respondido em 2026-09-23).
