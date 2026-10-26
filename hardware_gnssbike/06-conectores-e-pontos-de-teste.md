@@ -61,7 +61,7 @@ flowchart LR
 | Conector | Origem da pinagem | Quem fecha o assunto |
 |---|---|---|
 | `J101` USB-C | **padrão da indústria**: USB Type-C, receptáculo de 16 contatos (USB 2.0) | a norma define os sinais; o desenho da Molex dá o número do pad no footprint |
-| `J102` bateria | **escolha deste projeto** — não existe padrão para isto | o fabricante do pack, antes de fechar o pedido |
+| `J102` bateria | **escolha deste projeto** — não existe padrão para isto | o dono, que crimpa o cabo na bateria pronta do AliExpress |
 | `J201` depuração | **conferido em 2026-09-25** na ficha `TC2030-CTX_1.pdf` da Tag-Connect: 1 `VCC`, 2 `SWDIO`, 3 `nRESET`, 4 `SWCLK`, 5 `GND`, 6 `SWO`. O projeto tinha o reset no 6 e foi corrigido | ficha oficial da Tag-Connect |
 | `J202` depuração, conector | **padrão da ARM** (Cortex Debug Connector, 10 vias): 1 `VTref`, 2 `SWDIO`, 3 `GND`, 4 `SWDCLK`, 5 `GND`, 6 `SWO`, 7 chave, 8 TDI, 9 `GNDDetect`, 10 `nRESET`; é a pinagem do adaptador Cortex-M de 9 vias do J-Link | a norma; a peça (Samtec FTSH-105-01-L-DV-K ou equivalente) ainda não foi escolhida |
 | `J401` display | **ficha do fabricante**, e a mesma ordem nas duas telas | fichas JDI LPM027M128B Ver.01 e Sharp LS027B7DH01A (LD-28305A) |
@@ -144,10 +144,12 @@ a parede da caixa, por cima do diodo `D102`; a célula fica debaixo da placa.
 
 > [!IMPORTANT]
 > **A pinagem abaixo é escolha deste projeto.** Não existe padrão de
-> indústria para conector de bateria: cada fabricante de pack monta o cabo
-> como o cliente pedir, e é o cliente que erra. A proposta abaixo é
-> argumentada contato a contato justamente para poder ser discutida com o
-> fabricante do pack antes de a placa ir para fabricação.
+> indústria para conector de bateria. A bateria é pronta, do AliExpress
+> (requisito do dono, 2026-10-26): chega com 2 ou 3 fios e outro conector,
+> e o dono corta o conector e crimpa a SHR-06V-S-B seguindo a tabela:
+> vermelho nos contatos 1 e 6, preto nos 2 e 5, o fio do NTC no 3. Para
+> chegar a dois contatos, emende um fio a mais no vermelho e no preto: os
+> pares dobrados cortam a queda que o medidor lê (abaixo).
 
 ### O que o conector precisa levar
 
@@ -187,7 +189,7 @@ que a queda sobre ela entra direto na tensão que o medidor usa para
 estimar a carga. Dobrar os contatos corta essa queda pela metade.
 
 **A ordem é um palíndromo, de propósito.** Lida ao contrário — que é
-exatamente o que acontece quando o fabricante do pack numera o cabo pela
+exatamente o que acontece quando quem crimpa o cabo numera a carcaça pela
 face oposta —, `VBAT+, GND, NTC, NTC, GND, VBAT+` continua sendo
 `VBAT+, GND, NTC, NTC, GND, VBAT+`. Um cabo espelhado troca **só os dois
 NTC entre si**, e os dois são a mesma peça, 10 kΩ com B3380, na mesma
@@ -663,7 +665,7 @@ Honesto, item a item:
 | **`J101`: nome do contato contra o número do pad** | a pinagem acima é a norma do USB-C, que não muda; o que muda de fabricante para fabricante é a numeração do footprint. O desenho da Molex **não foi lido nesta sessão** | desenho do 2036150003 rev. A |
 | **`J101`: quais oito contatos a Molex omite** | [15](../docs/15-avaliacao-componentes.md#usb-c-e-proteção) diz "16 pinos"; que os ausentes sejam `A2`, `A3`, `A10`, `A11`, `B2`, `B3`, `B10` e `B11` é **dedução da norma**, não leitura do desenho | o mesmo desenho |
 | **`J101`: carcaça direto ao `GND` ou por RC** | aqui vai direto, que é o comum num aparelho a bateria e sem terra; há projetos que põem um RC | decisão de layout |
-| **`J102`: a pinagem inteira** | é proposta deste documento, e o fabricante do pack é quem monta o cabo. **Conferir antes de fechar o pedido** ([19](../docs/19-lista-de-compras.md#antes-de-fechar-o-pedido)) | fabricante do pack |
+| **`J102`: a pinagem inteira** | é proposta deste documento, e o dono crimpa o cabo na bateria pronta. **Conferir os fios da bateria que chegar**, sobretudo qual é o do NTC ([19](../docs/19-lista-de-compras.md#antes-de-fechar-o-pedido)) | o dono |
 | **`J102`: os dois NTC referenciados ao negativo da célula** | é o que faz quatro sinais caberem em seis vias; com termistores isolados o conector muda para oito | especificação do pack |
 | **`J102`: NTC do pack ou NTC de placa** | os dois juntos dão 5 kΩ, que o AEM10900 lê como 44,4 °C contra um limite de 45 °C, e a carga solar morre | decisão do dono |
 | **`J102`: para que lado sai o cabo** | o prefixo `SM` da JST é entrada lateral; no footprint do KiCad as ilhas de sinal ficam em y −2 e as de fixação em y +1,875, e a boca é do lado das de fixação (+y). Com 270° na placa a boca aponta para a esquerda. O desenho da JST **não foi lido aqui**: conferir a boca no catálogo eSH antes de fabricar | catálogo SH da JST |

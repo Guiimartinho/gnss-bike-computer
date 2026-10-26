@@ -270,4 +270,4 @@ layout. **Nada disto foi feito.**
 | **Ordem das cinco vias do conector da luz** — a ficha já diz que são **5 vias, passo 0,5 mm**, num conector à parte do de 10 vias dos sinais; falta qual é anodo e qual é catodo | ficha em mãos ou amostra |
 | **Peça do conector de 5 vias** do `J402` | escolha de componente |
 | **Orientação do divisor do `DIS_STO_CH`** | ficha do AEM10900 |
-| **Onde fica o NTC do JEITA na célula** | fabricante do pack |
+| **Onde fica o NTC do JEITA na célula** | a bateria pronta que chegar |
