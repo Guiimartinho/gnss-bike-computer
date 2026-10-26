@@ -18,7 +18,7 @@ Lista de materiais do protótipo da placa nova, com cada peça validada em duas 
 > `VBUS` passou a ser o PESD24VS1UL; o buzzer, o Same Sky CPT-12123; e os
 > capacitores ganharam código da LCSC.
 
-**Nesta página:** [Como a lista foi validada](#como-a-lista-foi-validada) · [Resultado](#resultado) · [Trocas](#trocas) · [Correções de integração](#correções-de-integração) · [Lista por bloco](#lista-por-bloco) · [Passivos](#passivos) · [Placas de avaliação e ferramentas](#placas-de-avaliação-e-ferramentas) · [Custo](#custo) · [Compras fora da DigiKey](#compras-fora-da-digikey) · [Antes de fechar o pedido](#antes-de-fechar-o-pedido) · [Referências](#referências)
+**Nesta página:** [Como a lista foi validada](#como-a-lista-foi-validada) · [Resultado](#resultado) · [Trocas](#trocas) · [Correções de integração](#correções-de-integração) · [Lista por bloco](#lista-por-bloco) · [Passivos](#passivos) · [Placas de avaliação e ferramentas](#placas-de-avaliação-e-ferramentas) · [Custo](#custo) · [Compras fora da DigiKey](#compras-fora-da-digikey) · [Compra na Mouser](#compra-na-mouser) · [Compra sem a Mouser](#compra-sem-a-mouser-lcsc-e-digikey) · [Antes de fechar o pedido](#antes-de-fechar-o-pedido) · [Referências](#referências)
 
 ## Como a lista foi validada
 
@@ -57,7 +57,7 @@ O resultado das duas passagens de 2026-09-18, como ficou registrado:
 Na compra, as pendências de hoje são outras ([revisão](../hardware_gnssbike/11-revisao-do-esquematico.md#fim-de-vida-e-fornecimento)):
 
 - **A tela JDI LPM027M128C está fora de venda**: nenhum distribuidor autorizado a vende, e a Switch Science, o último listado, encerrou a venda. Só se compra no mercado paralelo, sem garantia. A decisão D1 do dono manda comprar agora todas as telas do lote, mais duas de reserva; a placa aceita também a Sharp, que está ativa ([Display](#display)).
-- **Duas peças vão consignadas na JLCPCB**: o módulo ME54BS13, que a LCSC não vende, e a flash MX25R6435F, com 2 peças na JLCPCB em 2026-10-18. O nPM1300 vai também, se as 51 peças que a LCSC tinha naquele dia acabarem.
+- **Duas peças vão consignadas na JLCPCB**: o módulo ME54BS13, que a LCSC não vende (o dono já o comprou, em 2026-10-26), e o nPM1300, que zerou na LCSC e na JLCPCB em 2026-10-26 (eram 51 em 2026-10-18). A flash MX25R6435F, com 2 peças na JLCPCB em 2026-10-18, tinha 357 em 2026-10-26: sai do estoque deles se ainda houver no dia do pedido.
 - **Faltam códigos da LCSC** em 48 resistores, em seis jumpers de 0 Ω, nos LEDs de carga, nos conectores `J102` e `J103` e nas três chaves do LED RGB; e o conector SWD `J202` ainda não foi escolhido ([Passivos](#passivos)).
 - **Preço e estoque não conferidos** em todas as peças que entraram depois de 2026-09-18 e que a revisão não leu: as linhas dizem quais.
 
@@ -150,7 +150,7 @@ Colunas: função (com o designador), peça, código da LCSC, código da DigiKey
 
 | Função | Peça | LCSC | DigiKey | Estoque | US$ 1 / 10 | Por placa | Compra | Situação |
 |---|---|---|---|---|---|---|---|---|
-| Módulo com o nRF54LM20A (`U201`) | MinewSemi ME54BS13-1Y20TI | não vende | 6024-ME54BS13-1Y20TITR-ND | DigiKey: 45 (2026-10-18) | 9,00 / — no Marketplace da DigiKey (2026-09-18); US$ 6,00 na loja da MinewSemi | 1 | 6 | **o módulo do esquemático e do CAD**; vai como peça consignada na JLCPCB. Certificação e tolerância do cristal de 32,768 kHz por confirmar ([hardware](../hardware_gnssbike/README.md#fichas-que-precisam-ser-lidas)) |
+| Módulo com o nRF54LM20A (`U201`) | MinewSemi ME54BS13-1Y20TI | não vende | 6024-ME54BS13-1Y20TITR-ND | DigiKey: 45 (2026-10-18) | 9,00 / — no Marketplace da DigiKey (2026-09-18); US$ 6,00 na loja da MinewSemi | 1 | 6 | **comprado pelo dono em 2026-10-26**; **o módulo do esquemático e do CAD**; vai como peça consignada na JLCPCB. Certificação e tolerância do cristal de 32,768 kHz por confirmar ([hardware](../hardware_gnssbike/README.md#fichas-que-precisam-ser-lidas)) |
 | Alternativa, com outro footprint | Fanstel BM20C | não conferido | 1914-BM20CCT-ND | 0 em 2026-09-18; 1.000 previstos para 12/11/2026 | 11,47 / 9,96 | — | — | aprovada na validação de 2026-09-18, e a [avaliação](15-avaliacao-componentes.md#módulo-do-mcu) guarda essa escolha; trocar de módulo é refazer a folha 2 e o layout. A Fanstel vende por e-mail a US$ 6,50 |
 
 ### Energia
@@ -205,7 +205,7 @@ A placa aceita **duas telas no mesmo conector de sinal** desde 2026-10-18 ([revi
 
 | Função | Peça | LCSC | DigiKey | Estoque | US$ 1 / 10 | Por placa | Compra | Situação |
 |---|---|---|---|---|---|---|---|---|
-| **Tela padrão** (`DS401`) | **JDI LPM027M128C** (2,7", 400 × 240, 8 cores, 3,0 V, **com luz integrada**) | não vende | — | **fora de venda** | R$ 776 no [anúncio de 2026-09-23](https://pt.aliexpress.com/item/1005011938384752.html), cerca de US$ 144 | 1 | todas as do lote, mais 2 de reserva (decisão D1) | **sem canal autorizado e sem garantia**: a Switch Science encerrou a venda, e a DigiKey, a LCSC e a JLCPCB não a listam. Anúncios confundem o B e o C — conferir a peça que chegar ([15](15-avaliacao-componentes.md#a-luz-da-tela-procurada-em-2026-09-23)) |
+| **Tela padrão** (`DS401`) | **JDI LPM027M128C** (2,7", 400 × 240, 8 cores, 3,0 V, **com luz integrada**) | não vende | — | **fora de venda** | R$ 776 no [anúncio de 2026-09-23](https://pt.aliexpress.com/item/1005011938384752.html), cerca de US$ 144 | 1 | todas as do lote, mais 2 de reserva (decisão D1) | **comprada pelo dono no AliExpress (2026-10-21)**; **sem canal autorizado e sem garantia**: a Switch Science encerrou a venda, e a DigiKey, a LCSC e a JLCPCB não a listam. Anúncios confundem o B e o C — conferir a peça que chegar ([15](15-avaliacao-componentes.md#a-luz-da-tela-procurada-em-2026-09-23)) |
 | Tela alternativa (`DS402`) | Sharp LS027B7DH01A (monocromática, 400 × 240, 5 V) | não conferido | 425-2908-ND | 3.180 (2026-09-18) | 29,29 / 23,61 | 0 com a JDI | — | ativa; vai no mesmo `J401`, com o `JP401` na posição do `5V0` e o firmware `TELA=sharp` |
 | Tela alternativa com luz (`DS402`) | Azumo 11103-06: a Sharp com luz frontal, um módulo só pelo desenho T7 | não conferido | 2004-11103-06_A1-ND | 1.909 (2026-09-18) | 79,06 / 66,45 | 0 com a JDI | — | esta lista tratava o 11103-06_A1 como filme a laminar sobre uma Sharp comprada à parte; o desenho T7 de 2022-01-10 põe a LS027B7DH01A na lista de peças do módulo. Conferir com a Azumo o que o código entrega antes de pedir |
 | Conector de sinal das duas telas (`J401`) | Molex 503480-1000 (10 vias, 0,5 mm, contato dos dois lados) | C127355 | não conferido | preço e estoque não conferidos | — | 1 | 6 | desde 2026-10-18 ([Trocas](#trocas)); o pino 1 das telas cai no circuito 10 ([J401](../hardware_gnssbike/06-conectores-e-pontos-de-teste.md#j401--display)) |
@@ -339,9 +339,9 @@ O que não sai do estoque da LCSC para a montagem na JLCPCB, e onde comprar:
 | Item | Onde | Observação |
 |---|---|---|
 | **JDI LPM027M128C** | AliExpress, [anúncio de 2026-09-23](https://pt.aliexpress.com/item/1005011938384752.html) a **R$ 776**, ou outro revendedor | **fora de venda**, sem canal autorizado: sem garantia e sem procedência. A decisão D1 manda comprar agora todas as telas do lote, mais duas de reserva. Dois dos quatro anúncios achados nomeiam o B e o C no mesmo título, e **o B não tem luz** — conferir a peça que chegar ([15](15-avaliacao-componentes.md#a-luz-da-tela-procurada-em-2026-09-23)) |
-| MinewSemi ME54BS13 | DigiKey (45 em 2026-10-18) ou a loja da MinewSemi (US$ 6,00) | a LCSC não vende: vai como peça consignada na JLCPCB |
-| Flash NOR Macronix MX25R6435F | DigiKey (2.480 em 2026-10-18) | a JLCPCB tinha 2: vai consignada. Preço não conferido |
-| Módulos solares ANYSOLAR | DigiKey | a outra exceção da regra da JLCPCB; vão na caixa, pelo chicote do `J103` |
+| MinewSemi ME54BS13 | DigiKey (45 em 2026-10-18) ou a loja da MinewSemi (US$ 6,00) | **comprado pelo dono em 2026-10-26**; a LCSC não vende: vai como peça consignada na JLCPCB |
+| Flash NOR Macronix MX25R6435F | DigiKey (1.829 a US$ 3,29 em 2026-10-26) | a JLCPCB tinha 2 em 2026-10-18 e 357 em 2026-10-26, a US$ 6,43 na LCSC |
+| Módulos solares ANYSOLAR | DigiKey (6.837 a US$ 3,23 em 2026-10-26) | a outra exceção da regra da JLCPCB: a LCSC lista a peça, com estoque zero; vão na caixa, pelo chicote do `J103` |
 | Sharp LS027B7DH01A ou Azumo 11103-06 | DigiKey | só se a montagem for a da Sharp |
 | Bateria | fabricante de packs | 60 × 36 × 7 mm, PCM, NTC de 10 kΩ B3380, cabo com a JST SHR-06V-S-B, UN38.3 |
 | Tag-Connect | loja da Tag-Connect | a DigiKey tem só as versões com pernas, que pedem outro footprint |
@@ -441,8 +441,8 @@ A Mouser não vende, e vêm da LCSC (estoque de 2026-10-19): o LED RGB TUOZHAN
 (`D601`, 1.668.220 a US$ 0,024), as chaves XunPu (`SW601` a `SW603`, 105.840
 a US$ 0,054), o USB-C HRO (`J101`, 330.885 a US$ 0,17), a antena de chip
 Unictron (`E301`, 5.209 a US$ 0,53) e o 18 MΩ (`R116`, 1.000 em lote de 100),
-que não existe em 0402 a 1 % em marca nenhuma da Mouser. O módulo `U201` vem
-da DigiKey ou da MinewSemi.
+que não existe em 0402 a 1 % em marca nenhuma da Mouser. O módulo `U201` e a
+tela JDI o dono já comprou: estão em `mpn.JA_COMPRADO` e não entram no pedido.
 
 ### Substitutos que a Mouser tem e que mudam alguma coisa
 
@@ -470,6 +470,58 @@ Sem substituto que assente nas ilhas, e por isso da LCSC:
   para dentro das ilhas. Pode servir; não está garantido.
 - **Antena (`E301`):** uma antena de chip de outro fabricante pede a sua
   própria área sem cobre e a sua própria sintonia, e isso é placa nova.
+
+## Compra sem a Mouser: LCSC e DigiKey
+
+Com a tela JDI e o módulo já comprados, a LCSC e a DigiKey juntas vendem
+todo o resto (conferido linha a linha em 2026-10-26). Uma não basta:
+
+- só a DigiKey tem os painéis solares (a LCSC lista o KXOB25-05X3F-TR com
+  estoque zero) e o nPM1300, que zerou na LCSC e na JLCPCB;
+- só a LCSC vende o USB-C HRO (`J101`), o LED RGB TUOZHAN (`D601`), as chaves
+  XunPu (`SW601` a `SW603`) e o 18 MΩ (`R116`), e a DigiKey está sem estoque
+  de outras oito, como o OPT3001, o TPD4E05U06, os PESD e o BAT54WS, com
+  volta prevista entre novembro de 2026 e novembro de 2027 (o BAT54WS, sem
+  data).
+
+O [`cad/lcsc_digikey.py`](../hardware_gnssbike/cad/lcsc_digikey.py) divide o
+pedido entre as duas: cada linha vai para a loja escolhida primeiro e, se lá
+não houver estoque para as placas, para a outra. A LCSC é consultada pelo
+código da BOM, na API de produto que as páginas dela usam, com o lote mínimo
+e o múltiplo de cada peça. A DigiKey é consultada pela Product Information
+API v4, com o código de fabricante do `mpn.py` e, na falta dele, o substituto
+de mesma especificação do `mpn.MOUSER`, sempre em fita cortada ou unidade,
+nunca rolo. As credenciais da DigiKey são pessoais: ficam em
+`.claude/local/digikey_api.json` ou em `DIGIKEY_CLIENT_ID` e
+`DIGIKEY_CLIENT_SECRET`, fora do git.
+
+```sh
+python hardware_gnssbike/cad/make_fab.py                  # as BOMs
+python hardware_gnssbike/cad/lcsc_digikey.py jdi 2 lcsc   # tela, placas e a loja que vem primeiro
+```
+
+As planilhas vão para `hardware_gnssbike/fabricacao/sem-mouser/`:
+`lcsc-<tela>.xlsx` e `digikey-<tela>.xlsx`, com preço, estoque e o motivo de
+cada linha que foi para a segunda loja. O que o dono já comprou fica em
+`mpn.JA_COMPRADO` e não entra em pedido nenhum, nem no da Mouser.
+
+Pedido para 2 placas em 2026-10-26, nos preços das lojas em US$, sem frete
+nem imposto:
+
+| Tela | Primeiro | LCSC | DigiKey | Total |
+|---|---|---|---|---|
+| JDI | LCSC | 58 linhas, 116,11 | 10 linhas, 49,01 | **165,12** |
+| JDI | DigiKey | 11 linhas, 11,18 | 57 linhas, 181,08 | 192,26 |
+| Sharp | LCSC | 60 linhas, 120,71 | 11 linhas, 207,13 | **327,84** |
+| Sharp | DigiKey | 12 linhas, 11,25 | 59 linhas, 344,27 | 355,52 |
+
+Com a LCSC primeiro, a DigiKey leva:
+- o nPM1300;
+- a flash, que o `mpn.DIGIKEY` manda para lá (US$ 3,29 contra 6,43 na LCSC);
+- os painéis e, na Sharp, o Azumo;
+- sete passivos que a loja da LCSC zerou ou não lista: 100 nF 0402 e 0603, 10 kΩ, 33 Ω, 6,65 MΩ, o NTC (`RT101`) e o indutor de 22 µH (`L103`).
+
+A JLCPCB tem os sete para a montagem. No mesmo dia, o caminho da Mouser dava, para a JDI, 54 linhas na Mouser (US$ 139,61), 12 na LCSC e 2 na DigiKey: três lojas em vez de duas.
 
 ## Antes de fechar o pedido
 

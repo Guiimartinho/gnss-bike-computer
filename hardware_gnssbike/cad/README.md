@@ -192,6 +192,7 @@ python hardware_gnssbike/cad/aplicar_modelos.py           # um modelo 3D novo na
 python hardware_gnssbike/cad/impedancia.py                # a impedancia das linhas na pilha do fabricante
 python hardware_gnssbike/cad/make_fab.py                  # Gerber, furacao, BOM e CPL da JLCPCB em ../fabricacao/
 python hardware_gnssbike/cad/mouser.py jdi 2              # o pedido na Mouser e as planilhas da LCSC e da DigiKey (chave em .claude/local/)
+python hardware_gnssbike/cad/lcsc_digikey.py jdi 2 lcsc   # o pedido so na LCSC e na DigiKey, em ../fabricacao/sem-mouser/ (credenciais em .claude/local/)
 ```
 
 O `route.py` é um labirinto A\* numa grade de 0,15 mm: faz bem o que pede

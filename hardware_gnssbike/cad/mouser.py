@@ -129,9 +129,13 @@ def main() -> int:
     if not bom.exists():
         raise SystemExit(f"falta {bom.name}: rode make_fab.py antes")
     linhas = list(csv.DictReader(open(bom, encoding="utf-8")))
-    pedidos, pela_lcsc, digikey, outras = [], [], [], []
+    pedidos, pela_lcsc, digikey, outras, comprados = [], [], [], [], []
     for ln in linhas:
         refs = ln["Designator"].split(",")
+        comprados += [r for r in refs if r in MPN.JA_COMPRADO]
+        refs = [r for r in refs if r not in MPN.JA_COMPRADO]
+        if not refs:
+            continue
         lcsc = ln["LCSC Part #"]
         if not lcsc:
             for ref in refs:
@@ -161,8 +165,12 @@ def main() -> int:
             continue
         pedidos.append({"refs": refs, "fab": fab, "mpn": num, "lcsc": lcsc, "nota": nota})
     for refs, fab, num, por_placa, codigo, nota, telas in MPN.FORA_DA_PLACA:
-        if variante in telas:
-            (digikey if codigo else outras).append((refs, codigo, fab, num, por_placa * placas, nota))
+        if variante not in telas:
+            continue
+        if refs.split()[0] in MPN.JA_COMPRADO:
+            comprados.append(refs.split()[0])
+            continue
+        (digikey if codigo else outras).append((refs, codigo, fab, num, por_placa * placas, nota))
     achados = consultar([p["mpn"] for p in pedidos])
     total, n_mouser = 0.0, 0
     saindo = []
@@ -221,6 +229,9 @@ def main() -> int:
     print("  Outras lojas:")
     for refs, codigo, fab, num, q, nota in outras:
         print(f"    {refs}: {fab} {num} x{q} - {nota}")
+    print("  Ja comprado:")
+    for ref in comprados:
+        print(f"    {ref}: {MPN.JA_COMPRADO[ref]}")
     return 0
 
 

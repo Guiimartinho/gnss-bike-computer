@@ -162,3 +162,8 @@ FORA_DA_PLACA: list[tuple[str, str, str, int, str, str, tuple[str, ...]]] = [
     ("DS402 (Sharp sem luz)", "Sharp", "LS027B7DH01A", 1, "",
      "DigiKey 425-2908-ND, so numa montagem sem a luz, no lugar do Azumo", ("sharp",)),
 ]
+# What the owner has bought already, by designator: no order takes it
+JA_COMPRADO: dict[str, str] = {
+    "DS401": "tela JDI LPM027M128C, comprada pelo dono no AliExpress (2026-10-21)",
+    "U201": "modulo MinewSemi ME54BS13, comprado pelo dono (2026-10-26)",
+}
