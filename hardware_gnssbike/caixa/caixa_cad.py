@@ -32,6 +32,7 @@ dry run does:
   CC12  every STL written is watertight: each edge in exactly two faces
   CC13  the display's two tails: their reach folded in a C, and the room the fold takes
   CC14  every fit at its worst: the print 0,1 off a side and each bought part at its limit
+  CC15  the solar harness, closed: its wires, splices and slack clear of everything but the lid and J103
 
 A rule on the case stops the print files; a rule on the board (a plug that
 lands on a component) is reported apart, for the board's next revision.
@@ -569,7 +570,10 @@ CONTATOS = ["concha|tampa", "concha|placa", "membrana|tampa", "concha|tampao", "
             "tecla-*|SW6*",
             # the tail leaves the glass's edge; the foam pads sit on the board
             # and the glass rests on them
-            "fita-*|display", "espuma-*|placa", "espuma-*|display"]
+            "fita-*|display", "espuma-*|placa", "espuma-*|display",
+            # the harness is taped to the lid and ends in J103's plug; its
+            # slack lies on the shell's floor
+            "fio-*|tampa", "emenda-*|tampa", "fio-J103-*|plugue-J103", "rolo|concha"]
 JUSTAS = {"modulo-*|tampa": 0.15, "modulo-*|faceta": 0.15, "tecla-*|membrana": C.TECLA_FOLGA,
           "display|tampa": 0.2, "tampa|display": 0.2}
 FOLGA_MIN = 0.2
@@ -791,6 +795,151 @@ def regra_fitas(R: Regras, cx, solidos, malhas, refs) -> None:
                      "da placa, das pecas e das espumas; as menores folgas: "
                      + "; ".join(f"{r['a']} x {r['b']} {r['d']:.2f}" for r in perto)
                      + ("" if not ju else "; justas: " + _lista(ju)))
+
+
+# The solar harness in the closed case (06-conectores, J103; 04-pcb-e-caixa,
+# "como os painéis chegam à placa"): the six modules in parallel, each with
+# a pair of AWG 28 wires (silicone, 0,9 over the insulation) soldered on the
+# + and - of its back and led out through the slots under its ends. Inside,
+# the wires lie taped to the lid: along the inner face of each bevel to its
+# end, the right face's and the facet's across under the plate in a lane
+# clear of the light sensor's window, the keys' stems and the facet's
+# slots. Four heat-shrink splices under the plate in the corner past the
+# cell's end join each face's two + (A the facet, B the left bevel, C the
+# right one) and the six -; from them four wires go down the left wall to
+# the ZHR-4 in J103 (1 PV_A, 2 PV_B, 3 PV_C, 4 GND), and what the lid needs
+# to lie open beside the shell while J103 is plugged is coiled on the floor
+# of that corner when the case closes. Each module's + is at its end
+# toward the splices. Plan coordinates.
+FIO_D, FIO_PASSO = 0.9, 0.95
+EMENDA_D, EMENDA_X = 2.0, (3.0, 13.0)            # the splices lie along x
+EMENDA_Z = C.TAMPA_Z0 - EMENDA_D / 2 - 0.15
+EMENDAS = {"B": 80.0, "N": 82.5, "C": 85.0, "A": 87.5}   # y of each splice
+FAIXA_Z = C.TAMPA_Z0 - FIO_D / 2 - 0.05          # a wire taped under the plate
+FAIXA_DIREITA = 85.9                             # first lane across, right face
+FAIXA_FACETA = 89.9                              # first lane across, the facet
+ROLO = (3.0, 88.5, C.FUNDO + 0.1, 9.0, 96.5, 7.6)  # where the slack lies, closed
+COR_FIO = {"A": "vermelho", "B": "laranja", "C": "amarelo", "N": "preto"}
+
+
+def chicote(cx) -> dict:
+    """The harness, closed: each wire as (name, plan points, splice it goes
+    to), the splices, the four wires to J103 and the coil."""
+    g = cx._geo_chanfro()
+    k, t = C.CHANFRO_DESLOC_MOD, g["t"]
+    fios = []
+
+    def lado_x(lado, x):
+        return x if lado == "L" else C.W_C - x
+    for lado, face in (("L", "B"), ("R", "C")):
+        fendas = sorted(((a + b) / 2) for l_, a, b in cx.furos_fio_chanfro if l_ == lado)
+        for j, ys in enumerate(fendas):
+            sinal = "N" if j % 2 == 0 else face           # the low end of each module is its -
+            sx, sz = g["P"](k, t)
+            lx, lz = g["P"](k + (j - 1.5) * FIO_PASSO, t + FIO_D / 2 + 0.05)
+            pts = [(lado_x(lado, sx), ys, sz), (lado_x(lado, lx), ys + 1.0, lz), (lado_x(lado, lx), 76.5, lz)]
+            if lado == "L":
+                pts += [(11.0 + 0.6 * j, 78.0, 14.4), (EMENDA_X[1] + 0.6, EMENDAS[sinal] + 0.5 * (j % 2 - 0.5),
+                                                       EMENDA_Z)]
+            else:
+                yl = FAIXA_DIREITA + FIO_PASSO * j
+                xl = C.W_C - 8.5 - FIO_PASSO * j
+                pts += [(xl, 78.5, FAIXA_Z), (xl, yl, FAIXA_Z), (EMENDA_X[1] + 2.0 + 0.6 * j, yl, FAIXA_Z),
+                        (EMENDA_X[1] + 0.6, EMENDAS[sinal] + 0.5 * (j % 2 - 0.5), EMENDA_Z)]
+            fios.append((f"fio-{lado}{j + 1}", np.array(pts), sinal))
+    fendas = sorted((f[0] + f[2]) / 2 for f in cx.furos_fio)
+    yf = (cx.furos_fio[0][1] + cx.furos_fio[0][3]) / 2
+    for j, xs in enumerate(fendas):
+        sinal = "A" if j % 2 == 0 else "N"                  # each module's + at its end toward the splices
+        yl = FAIXA_FACETA + FIO_PASSO * (3 - j)
+        pts = [(xs, yf, C.TAMPA_Z0 - 0.05), (xs, yf, FAIXA_Z), (xs, yl, FAIXA_Z)]
+        if xs > EMENDA_X[1] + 2.0:
+            pts.append((EMENDA_X[1] + 2.0 + 0.6 * j, yl, FAIXA_Z))
+        pts.append((EMENDA_X[1] + 0.6, EMENDAS[sinal] + 0.5 * (j % 2 - 0.5), EMENDA_Z))
+        fios.append((f"fio-F{j + 1}", np.array(pts), sinal))
+    # the four wires out of the splices' left ends, down the wall, into the plug
+    p = cx.pecas["J103"]
+    boca = C.PLACA_X0 + p["fab"][0] - PLUGUES["J103"]["sai"] - PLUGUES["J103"]["cabo"]
+    z_plugue = C.PLACA_Z0 - PLUGUES["J103"]["alt"] / 2
+    saida = []
+    for j, s in enumerate(("A", "B", "C", "N")):
+        y_pino = C.PLACA_Y0 + p["y"] + (j - 1.5) * 1.5
+        pts = [(EMENDA_X[0] - 0.6, EMENDAS[s], EMENDA_Z), (C.PAREDE + 1.0 + FIO_D * (j % 2), 85.0 + 0.5 * j, 13.0),
+               (C.PAREDE + 1.0 + FIO_D * (j % 2), 86.0 + 0.5 * j, 9.5), (boca, y_pino, z_plugue)]
+        saida.append((f"fio-J103-{j + 1}", np.array(pts), s))
+    emendas = [(f"emenda-{s}", (EMENDA_X[0], y, EMENDA_Z, EMENDA_X[1])) for s, y in EMENDAS.items()]
+    return dict(fios=fios, saida=saida, emendas=emendas, rolo=ROLO)
+
+
+def tubo_plano(pts: np.ndarray, raio: float) -> cq.Shape:
+    """A wire through plan points: a cylinder a segment and a ball a bend."""
+    partes = []
+    q = [plano(*p) for p in pts]
+    for a, b in zip(q[:-1], q[1:]):
+        d = b - a
+        if d.Length > 1e-6:
+            partes.append(cq.Solid.makeCylinder(raio, d.Length, a, d.normalized()))
+    for a in q[1:-1]:
+        partes.append(cq.Solid.makeSphere(raio, a, angleDegrees1=-90, angleDegrees2=90))
+    return cq.Compound.makeCompound(partes)
+
+
+def _longe_dos_furos(cx, pts: np.ndarray, proprio=None) -> float:
+    """How near a wire under the lid's plate comes to an opening through it
+    (the window, the keys, the LEDs, the light sensor and the other slots),
+    in plan; its own slot does not count, nor the facet's pin holes, which
+    the pins fill."""
+    furos = [cx.janela] + list(cx.furos_teclas) + [f for f in (cx.furo_led, cx.furo_sensor) if f]
+    furos += list(cx.furos_led_carga.values())
+    furos += [f for f in cx.furos_fio if f is not proprio]
+    menor = 99.0
+    for a, b in zip(pts[:-1], pts[1:]):
+        if a[2] < C.TAMPA_Z0 - 2.0 or b[2] < C.TAMPA_Z0 - 2.0:
+            continue
+        for u in np.linspace(0.0, 1.0, 20):
+            x, y = a[0] + u * (b[0] - a[0]), a[1] + u * (b[1] - a[1])
+            for f in furos:
+                dx = max(f[0] - x, 0.0, x - f[2])
+                dy = max(f[1] - y, 0.0, y - f[3])
+                menor = min(menor, math.hypot(dx, dy) - FIO_D / 2)
+    return menor
+
+
+def regra_chicote(R: Regras, cx, solidos, malhas, refs) -> None:
+    """The solar harness, closed: every wire, splice and the coil clear of
+    the board, its parts, the display and its tails, the cell, the keys, the
+    foam pads and the battery's plug, touching only the lid it is taped to
+    and the J103 plug it ends in; no wire under a hole of the lid."""
+    ch = chicote(cx)
+    nomes = []
+    for nome, pts, _s in ch["fios"] + ch["saida"]:
+        solidos[nome] = tubo_plano(pts, FIO_D / 2)
+        nomes.append(nome)
+    for nome, (x0, y, z, x1) in ch["emendas"]:
+        solidos[nome] = tubo_plano(np.array([(x0, y, z), (x1, y, z)]), EMENDA_D / 2)
+        nomes.append(nome)
+    x0, y0, z0, x1, y1, z1 = ch["rolo"]
+    solidos["rolo"] = caixote(x0, y0, z0, x1, y1, z1)
+    nomes.append("rolo")
+    alvos = ["concha", "tampa", "placa", "celula", "display", "plugue-J102", "plugue-J103"]
+    alvos += [k for k in solidos if k.startswith(("tecla-", "espuma-", "fita-J40", "fios-J102", "parafuso-placa"))]
+    pares = [(n, a) for n in nomes for a in alvos if a in solidos] + [(n, r) for n in nomes for r in refs]
+    res = medir(pares, solidos, malhas)
+    choques, toques, justas = classificar(res)
+    def fenda(pts):
+        x, y = pts[0][0], pts[0][1]
+        return next((f for f in cx.furos_fio if f[0] <= x <= f[2] and f[1] <= y <= f[3]), None)
+    furo = min((_longe_dos_furos(cx, pts, fenda(pts)), nome) for nome, pts, _s in ch["fios"] + ch["saida"])
+    if choques or toques or justas or furo[0] < 1.0:
+        R.falha("CC15", "o chicote dos paineis bate: " + _lista(choques + toques + justas)
+                + (f"; {furo[1]} passa a {furo[0]:.2f} mm de um furo da tampa" if furo[0] < 1.0 else ""))
+    else:
+        perto = sorted((r for r in res if not _casa(f"{r['a']}|{r['b']}", CONTATOS)), key=lambda r: r["d"])[:3]
+        comp = sum(float(np.sum(np.linalg.norm(np.diff(p, axis=0), axis=1))) for _n, p, _s in ch["fios"])
+        R.ok("CC15", f"o chicote dos seis paineis, {len(ch['fios'])} fios de {FIO_D:g} mm ({comp:.0f} mm somados), "
+                     f"{len(ch['emendas'])} emendas e a sobra enrolada, preso a tampa e livre do resto; nenhum fio "
+                     f"a menos de {furo[0]:.1f} mm de um furo da tampa; as menores folgas: "
+                     + "; ".join(f"{r['a']} x {r['b']} {r['d']:.2f}" for r in perto))
 
 
 def regra_parafusos(R: Regras, cx, solidos, malhas, refs) -> None:
@@ -1235,6 +1384,7 @@ def main() -> int:
                     f"{cx._geo_chanfro()['comp']:.2f}; o mais perto da concha a {pior['d']:.2f} mm")
     regra_conectores(R, cx, solidos, malhas, refs)
     regra_fitas(R, cx, solidos, malhas, refs)
+    regra_chicote(R, cx, solidos, malhas, refs)
     regra_parafusos(R, cx, solidos, malhas, refs)
     regra_montagem(R, cx, solidos, malhas, refs)
     regra_luz(R, cx)

@@ -10,7 +10,7 @@ lugar. As regras estão na
 [parte 11 da revisão](12-revisao-da-caixa.md#11--a-caixa-montada-em-sólidos).
 **Nada foi impresso nem montado ainda.**
 
-**Nesta página:** [Animação](#animação) · [Peças e materiais](#peças-e-materiais) · [Parte 1 · a tampa, na bancada](#parte-1--a-tampa-na-bancada) · [Parte 2 · na concha](#parte-2--na-concha) · [Fixar e vedar os painéis](#fixar-e-vedar-os-painéis) · [Prova de água](#prova-de-água) · [O que ainda falta](#o-que-ainda-falta)
+**Nesta página:** [Animação](#animação) · [Peças e materiais](#peças-e-materiais) · [Parte 1 · a tampa, na bancada](#parte-1--a-tampa-na-bancada) · [Parte 2 · na concha](#parte-2--na-concha) · [O chicote dos painéis](#o-chicote-dos-painéis) · [Fixar e vedar os painéis](#fixar-e-vedar-os-painéis) · [Prova de água](#prova-de-água) · [O que ainda falta](#o-que-ainda-falta)
 
 > [!IMPORTANT]
 > **A tela liga na placa antes de a tampa fechar.** As fitas da tela têm
@@ -20,6 +20,12 @@ lugar. As regras estão na
 > espumas. Só então a tampa desce, com a fita adesiva em anel que veda a
 > janela. Até 2026-10-26 este documento mandava colar a tela na tampa
 > primeiro, uma ordem que não fecha.
+>
+> **A tampa e a placa ficam ligadas pelo chicote dos painéis.** Os seis
+> painéis vão na tampa, e o chicote deles termina no `J103`, por baixo da
+> placa. Por isso a tampa sai da bancada com o chicote pronto, fica deitada
+> ao lado da concha enquanto o resto se monta, e no fim vira por cima, como
+> a página de um livro.
 
 ## Animação
 
@@ -33,18 +39,17 @@ Os dois só valem quando a montagem inteira passa nas regras do `caixa_cad.py`:
 ```mermaid
 flowchart LR
     subgraph T["parte 1 · a tampa, na bancada"]
-        T1["1-3 · módulos e tiras<br/>dos chanfros"] --> T2["4 · faceta"]
-        T2 --> T3["5 · membrana e<br/>disco do sensor"]
-        T3 --> T4["6-8 · abas e fita<br/>adesiva da janela"]
+        T1["1-5 · módulos, tiras,<br/>faceta, membrana"] --> T2["6-9 · chicote dos painéis<br/>e ZHR-4"]
+        T2 --> T3["10 · fita adesiva<br/>da janela"]
     end
     subgraph P["parte 2 · na concha"]
-        P1["9-10 · concha<br/>e célula"] --> P2["11-14 · placa,<br/>chicotes e parafusos"]
-        P2 --> P3["15-16 · teclas<br/>e espumas"]
-        P3 --> P4["17-20 · tela ligada<br/>e deitada"]
+        P1["11-12 · tampa ao lado,<br/>concha e célula"] --> P2["13-16 · J103, placa,<br/>parafusos e bateria"]
+        P2 --> P3["17-18 · teclas<br/>e espumas"]
+        P3 --> P4["19-22 · tela ligada<br/>e deitada"]
     end
-    T4 --> F["21-22 · tampa<br/>e parafusos"]
-    P4 --> F
-    F --> U["23-24 · tampão do USB-C<br/>e pronto"]
+    T3 --> P1
+    P4 --> F["23-25 · tampa virada<br/>e parafusos"]
+    F --> U["26-27 · tampão do USB-C<br/>e pronto"]
 ```
 
 ## Peças e materiais
@@ -72,6 +77,8 @@ Ferragens e consumíveis:
 | fita acrílica dupla face de 0,15 (classe 3M 9080A) | os módulos no fundo de cada bolso |
 | fita acrílica de 0,2 em anel de peça única (classe tesa 4965 ou 3M 9474LE) | a tela por baixo da tampa: é ela que veda a janela |
 | silicone de cura neutra, transparente | coberturas, faceta, membrana, disco do sensor e fendas dos fios |
+| fio de silicone AWG 28 (0,9 mm por fora) em vermelho, laranja, amarelo e preto, cerca de 1,5 m no todo | o chicote dos painéis ([o chicote](#o-chicote-dos-painéis)) |
+| termorretrátil de 2 a 3 mm, fita kapton e solda | as quatro emendas do chicote e os fios presos por dentro da tampa |
 | álcool isopropílico | limpar toda superfície que leva cola |
 
 O silicone tem de ser de **cura neutra**. O de cura acética (cheiro de
@@ -105,16 +112,21 @@ A folga por lado que sobra:
 
 ## Parte 1 · A tampa, na bancada
 
-A tampa se prepara inteira antes, sozinha, e só volta para fechar a caixa.
+A tampa se prepara inteira antes, sozinha, com os painéis e o chicote
+deles. Ela sai da bancada ligada a um plugue ZHR-4, que vai no `J103` da
+placa.
 
-### 1 · A tampa
+### 1 · A tampa e as peças dela
 
 ![Passo 1](../docs/img/hardware/montagem/passo-01.png)
 
-A tampa de face para cima, com os seis módulos e as peças dela soltas em
-volta. Confira:
+A tampa de face para cima, com as peças dela soltas em volta. Antes de
+tudo, solde um par de fios em cada um dos seis módulos, no `+` e no `−` da
+serigrafia do verso, um em cada ponta. Corte os fios com folga, pela
+[tabela do chicote](#o-chicote-dos-painéis). Teste cada módulo na luz com o
+multímetro: depois de coberto, não se troca. Confira também:
 - **Bolsos:** os dos chanfros e os da faceta;
-- **Fendas:** as dos fios no fundo dos bolsos;
+- **Fendas:** as dos fios, no fundo dos bolsos;
 - **Rebaixos:** o da membrana e o do sensor;
 - **Furos:** os dos pinos da faceta.
 
@@ -125,8 +137,8 @@ Tire as rebarbas dos furos das teclas.
 ![Passo 2](../docs/img/hardware/montagem/passo-02.png)
 
 Os quatro módulos dos chanfros ficam **por fora** da tampa, cada um num bolso
-sobre fita de 0,15. Os fios passam pelas fendas do fundo do bolso e são
-selados por dentro. O procedimento completo está em
+sobre fita de 0,15. Os fios de cada um entram pelas duas fendas debaixo das
+pontas dele. O procedimento completo está em
 [fixar e vedar os painéis](#fixar-e-vedar-os-painéis).
 
 ### 3 · As tiras dos chanfros
@@ -141,10 +153,11 @@ Cada tira cobre a rampa inteira, do topo da parede ao topo da tampa, e passa
 ![Passo 4](../docs/img/hardware/montagem/passo-04.png)
 
 A faceta é uma peça à parte, com os dois módulos de baixo das teclas.
-1. Monte os módulos e a cobertura dela, do mesmo jeito dos chanfros.
+1. Monte os módulos e a cobertura dela, do mesmo jeito dos chanfros, com os
+   fios passando pelas fendas do fundo.
 2. Ponha os dois pinos de filamento nos furos da tampa.
 3. Passe um cordão de silicone em volta das quatro fendas dos fios e da base.
-4. Assente a faceta nos pinos.
+4. Assente a faceta nos pinos: os fios descem pelas fendas da tampa.
 
 ### 5 · Membrana e disco do sensor
 
@@ -155,43 +168,76 @@ silicone em volta (2,2 mm de cola em volta das teclas e dos LEDs). A luz dos
 LEDs passa por ela. O disco transparente do sensor de luz vai no rebaixo
 próprio, fora da membrana, para o sensor não ler os LEDs.
 
-### 6 · As abas, por baixo
+### 6 · A tampa virada
 
 ![Passo 6](../docs/img/hardware/montagem/passo-06.png)
 
-Vire a tampa. Por baixo, em volta da janela, ficam as abas que seguram a
-tela:
-- **No lado das fitas:** três abas, a 1 mm das fitas.
-- **Na ponta de cima:** uma aba corrida.
-- **Na ponta das teclas:** três abas, entre os furos das teclas.
-- **Quarto lado:** a face do chanfro direito.
+Vire a tampa. Por baixo aparecem duas coisas:
+- **As abas que seguram a tela:**
+  - no lado das fitas, três abas, a 1 mm delas;
+  - na ponta de cima, uma aba corrida;
+  - na ponta das teclas, três abas, entre os furos;
+  - a face do chanfro direito fecha o quarto lado.
 
-Cada aba tem 1,7 mm de altura, fica a 0,35 mm do vidro e tem uma entrada a
-45° que guia o vidro quando a tampa desce.
+  Cada aba tem 1,7 mm de altura, fica a 0,35 mm do vidro e tem uma entrada a
+  45° que guia o vidro quando a tampa desce.
+- **As pontas dos fios:** os doze fios saindo das fendas.
 
-### 7 · A fita da janela
+### 7 · Os fios por dentro da tampa
 
 ![Passo 7](../docs/img/hardware/montagem/passo-07.png)
+
+Prenda os fios com fita kapton, cada um no caminho dele. O caminho está em
+[o chicote dos painéis](#o-chicote-dos-painéis):
+- **Chanfros:** pela face de dentro, até a ponta dele.
+- **Chanfro direito e faceta:** atravessam por baixo da tampa, numa faixa
+  livre entre a janela do sensor de luz e as fendas da faceta.
+
+Depois sele cada fenda por dentro com uma gota de silicone ou epóxi.
+
+### 8 · As emendas
+
+![Passo 8](../docs/img/hardware/montagem/passo-08.png)
+
+No canto, entre a parede esquerda e a janela do sensor, faça quatro emendas
+com solda e termorretrátil, presas por baixo da tampa:
+- **A:** os dois `+` da faceta;
+- **B:** os dois `+` do chanfro esquerdo;
+- **C:** os dois `+` do chanfro direito;
+- **negativo:** os seis `−` juntos.
+
+### 9 · O ZHR-4
+
+![Passo 9](../docs/img/hardware/montagem/passo-09.png)
+
+De cada emenda sai um fio de 60 mm até a carcaça ZHR-4, crimpado no terminal
+SZH-002T-P0.5 e encaixado na ordem do `J103`:
+1. emenda A;
+2. emenda B;
+3. emenda C;
+4. negativo.
+
+Com os módulos no sol, meça cada via contra a 4 no multímetro: cada face
+abre em cerca de 2,07 V. Fio invertido no crimp é o erro a pegar aqui.
+
+### 10 · A fita da janela
+
+![Passo 10](../docs/img/hardware/montagem/passo-10.png)
 
 Cole a fita acrílica de 0,2 em anel, de peça única e sem emenda nos cantos,
 em volta da janela. Ela vai na faixa em que o vidro da tela vai encostar:
 2,8 mm do lado das fitas e 1,0 mm nos outros três. Alinhe com cuidado: é
-essa fita que veda a janela. O liner de baixo fica até fechar a caixa.
-
-### 8 · De lado
-
-![Passo 8](../docs/img/hardware/montagem/passo-08.png)
-
-Desvire a tampa e deixe-a de lado, com o silicone curando (24 h antes de
-fechar).
+essa fita que veda a janela. O liner de baixo fica até fechar a caixa. Deixe
+o silicone curar 24 h antes de fechar.
 
 ## Parte 2 · Na concha
 
-### 9 · A concha
+### 11 · A tampa de lado e a concha
 
-![Passo 9](../docs/img/hardware/montagem/passo-09.png)
+![Passo 11](../docs/img/hardware/montagem/passo-11.png)
 
-Confira:
+A tampa fica deitada à esquerda da concha, de face para baixo, com o
+chicote para o lado da concha. Na concha, confira:
 - **Nervuras:** as três da célula;
 - **Placa:** os quatro pilares e as duas bossas;
 - **Abertura do USB-C:** 13 × 7 mm, do tamanho da capa de um cabo.
@@ -199,42 +245,42 @@ Confira:
 Tire as rebarbas da abertura e dos furos das bossas. O autoatarraxante abre a
 rosca no furo.
 
-### 10 · A célula
-
-![Passo 10](../docs/img/hardware/montagem/passo-10.png)
-
-Crimpe antes a carcaça SH no cabo da célula, pela pinagem do `J102`. Ponha a
-fita dupla face de 0,5 no fundo, entre as nervuras. A célula entra com a
-ponta do PCM e do cabo para o lado do USB-C, onde não há nervura, porque o
-cabo sobe até o `J102`.
-
-### 11 · O chicote dos painéis no `J103`
-
-![Passo 11](../docs/img/hardware/montagem/passo-11.png)
-
-O `J103` fica no verso da placa, então o plugue ZHR-4 entra **antes** de a
-placa descer. A boca dele olha para a parede esquerda. Os fios correm junto à
-parede e sobem até a tampa, onde se emendam aos módulos no passo 21.
-Deixe-os longos o bastante para a tampa ficar ao lado da concha.
-
-### 12 · A placa
+### 12 · A célula
 
 ![Passo 12](../docs/img/hardware/montagem/passo-12.png)
 
-A placa desce na vertical sobre os quatro pilares e as duas bossas.
+Crimpe antes a carcaça SH no cabo da célula, pela pinagem do `J102`. Ponha a
+fita dupla face de 0,5 no fundo, entre as nervuras. A célula entra com a
+ponta do PCM e do cabo para o lado do USB-C, onde não há nervura. O plugue
+dela fica no fundo, à esquerda, até o passo 16.
 
-### 13 · Os parafusos da placa
+### 13 · O ZHR-4 no `J103`
 
 ![Passo 13](../docs/img/hardware/montagem/passo-13.png)
+
+Segure a placa sobre a concha e encaixe o ZHR-4 do chicote no `J103`, que
+fica no verso da placa com a boca para a parede esquerda. Ele entra
+**antes** de a placa descer.
+
+### 14 · A placa
+
+![Passo 14](../docs/img/hardware/montagem/passo-14.png)
+
+A placa desce na vertical sobre os quatro pilares e as duas bossas, com o
+chicote passando por cima da parede esquerda até a tampa.
+
+### 15 · Os parafusos da placa
+
+![Passo 15](../docs/img/hardware/montagem/passo-15.png)
 
 Dois M2 × 6, sem apertar demais. Um deles fica debaixo da tela: só dá para
 apertar agora.
 
-### 14 · A bateria no `J102`
+### 16 · A bateria no `J102`
 
-![Passo 14](../docs/img/hardware/montagem/passo-14.png)
+![Passo 16](../docs/img/hardware/montagem/passo-16.png)
 
-O plugue da bateria entra no `J102` pela esquerda.
+O plugue da bateria sai do fundo e entra no `J102` pela esquerda.
 
 > [!WARNING]
 > **Na placa fabricada, o plugue SH apoia no `R606` e no `R114`.** Encaixado,
@@ -244,17 +290,17 @@ O plugue da bateria entra no `J102` pela esquerda.
 > embaixo da orelha da carcaça `-B`. A saída é na montagem da placa: veja
 > [o que ainda falta](#o-que-ainda-falta).
 
-### 15 · As teclas
+### 17 · As teclas
 
-![Passo 15](../docs/img/hardware/montagem/passo-15.png)
+![Passo 17](../docs/img/hardware/montagem/passo-17.png)
 
 As três teclas assentam sobre as chaves, antes da tela: a aba de cada uma
 passa 0,25 mm por baixo da ponta do vidro. Quando a tampa descer, os furos
 dela entram em volta das hastes.
 
-### 16 · As espumas
+### 18 · As espumas
 
-![Passo 16](../docs/img/hardware/montagem/passo-16.png)
+![Passo 18](../docs/img/hardware/montagem/passo-18.png)
 
 Cole as quatro espumas de 5 × 5 mm nos cantos debaixo da tela, na placa nua.
 O programa escolhe o lugar: o canto de placa sem peça mais perto de cada
@@ -262,9 +308,9 @@ canto do vidro, a 0,5 mm de toda peça e da cabeça do parafuso. O adesivo vai
 na placa, e o liner de cima fica, para a tela deslizar quando as abas a
 centrarem.
 
-### 17 · A tela em pé
+### 19 · A tela em pé
 
-![Passo 17](../docs/img/hardware/montagem/passo-17.png)
+![Passo 19](../docs/img/hardware/montagem/passo-19.png)
 
 Segure a tela em pé sobre a borda esquerda da placa, de frente para a parede
 (a face para fora). As fitas descem da borda do vidro e chegam por baixo até
@@ -272,9 +318,9 @@ as bocas do `J401`, a fita da imagem (10 vias), e do `J402`, a da luz
 (5 vias). Os contatos ficam para cima, e o conector tem contato dos dois
 lados.
 
-### 18 · As fitas nos conectores
+### 20 · As fitas nos conectores
 
-![Passo 18](../docs/img/hardware/montagem/passo-18.png)
+![Passo 20](../docs/img/hardware/montagem/passo-20.png)
 
 Para cada conector:
 1. Abra o atuador. Ele gira para cima, até 1,87 mm.
@@ -282,17 +328,17 @@ Para cada conector:
    ponta fica para fora, reto.
 3. Feche o atuador.
 
-### 19 · A tela deitada
+### 21 · A tela deitada
 
-![Passo 19](../docs/img/hardware/montagem/passo-19.png)
+![Passo 21](../docs/img/hardware/montagem/passo-21.png)
 
 Deite a tela devagar, girando na dobra das fitas, até ela pousar nas
 espumas. As fitas dobram em C por baixo do vidro, sempre para trás, nunca
 para a frente.
 
-### 20 · As fitas dobradas
+### 22 · As fitas dobradas
 
-![Passo 20](../docs/img/hardware/montagem/passo-20.png)
+![Passo 22](../docs/img/hardware/montagem/passo-22.png)
 
 As duas fitas ficam dobradas em C entre a borda da placa e a tela, com o
 reforço reto até o conector. A regra CC13 conferiu que elas alcançam com a
@@ -302,37 +348,100 @@ precisa de menos. Com tudo isso, as fitas alcançam saindo do vidro em
 qualquer altura até 2,2 mm, a espessura toda da tela. A sobra maior, 3,3 mm,
 vira uma laçada que passa livre da rampa e das abas da tampa.
 
-### 21 · A tampa
+### 23 · A tampa virada por cima
 
-![Passo 21](../docs/img/hardware/montagem/passo-21.png)
+![Passo 23](../docs/img/hardware/montagem/passo-23.png)
 
-1. Com a tampa ao lado da concha, emende os fios dos painéis aos do chicote
-   do `J103`, com solda e termorretrátil.
-2. Tire o liner da fita da janela.
-3. Baixe a tampa na vertical. As abas centram a tela, e as espumas apertam o
-   vidro contra a fita.
-4. Pressione a tampa sobre a faixa da fita por 30 s.
+Tire o liner da fita da janela. Vire a tampa por cima da concha, como a
+página de um livro, pela borda esquerda. O chicote dobra junto à parede
+esquerda.
 
-### 22 · Os parafusos da tampa
+### 24 · A tampa fechada
 
-![Passo 22](../docs/img/hardware/montagem/passo-22.png)
+![Passo 24](../docs/img/hardware/montagem/passo-24.png)
+
+Com a tampa sobre a concha, baixe-a na vertical:
+- **Tela:** as abas a centram, e as espumas apertam o vidro contra a fita.
+- **Chicote:** a sobra dele fica enrolada no canto, no fundo, além da ponta
+  da célula.
+
+Pressione a tampa sobre a faixa da fita por 30 s.
+
+### 25 · Os parafusos da tampa
+
+![Passo 25](../docs/img/hardware/montagem/passo-25.png)
 
 Quatro M2 × 8 nos cantos, sem apertar demais.
 
-### 23 · O tampão do USB-C
+### 26 · O tampão do USB-C
 
-![Passo 23](../docs/img/hardware/montagem/passo-23.png)
+![Passo 26](../docs/img/hardware/montagem/passo-26.png)
 
 O tampão de TPU entra apertado na abertura (0,25 mm por lado), com a aba por
 fora e o puxador embaixo. Sem ele, um cabo comum entra até a boca do
 receptáculo.
 
-### 24 · Pronto
+### 27 · Pronto
 
-![Passo 24](../docs/img/hardware/montagem/passo-24.png)
+![Passo 27](../docs/img/hardware/montagem/passo-27.png)
 
 68 × 106 × 18,2 mm. Por baixo ficam os três furos de som do buzzer e o
 respiro do barômetro.
+
+## O chicote dos painéis
+
+Os seis módulos ficam **em paralelo**. Cada KXOB25-05X3F já tem 3 células em
+série e abre em 2,07 V, e o MPPT do colhedor rastreia só até 2,73 V. Do
+chicote saem **quatro** fios, e não dois. São três positivos, um por face, e
+o negativo dos seis. Na placa, os três positivos se juntam passando pelo
+`R113`, pelo `R114` e pelo `R115`, de 0 Ω. Tirando um deles, mede-se uma
+face sozinha no sol
+([06](06-conectores-e-pontos-de-teste.md#j103--painel-solar)).
+
+```mermaid
+flowchart LR
+    F["faceta<br/>PV101 · PV102"] --> EA["emenda A"]
+    E["chanfro esquerdo<br/>PV103 · PV104"] --> EB["emenda B"]
+    D["chanfro direito<br/>PV105 · PV106"] --> EC["emenda C"]
+    F --> EN["emenda do negativo<br/>os seis −"]
+    E --> EN
+    D --> EN
+    EA --> Z["ZHR-4 no J103<br/>1 A · 2 B · 3 C · 4 negativo"]
+    EB --> Z
+    EC --> Z
+    EN --> Z
+    Z --> R["R113 · R114 · R115<br/>0 Ω, um por face"]
+    R --> S["SRC<br/>ao colhedor"]
+```
+
+| Via do ZHR-4 | Sinal | Cor sugerida | O que chega nela |
+|---|---|---|---|
+| 1 | `PV_A` | vermelho | o `+` dos dois módulos da faceta |
+| 2 | `PV_B` | laranja | o `+` dos dois módulos do chanfro esquerdo |
+| 3 | `PV_C` | amarelo | o `+` dos dois módulos do chanfro direito |
+| 4 | `GND` | preto | o `−` dos seis |
+
+Cada fio corre preso à tampa por fita kapton. O caminho foi conferido em
+sólidos pela regra CC15 do `caixa_cad.py`: nenhum fio, emenda ou sobra toca
+a placa, as peças, a tela, as fitas dela, a célula, as teclas ou as espumas,
+e nenhum passa a menos de 1,1 mm de uma janela ou furo da tampa. O caminho
+de cada um, com o comprimento medido nele:
+
+| Fios | Caminho | Medido | Corte com folga |
+|---|---|---|---|
+| chanfro esquerdo (4) | pela face de dentro do chanfro até a ponta dele, e sobe até as emendas | 13 a 67 mm | 100 mm cada |
+| chanfro direito (4) | pela face de dentro do chanfro até a ponta dele, sobe para baixo da tampa e atravessa até as emendas | 66 a 118 mm | 150 mm cada |
+| faceta (4) | descem pelas fendas da tampa e atravessam por baixo dela até as emendas | 8 a 53 mm | 90 mm cada |
+| saída (4) | das emendas, descem pela parede esquerda até o ZHR-4 | 14 a 17 mm com a caixa fechada | **60 mm** cada |
+
+Os 60 mm da saída deixam a tampa deitada ao lado da concha enquanto a placa
+recebe o ZHR-4. Com a tampa ao lado e a placa erguida, a distância em linha
+reta é de 31,5 mm. Fechada a caixa, a sobra, cerca de 45 mm, fica enrolada
+no canto do fundo além da ponta da célula. Esse vão tem 6 × 8 × 6 mm e foi
+conferido livre.
+
+Os fios dos módulos se aparam na hora da emenda: o comprimento medido diz
+onde cada emenda cai, e a folga é para soldar sem esticar.
 
 ## Fixar e vedar os painéis
 

@@ -14,12 +14,13 @@ montagem, com a animação e uma imagem por passo, está em
 
 > [!IMPORTANT]
 > **Pronta para imprimir a primeira prova** desde 2026-10-26. A caixa
-> montada em sólidos passa nas 17 regras do `caixa_cad.py`, e os arquivos
+> montada em sólidos passa nas 18 regras do `caixa_cad.py`, e os arquivos
 > para imprimir saem dele. As regras cobrem três coisas:
 > - **a ordem de montagem:** cada peça no caminho até o lugar dela;
 > - **as fitas da tela:** dobradas, para qualquer altura em que saiam do
 >   vidro;
-> - **cada ajuste:** no pior caso da impressão e das peças compradas.
+> - **cada ajuste:** no pior caso da impressão e das peças compradas;
+> - **o chicote dos painéis:** cada fio no caminho dele, preso à tampa.
 >
 > Ficam pendentes, e nenhum impede a prova impressa:
 > - o plugue da bateria apoia em dois resistores da placa (o `R606` e o
@@ -37,8 +38,8 @@ montagem, com a animação e uma imagem por passo, está em
 |---|---|
 | [`make_caixa.py`](make_caixa.py) | desenha a caixa em volta de `cad/gnssbike.kicad_pcb` (o courtyard, a altura e a face de cada peça, e o GLB da placa): o PDF e as três vistas 3D |
 | [`dry_run_caixa.py`](dry_run_caixa.py) | mede a mesma `Caixa` com 13 regras de retângulos: folga sob a tampa e sobre a célula, o teto do display, capas sobre as chaves, janela e vidro, abertura e tampão do USB-C, bossas e pilares, bossas da tampa contra as antenas, janelas do LED e do sensor, furos do buzzer e do barômetro, bolsos, coberturas e fendas de fio dos módulos (com o material sob o bolso, acima do pé do chanfro), o chanfro assentando na parede e a folga da face interna dele, o berço da antena externa; uma regra que não acha o que medir **falha** |
-| [`caixa_cad.py`](caixa_cad.py) | a mesma `Caixa` em sólidos de CAD (CadQuery), montada com os corpos reais dos componentes, a tela JDI, a célula, as teclas, os módulos, as espumas, os parafusos, os plugues encaixados e a capa de um cabo USB-C. Mede 14 regras: sólidos fechados, furos nas bossas, folgas exatas de cada par, chanfros, conectores, parafusos, a ordem de montagem (a tela girando na dobra até deitar), a luz, a vedação, a impressão, a mesa, STL estanques, as duas fitas da tela dobradas até os conectores e cada ajuste no pior caso. Só grava os arquivos para imprimir se todas as regras da caixa passarem |
-| [`animacao.py`](animacao.py) | a montagem inteira animada, como uma pessoa monta, sobre as peças do `caixa_cad.py` e a placa colorida do GLB: `docs/img/hardware/montagem/montagem.gif` e um quadro do fim de cada passo (`passo-01.png` a `passo-24.png`) |
+| [`caixa_cad.py`](caixa_cad.py) | a mesma `Caixa` em sólidos de CAD (CadQuery), montada com os corpos reais dos componentes, a tela JDI, a célula, as teclas, os módulos, as espumas, os parafusos, os plugues encaixados e a capa de um cabo USB-C. Mede 15 regras: sólidos fechados, furos nas bossas, folgas exatas de cada par, chanfros, conectores, parafusos, a ordem de montagem (a tela girando na dobra até deitar), a luz, a vedação, a impressão, a mesa, STL estanques, as duas fitas da tela dobradas até os conectores, cada ajuste no pior caso e o chicote dos painéis fio a fio. Só grava os arquivos para imprimir se todas as regras da caixa passarem |
+| [`animacao.py`](animacao.py) | a montagem inteira animada, como uma pessoa monta, sobre as peças do `caixa_cad.py` e a placa colorida do GLB: `docs/img/hardware/montagem/montagem.gif` e um quadro do fim de cada passo (`passo-01.png` a `passo-27.png`) |
 | [`gnssbike-caixa.pdf`](gnssbike-caixa.pdf) | três páginas: frente com a tampa e o tampão, por dentro com o berço, cortes A-A e B-B, a tecla e o bolso de um módulo, as premissas, o que não bate e as peças |
 | `caixa-concha`, `caixa-tampa`, `caixa-faceta` (`.stl` e `.step`) | a concha, a tampa e a faceta, sólidos fechados na posição de imprimir: PETG ou ASA, 0,2 mm; a concha e a faceta com o fundo na mesa, a tampa de cabeça para baixo sobre o topo plano |
 | `caixa-tecla-1`, `-2`, `-3` (`.stl` e `.step`) | as três capas das teclas, cada uma com a sua aba |
@@ -69,10 +70,10 @@ Resultado de 2026-10-26:
 - **`dry_run_caixa.py`:** 12 regras cumpridas, 0 violadas, 1 não medida. A
   passagem dos fios dos módulos, as juntas, o aperto das capas e os parafusos
   autoatarraxantes só uma prova impressa mede.
-- **`caixa_cad.py`:** 17 regras cumpridas, 0 violadas na caixa, 1 violada na
+- **`caixa_cad.py`:** 18 regras cumpridas, 0 violadas na caixa, 1 violada na
   placa (o plugue do `J102`) e 1 a conferir (as vedações em aberto).
-- **`animacao.py`:** 24 passos, 49 s; o GIF tem 590 quadros a 12 por
-  segundo, 720 × 405, 8,3 MB.
+- **`animacao.py`:** 27 passos, 57 s, com o chicote dos painéis e a tampa
+  ligada a ele; o GIF tem 566 quadros a 10 por segundo, 720 × 405, 9,3 MB.
 
 ## O que a caixa é
 

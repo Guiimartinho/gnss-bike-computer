@@ -40,7 +40,7 @@ QUADROS = RAIZ / "build" / "anim"
 FPS = 15
 RW, RH = 1440, 810            # rendered, then reduced for the frames (smooths the edges)
 GW, GH = 960, 540
-GIF_FPS, GIF_TAM = 12, (720, 405)   # the GIF: under 10 MB, which GitHub shows without trouble
+GIF_FPS, GIF_TAM = 10, (720, 405)   # the GIF: under 10 MB, which GitHub shows without trouble
 PW, PH = 1200, 675            # each step's picture for the document
 BG = (0.965, 0.965, 0.97)
 VIEW = 24.0                   # vertical view angle (degrees)
@@ -54,6 +54,7 @@ COR = {
     "anel": (0.97, 0.97, 0.95), "parafuso": (0.76, 0.77, 0.81), "jst": (0.94, 0.93, 0.87),
     "vermelho": (0.82, 0.12, 0.10), "preto": (0.12, 0.12, 0.13), "amarelo": (0.95, 0.80, 0.15),
     "azul": (0.15, 0.35, 0.85), "fpc": (0.86, 0.56, 0.16), "reforco": (0.10, 0.10, 0.10),
+    "laranja": (0.95, 0.45, 0.10), "emenda": (0.20, 0.20, 0.22),
     "vidro": (0.13, 0.14, 0.17), "ativa": (0.62, 0.66, 0.62),
 }
 OPACO = 1.0
@@ -150,8 +151,13 @@ def cena(cx):
     jx0, jy0, jx1, jy1 = cx.janela
     add("anel", anel_plano((jx0 - 2.5, jy0 - 2.5, jx1 + 2.5, jy1 + 2.5), cx.janela, C.DISPLAY_Z1, C.TAMPA_Z0),
         "anel", ("tampa", "anel"), ["anel"])
-    for o in objs:
-        o["tr"].append("tampa-desce")
+    # the solar harness taped inside the lid (caixa_cad.chicote, CC15)
+    ch = K.chicote(cx)
+    for nome, pts, sinal in ch["fios"]:
+        add(nome, dict(tubo=K._plano_para_fisico(pts), raio=K.FIO_D / 2), K.COR_FIO[sinal], ("tampa", "fios"))
+    for nome, (x0, y, z, x1) in ch["emendas"]:
+        add(nome, dict(tubo=K._plano_para_fisico(np.array([(x0, y, z), (x1, y, z)])), raio=K.EMENDA_D / 2),
+            "emenda", ("tampa", "emendas"))
     # the shell and what goes in it (part 2)
     add("concha", pecas["concha"], "concha", "concha")
     cel = cx.celula
@@ -160,7 +166,7 @@ def cena(cx):
     add("celula", comp["celula"], "celula", "celula", ["celula"])
     add("placa", placa_colorida(cx), None, "placa", ["placa"])
     pl103, fi103 = K.plugue(cx.pecas["J103"], K.PLUGUES["J103"])
-    add("plugue-J103", pl103.fuse(fi103), "jst", "placa", ["placa", "j103"])
+    add("plugue-J103", pl103.fuse(fi103), "jst", "zhr4", ["placa"])
     for k in sorted(paraf):
         if k.startswith("parafuso-placa"):
             add(k, paraf[k], "parafuso", "parafusos-placa", ["parafusos-placa"])
@@ -181,39 +187,48 @@ def cena(cx):
 
 # ------------------------------------------------------------------ steps
 
-def S(nome, cap, dur, mv=(), parte=2, shot=None, tampa_gira=None, tela=None, ver=None):
+def S(nome, cap, dur, mv=(), parte=2, shot=None, tampa=None, tela=None, ver=None):
     """A step: its caption and length (s); the tracks that walk; a new camera
-    shot; the lid turning over on the bench (angles); the display (its
-    tracks and turn); which groups show from here on (`ver`)."""
-    return dict(nome=nome, cap=cap, dur=dur, mv=list(mv), parte=parte, shot=shot, tampa_gira=tampa_gira,
-                tela=tela, ver=ver)
+    shot; what the lid does (turns over on the bench, goes aside, turns
+    back over the shell, comes down); the display (its tracks and turn);
+    which groups show from here on (`ver`)."""
+    return dict(nome=nome, cap=cap, dur=dur, mv=list(mv), parte=parte, shot=shot, tampa=tampa, tela=tela, ver=ver)
 
 
 V_TAMPA = dict(d=(-0.30, -0.62, 0.72))
-V_CONCHA = dict(d=(-0.42, -0.62, 0.66))
+V_CONCHA = dict(d=(-0.42, -0.62, 0.66), alvo="concha")
 V_ESQ = dict(d=(-0.78, -0.40, 0.48), alvo="esquerda")
 STEPS = [
-    S("pecas", "Tampa na bancada, de face para cima: os bolsos dos chanfros e da faceta, o rebaixo da membrana",
-      2.2, parte=1, shot=V_TAMPA, ver={"tampa": True}),
-    S("modulos", "Quatro módulos solares nos bolsos dos chanfros, sobre fita de 0,15; os fios passam pelas fendas "
-      "e são selados por dentro", 2.0, ["modulo-L", "modulo-R"], parte=1),
+    S("pecas", "A tampa de face para cima e as peças dela; cada módulo já tem um par de fios soldado no + e no − "
+      "do verso", 2.0, parte=1, shot=V_TAMPA, ver={"tampa": True}),
+    S("modulos", "Quatro módulos nos bolsos dos chanfros, sobre fita de 0,15; os fios entram pelas fendas debaixo "
+      "das pontas", 1.8, ["modulo-L", "modulo-R"], parte=1),
     S("coberturas", "Cordão contínuo de silicone neutro em volta de cada bolso e as tiras transparentes por cima",
-      1.8, ["cobertura-L", "cobertura-R"], parte=1),
-    S("faceta", "Dois pinos de filamento nos furos; a faceta, já com os dois módulos e a cobertura, colada "
-      "sobre eles", 2.0, ["pinos", "faceta"], parte=1),
+      1.6, ["cobertura-L", "cobertura-R"], parte=1),
+    S("faceta", "Dois pinos de filamento nos furos; a faceta, com os dois módulos e a cobertura, colada sobre "
+      "eles; os fios descem pelas fendas", 1.8, ["pinos", "faceta"], parte=1),
     S("membrana", "Membrana translúcida no rebaixo das teclas e disco transparente no rebaixo do sensor de "
-      "luz, os dois com silicone", 1.8, ["membrana", "disco"], parte=1),
-    S("vira", "Vire a tampa: por baixo, as abas que vão segurar a tela", 2.0, parte=1, tampa_gira=(0.0, 180.0)),
+      "luz, os dois com silicone", 1.6, ["membrana", "disco"], parte=1),
+    S("vira", "Vire a tampa: as abas que vão segurar a tela e, nas fendas, as pontas dos fios", 1.8, parte=1,
+      tampa=dict(gira=(0.0, 180.0))),
+    S("fios", "Os fios presos com fita kapton pela face de dentro de cada chanfro; os do chanfro direito e os da "
+      "faceta atravessam sob a tampa, longe das janelas. Sele as fendas por dentro", 3.0, parte=1),
+    S("emendas", "Quatro emendas com termorretrátil no canto: os dois + de cada face (A faceta, B chanfro "
+      "esquerdo, C chanfro direito) e os seis − numa só", 2.2, parte=1, shot=dict(V_TAMPA, alvo="emendas",
+                                                                                 trans=0.6),
+      ver={"fios": True, "emendas": True}),
+    S("zhr4", "Das emendas, quatro fios de 60 mm crimpados no ZHR-4: 1 A, 2 B, 3 C, 4 negativo. Meça cada face "
+      "no sol com o multímetro", 2.2, parte=1, ver={"zhr4": True}),
     S("anel", "Fita adesiva de 0,2 em anel, de peça única, em volta da janela; o liner de baixo fica até fechar",
-      1.8, ["anel"], parte=1, ver={"anel": True}),
-    S("desvira", "Desvire a tampa e deixe-a de lado: ela só volta para fechar", 1.4, parte=1,
-      tampa_gira=(180.0, 0.0)),
-    S("concha", "A concha: nervuras da célula, pilares e bossas da placa, abertura do USB-C", 1.8,
-      shot=dict(V_CONCHA, trans=0.8), ver={"tampa": False, "concha": True}),
+      1.6, ["anel"], parte=1, ver={"anel": True}, shot=dict(V_TAMPA, trans=0.6)),
+    S("concha", "A tampa fica à esquerda, de face para baixo, presa só pelo chicote; a concha: nervuras, pilares, "
+      "bossas e a abertura do USB-C", 2.2, tampa=dict(ao_lado=True), shot=dict(d=(-0.42, -0.62, 0.66), trans=0.9),
+      ver={"concha": True}),
     S("celula", "Fita dupla face no fundo e a célula 705050 entre as nervuras; o cabo, já com a carcaça SH, sai "
-      "na ponta livre", 2.2, ["fita2f", "celula"], ver={"celula": True}),
-    S("j103", "Chicote dos painéis no J103, por baixo da placa, antes de ela descer", 2.0, ["j103"],
-      shot=dict(d=(-0.80, -0.45, 0.20), alvo="placa-alta", trans=0.6), ver={"placa": True}),
+      "na ponta livre e o plugue fica no fundo", 2.0, ["fita2f", "celula"], ver={"celula": True},
+      shot=dict(V_CONCHA, trans=0.6)),
+    S("j103", "O ZHR-4 do chicote no J103, por baixo da placa, com a placa ainda fora da concha", 2.4, ["j103"],
+      shot=dict(d=(-0.80, -0.45, 0.30), alvo="placa-alta", trans=0.7), ver={"placa": True}),
     S("placa", "A placa desce na vertical sobre os quatro pilares e as duas bossas", 1.8, ["placa"],
       shot=dict(V_CONCHA, trans=0.6)),
     S("parafusos-placa", "Dois M2 × 6, sem apertar demais", 1.2, ["parafusos-placa"],
@@ -229,23 +244,24 @@ STEPS = [
     S("encaixe", "Abra o atuador de cada conector, empurre a fita até o fim e feche o atuador", 2.6,
       tela=dict(encaixa=True), shot=dict(d=(-0.80, -0.36, 0.48), alvo="conectores", trans=0.8)),
     S("deita", "Deite a tela sobre as espumas: as fitas dobram em C por baixo do vidro", 3.4,
-      tela=dict(gira=(90.0, 0.0)), shot=dict(d=(-0.70, -0.50, 0.52), trans=0.8)),
+      tela=dict(gira=(90.0, 0.0)), shot=dict(d=(-0.70, -0.50, 0.52), alvo="concha", trans=0.8)),
     S("dobra", "As duas fitas dobradas em C entre a borda da placa e a tela: o reforço da ponta fica reto até "
       "o conector", 2.4, shot=dict(d=(-0.93, -0.22, 0.30), alvo="dobra", trans=0.8)),
-    S("tampa", "Emende os fios dos painéis; tire o liner da fita da janela e baixe a tampa na vertical: as abas "
-      "centram a tela, as espumas apertam a fita", 2.6, ["tampa-desce"],
-      shot=dict(V_CONCHA, trans=0.8), ver={"tampa": True}),
+    S("tampa-vira", "Tire o liner da fita da janela e vire a tampa por cima da concha, como a página de um livro: "
+      "o chicote dobra junto à parede esquerda", 2.6, tampa=dict(fecha=True),
+      shot=dict(d=(-0.42, -0.62, 0.66), trans=0.8)),
+    S("tampa", "Baixe a tampa na vertical: as abas centram a tela e as espumas apertam a fita; a sobra do chicote "
+      "fica enrolada no canto, no fundo", 2.2, tampa=dict(desce=True), shot=dict(V_CONCHA, trans=0.6)),
     S("parafusos-tampa", "Quatro M2 × 8 nos cantos, sem apertar demais", 1.4, ["parafusos-tampa"],
       ver={"parafusos-tampa": True}),
     S("tampao", "O tampão de TPU entra apertado na abertura do USB-C, com a aba por fora", 1.8, ["tampao"],
       shot=dict(d=(-0.30, -0.86, 0.42), alvo="tampao", trans=0.7), ver={"tampao": True}),
     S("pronto", "Pronto: 68 × 106 × 18,2 mm", 4.0, shot=dict(d=(-0.42, -0.62, 0.66), gira=True, trans=0.8)),
 ]
-GRUPOS0 = {g: False for g in ("tampa", "anel", "concha", "celula", "placa", "parafusos-placa", "teclas", "espumas",
-                              "tela", "parafusos-tampa", "tampao")}
-# tracks that stay at zero until their own step: the lid sits in place on the
-# bench in part 1 and comes down from above only to close the case
-ZERO_ANTES = {"tampa-desce"}
+GRUPOS0 = {g: False for g in ("tampa", "anel", "fios", "emendas", "zhr4", "concha", "celula", "placa",
+                              "parafusos-placa", "teclas", "espumas", "tela", "parafusos-tampa", "tampao")}
+LEVANTA = 25.0                 # how high the lid rides while it turns over the shell
+DOBRADICA = (0.0, 10.9)        # the line (x, z) along y it turns about: the shell's left edge
 
 
 def trilhas(cx) -> dict:
@@ -258,11 +274,11 @@ def trilhas(cx) -> dict:
         "membrana": [(0, 0, 10), (0, 0, 0)], "disco": [(0, 0, 10), (0, 0, 0)],
         "anel": [(0, 0, -8), (0, 0, 0)],
         "fita2f": [(0, 0, 25), (0, 0, 0)], "celula": [(0, 0, 32), (0, 0, 0)],
-        "j103": [(-12, 0, 0), (0, 0, 0)], "placa": [(0, 0, 26), (0, 0, 0)],
+        "placa": [(0, 0, 26), (0, 0, 0)],
         "parafusos-placa": [(0, 0, 14), (0, 0, 0)],
-        "j102": [(-16, 0, 6), (-6, 0, 0), (0, 0, 0)],
+        "j102": [(-12, 0, -9.9), (-6, 0, 0), (0, 0, 0)],
         "teclas": [(0, 0, 14), (0, 0, 0)], "espumas": [(0, 0, 12), (0, 0, 0)],
-        "tampa-desce": [(0, 0, 48), (0, 0, 0)], "parafusos-tampa": [(0, 0, 14), (0, 0, 0)],
+        "j103": [(0, 0, 0), (0, 0, 0)], "parafusos-tampa": [(0, 0, 14), (0, 0, 0)],
         "tampao": [(0, -14, 0), (0, 0, 0)],
     }
     return {k: [np.array(p, float) for p in v] for k, v in t.items()}
@@ -318,8 +334,6 @@ class Tempo:
         pts = self.trilhas[k]
         if k not in self.janela:
             return pts[-1]
-        if k in ZERO_ANTES and t < self.comeco[k]:
-            return np.zeros(3)
         t0, t1 = self.janela[k]
         return _ao_longo(pts, _ease((t - t0) / (t1 - t0)))
 
@@ -329,13 +343,28 @@ class Tempo:
             g.update(STEPS[i]["ver"] or {})
         return g
 
-    def giro_tampa(self, t: float) -> float:
-        ang = 0.0
+    def estado_tampa(self, t: float) -> tuple:
+        """(turn about its middle on the bench, how far it went aside, turn
+        about the shell's left edge or None, how high it rides)."""
+        ang_c, lado, ang_h, alto = 0.0, 0.0, None, 0.0
         for i, st in enumerate(STEPS):
-            if st["tampa_gira"] and t >= self.inicio[i]:
-                a0, a1 = st["tampa_gira"]
-                ang = a0 + (a1 - a0) * self.u(i, t)
-        return ang
+            tg = st["tampa"]
+            if not tg or t < self.inicio[i]:
+                continue
+            u = self.u(i, t)
+            if "gira" in tg:
+                ang_c = tg["gira"][0] + (tg["gira"][1] - tg["gira"][0]) * u
+            if tg.get("ao_lado"):
+                lado = u
+            if tg.get("fecha"):
+                ang_h, alto = 180.0 * (1 - u), LEVANTA * u
+            if tg.get("desce"):
+                ang_h, alto = 0.0, LEVANTA * (1 - u)
+        return ang_c, lado, ang_h, alto
+
+    def janela_de(self, nome: str) -> tuple[float, float]:
+        i = [s["nome"] for s in STEPS].index(nome)
+        return self.inicio[i], self.inicio[i] + STEPS[i]["dur"]
 
     def tela(self, t: float) -> tuple[float, float, float]:
         """(drop over the stood pose, how far its tails are in, turn)."""
@@ -486,14 +515,26 @@ def tubo(pts: np.ndarray, raio: float):
     return tf.GetOutput()
 
 
+def _ate(pts: np.ndarray, u: float) -> np.ndarray:
+    """The first u of a polyline, by length."""
+    seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
+    alvo, out = u * float(seg.sum()), [pts[0]]
+    for a, b, L in zip(pts[:-1], pts[1:], seg):
+        if alvo <= 1e-9:
+            break
+        f = min(1.0, alvo / L) if L > 1e-9 else 1.0
+        out.append(a + f * (b - a))
+        alvo -= L
+    return np.array(out)
+
+
 def bezier(p0, p1, p2, p3, n=30) -> np.ndarray:
     u = np.linspace(0, 1, n)[:, None]
     return (1 - u) ** 3 * p0 + 3 * (1 - u) ** 2 * u * p1 + 3 * (1 - u) * u ** 2 * p2 + u ** 3 * p3
 
 
 class Cabos:
-    """The cell's cable to J102's plug and the panels' harness from J103's
-    plug to the left wall, drawn per frame between the bodies they join."""
+    """The cell's cable to J102's plug, drawn per frame between the two."""
 
     def __init__(self, cx, objs):
         por = {o["nome"]: o for o in objs}
@@ -501,8 +542,6 @@ class Cabos:
         self.ini_bat = np.array([cel.xmin + 12.0, cel.ymin + 0.5, (cel.zmin + cel.zmax) / 2])
         b = por["plugue-J102"]["shape"].BoundingBox()
         self.fim_bat = np.array([b.xmin - 0.5, (b.ymin + b.ymax) / 2, (b.zmin + b.zmax) / 2])
-        b = por["plugue-J103"]["shape"].BoundingBox()
-        self.ini_pv = np.array([b.xmin - 0.5, (b.ymin + b.ymax) / 2, (b.zmin + b.zmax) / 2])
 
     def bateria(self, d_cel: np.ndarray, d_plug: np.ndarray) -> list:
         a, b = self.ini_bat + d_cel, self.fim_bat + d_plug
@@ -510,18 +549,6 @@ class Cabos:
         for dy, cor in ((-0.7, "vermelho"), (0.7, "preto")):
             p = bezier(a + (0, dy, 0), a + (-8, dy, 1.0), b + (-10, dy, 0), b + (0, dy, 0))
             out.append((p, 0.5, cor))
-        return out
-
-    def paineis(self, d: np.ndarray) -> list:
-        a = self.ini_pv + d
-        parede = C.PAREDE + 2.0
-        out = []
-        for k, cor in enumerate(("vermelho", "preto", "amarelo", "azul")):
-            dy = (k - 1.5) * 0.9
-            p0 = a + (0, dy, 0)
-            p3 = np.array([parede, a[1] + dy + 10.0, C.TAMPA_Z0 - 2.0]) + (0, 0, d[2])
-            p = bezier(p0, p0 + (-8, 0, 0), np.array([parede, p0[1], p0[2] + 2]), p3)
-            out.append((p, 0.45, cor))
         return out
 
 
@@ -671,6 +698,8 @@ class Render:
             pd = self._poly_malha(shape, None)
         elif isinstance(shape, vtk.vtkPolyData):
             pd = shape
+        elif isinstance(shape, dict):
+            pd = tubo(shape["tubo"], shape["raio"])
         else:
             pd = shape.toVtkPolyData(0.03, 0.12)
         nr = vtk.vtkPolyDataNormals()
@@ -744,6 +773,26 @@ def visivel(o, g: dict) -> bool:
     return all(g.get(k, False) for k in grupos)
 
 
+def _ry(a_graus: float) -> np.ndarray:
+    """A turn about y that takes +x toward +z."""
+    a = math.radians(a_graus)
+    m = np.eye(4)
+    m[0, 0], m[0, 2], m[2, 0], m[2, 2] = math.cos(a), -math.sin(a), math.sin(a), math.cos(a)
+    return m
+
+
+def _t(v) -> np.ndarray:
+    m = np.eye(4)
+    m[:3, 3] = v
+    return m
+
+
+def _sobre(eixo, a_graus: float) -> np.ndarray:
+    """A turn about the line along y through eixo (x, z)."""
+    c = np.array([eixo[0], 0.0, eixo[1]])
+    return _t(c) @ _ry(a_graus) @ _t(-c)
+
+
 class Filme:
     def __init__(self):
         self.cx = C.Caixa(C.ler_placa())
@@ -754,29 +803,62 @@ class Filme:
         for o in self.objs:
             if isinstance(o["shape"], tuple):
                 p = o["shape"][0].reshape(-1, 3)
-                o["bb"] = (p.min(0), p.max(0))
+            elif isinstance(o["shape"], dict):
+                p = o["shape"]["tubo"]
             else:
                 bb = o["shape"].BoundingBox()
-                o["bb"] = (np.array([bb.xmin, bb.ymin, bb.zmin]), np.array([bb.xmax, bb.ymax, bb.zmax]))
+                p = np.array([[bb.xmin, bb.ymin, bb.zmin], [bb.xmax, bb.ymax, bb.zmax]])
+            o["bb"] = (p.min(0), p.max(0))
         bb = self.tela.vidro.BoundingBox()
         self.bb_tela = (np.array([bb.xmin, bb.ymin, bb.zmin]), np.array([bb.xmax, bb.ymax, bb.zmax]))
-        # the lid turns over on the bench about a line along y through its middle
-        self.centro_tampa = np.array([C.W_C / 2, 0.0, (C.T_C - C.CHANFRO + C.T_C + C.FACETA_ALT) / 2])
+        # the lid turns over on the bench about a line along y through its
+        # middle, and over the shell about the shell's left edge; the two
+        # half turns differ by where it lies aside
+        self.meio_tampa = (C.W_C / 2, (C.T_C - C.CHANFRO + C.T_C + C.FACETA_ALT) / 2)
+        self.aberta = (_sobre(DOBRADICA, 180.0) @ np.linalg.inv(_sobre(self.meio_tampa, 180.0)))[:3, 3]
+        # the harness: its four wires out of the splices, closed, and the
+        # plug they end in, waiting on the lid before it goes into J103
+        ch = K.chicote(self.cx)
+        self.saida = [(K._plano_para_fisico(pts), sinal) for _n, pts, sinal in ch["saida"]]
+        self.fios = {nome: K._plano_para_fisico(pts) for nome, pts, _s in ch["fios"]}
+        plug = next(o for o in self.objs if o["nome"] == "plugue-J103")
+        self.c_plug = (plug["bb"][0] + plug["bb"][1]) / 2
+        espera = K._plano_para_fisico(np.array([(19.0, 90.0, C.TAMPA_Z0 - 2.2)]))[0]
+        self.espera_plug = _t(espera - self.c_plug)
+        x0, y0, z0, x1, y1, z1 = K.ROLO
+        self.rolo = K._plano_para_fisico(np.array([((x0 + x1) / 2, (y0 + y1) / 2, z0)]))[0], (x1 - x0) / 2 - 0.6, z1 - z0
         self._cameras()
 
+    def pose_tampa(self, t) -> np.ndarray:
+        ang_c, lado, ang_h, alto = self.tm.estado_tampa(t)
+        if ang_h is None:
+            return _t(lado * self.aberta) @ _sobre(self.meio_tampa, ang_c)
+        return _t((0.0, 0.0, alto)) @ _sobre(DOBRADICA, ang_h)
+
+    def pose_plug(self, t) -> np.ndarray:
+        """J103's plug: on the lid, then up into J103 under the board held
+        over the shell, then with the board."""
+        final = _t(self.tm.desloc("placa", t))
+        t0, t1 = self.tm.janela_de("j103")
+        a, b = t0 + 0.08 * (t1 - t0), t0 + 0.88 * (t1 - t0)
+        if t <= a:
+            return self.pose_tampa(t) @ self.espera_plug
+        if t >= b:
+            return final
+        u = _ease((t - a) / (b - a))
+        m0 = self.pose_tampa(t) @ self.espera_plug
+        p0 = (m0 @ np.append(self.c_plug, 1.0))[:3]
+        p1 = (final @ np.append(self.c_plug, 1.0))[:3]
+        pos = (1 - u) ** 3 * p0 + 3 * (1 - u) ** 2 * u * (p0 + (0, 0, 22.0)) + \
+            3 * (1 - u) * u ** 2 * (p1 + (-18.0, 0, 4.0)) + u ** 3 * p1
+        return _t(pos) @ _ry(180.0 * (1 - u)) @ _t(-self.c_plug)
+
     def matriz(self, o, t) -> np.ndarray:
-        m = np.eye(4)
-        m[:3, 3] = sum((self.tm.desloc(k, t) for k in o["tr"]), np.zeros(3))
+        m = _t(sum((self.tm.desloc(k, t) for k in o["tr"]), np.zeros(3)))
+        if o["nome"] == "plugue-J103":
+            return self.pose_plug(t)
         if "tampa" in (o["grupo"] if isinstance(o["grupo"], tuple) else (o["grupo"],)):
-            a = math.radians(self.tm.giro_tampa(t))
-            if abs(a) > 1e-9:
-                c, s = math.cos(a), math.sin(a)
-                r = np.eye(4)
-                r[0, 0], r[0, 2], r[2, 0], r[2, 2] = c, s, -s, c
-                t0, t1 = np.eye(4), np.eye(4)
-                t0[:3, 3] = -self.centro_tampa
-                t1[:3, 3] = self.centro_tampa
-                m = t1 @ r @ t0 @ m
+            m = self.pose_tampa(t) @ m
         return m
 
     def pontos(self, nomes, t, inclui_tela=False) -> np.ndarray:
@@ -805,7 +887,12 @@ class Filme:
             p = p[p[:, 0] < C.PLACA_X0 + 14.0]
             return np.vstack([p] + [self.pontos([], t, inclui_tela=True) for t in tempos])
         if alvo == "placa-alta":
-            return np.vstack([self.pontos(["placa", "plugue-J103"], t) for t in tempos])
+            return np.vstack([self.pontos(["placa", "plugue-J103", "concha", "tampa"], t) for t in tempos])
+        if alvo == "emendas":
+            p = np.vstack([self.pontos([o["nome"] for o in self.objs if o["nome"].startswith("emenda-")], t)
+                           for t in tempos])
+            c = (p.min(0) + p.max(0)) / 2
+            return np.vstack([p, c + 18.0, c - 18.0])
         if alvo in ("j102", "tampao"):
             p = np.vstack([self.pontos(["plugue-J102" if alvo == "j102" else "tampao"], t) for t in tempos])
             c = (p.min(0) + p.max(0)) / 2
@@ -824,6 +911,8 @@ class Filme:
             return np.array(out, float)
         g = self.tm.grupos(t1)
         nomes = [k for k, v in g.items() if v]
+        if alvo == "concha":            # the shell and what is in it, not the lid aside
+            nomes = [k for k in nomes if k not in ("tampa", "anel", "fios", "emendas", "zhr4")]
         return np.vstack([self.pontos(nomes, t, inclui_tela=g["tela"]) for t in tempos])
 
     def _cameras(self):
@@ -875,18 +964,51 @@ class Filme:
             d_plug = d_cel + self.tm.desloc("j102", t)
             for p, r, cor in self.cabos.bateria(d_cel, d_plug):
                 R.dinamico(tubo(p, r), COR[cor])
-        if g["placa"]:
-            d = self.tm.desloc("placa", t) + self.tm.desloc("j103", t)
-            for p, r, cor in self.cabos.paineis(d):
-                R.dinamico(tubo(p, r), COR[cor])
+        if self.tm.passo(t) == [s["nome"] for s in STEPS].index("fios"):
+            # the wires laid in, from their slots
+            t0, t1 = self.tm.janela_de("fios")
+            u = min(1.0, max(0.0, (t - t0) / (0.85 * (t1 - t0))))
+            m = self.pose_tampa(t)
+            for nome, pts in self.fios.items():
+                parte = _ate(pts, u)
+                if len(parte) > 1:
+                    q = (np.c_[parte, np.ones(len(parte))] @ m.T)[:, :3]
+                    cor = next(o["cor"] for o in self.objs if o["nome"] == nome)
+                    R.dinamico(tubo(q, K.FIO_D / 2), cor)
+        if g["zhr4"]:
+            for p, cor in self.chicote_solto(t):
+                R.dinamico(tubo(p, K.FIO_D / 2), COR[K.COR_FIO[cor]])
         olho, foco = self.camera(t)
         return R.quadro(mats, vis, olho, foco, tam)
+
+    def chicote_solto(self, t) -> list:
+        """The four wires from the splices to J103's plug: a curve between
+        the two while the lid is off or moving, the drawn route with its
+        slack coiled in the corner once it is closed."""
+        fim = self.tm.janela_de("tampa")[1]
+        mt, mp = self.pose_tampa(t), self.pose_plug(t)
+        out = []
+        for j, (pts, sinal) in enumerate(self.saida):
+            if t >= fim:
+                c, r, h = self.rolo
+                v = np.linspace(0.0, 1.0, 60)
+                rr = r - 0.9 * j / 3
+                helice = np.c_[c[0] + rr * np.cos(5 * math.pi * v), c[1] + rr * np.sin(5 * math.pi * v),
+                               c[2] + 0.6 + (h - 1.2) * (1 - v)]
+                out.append((np.vstack([pts[:3], helice, pts[-1:]]), sinal))
+                continue
+            a = (mt @ np.append(pts[0], 1.0))[:3]
+            b = (mp @ np.append(pts[-1], 1.0))[:3]
+            da = mt[:3, :3] @ np.array([-1.0, 0.0, -0.6])
+            db = mp[:3, :3] @ np.array([-1.0, 0.0, 0.0])
+            out.append((bezier(a, a + 10.0 * da + (0, 0, 8.0), b + 14.0 * db + (0, 0, 10.0), b, n=40), sinal))
+        return out
 
     def numero(self, i):
         return i + 1
 
 
-TESTE = ["pecas", "vira", "anel", "concha", "dobra", "j103", "j102", "espumas", "tela-pe", "encaixe", "deita", "tampa", "tampao",
+TESTE = ["pecas", "vira", "fios", "emendas", "zhr4", "anel", "concha", "dobra", "tampa-vira", "j103", "j102", "espumas", "tela-pe", "encaixe", "deita", "tampa", "tampao",
          "pronto"]
 
 
@@ -952,7 +1074,7 @@ def fazer_gif():
         im = Image.open(a).convert("RGB").resize(GIF_TAM, Image.LANCZOS)
         return im.quantize(palette=pal, dither=Image.Dither.NONE)
 
-    dur = [80, 80, 90] * (len(arqs) // 3 + 1)          # 12 frames a second (a GIF counts hundredths)
+    dur = [100] * len(arqs)                             # 10 frames a second (a GIF counts hundredths)
     dur = dur[:len(arqs)]
     dur[-1] = 2500                                       # hold the last frame
     q(arqs[0]).save(GIF, save_all=True, append_images=(q(a) for a in arqs[1:]), duration=dur, loop=0, disposal=1)

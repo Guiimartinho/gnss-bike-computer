@@ -8,6 +8,18 @@ Revisão completa de 2026-09-18: análise do legacy e do port, migração para o
 
 ### Adicionado
 
+- **O chicote dos painéis dentro da caixa, fio a fio** ([13](hardware_gnssbike/13-montagem-da-caixa.md#o-chicote-dos-painéis)). O dono viu na animação os fios do chicote acabando no ar e perguntou como se ligam os painéis.
+  - **O caminho:** o `caixa_cad.chicote()` dá o caminho de cada um dos 12 fios dos módulos.
+    - **Chanfros:** os fios correm presos com fita kapton pela face de dentro de cada chanfro.
+    - **Chanfro direito e faceta:** os fios atravessam sob a tampa, numa faixa livre entre a janela do sensor, as hastes das teclas e as fendas da faceta.
+    - **Emendas:** quatro, no canto esquerdo: os dois `+` de cada face e os seis `−`.
+    - **Saída:** quatro fios de 60 mm até o ZHR-4 do `J103`, com a sobra enrolada no fundo.
+  - **A regra CC15** confere tudo isso em sólidos, com a caixa fechada. Nada toca a placa, as peças, a tela, as fitas, a célula, as teclas ou as espumas, e nenhum fio passa a menos de 1,1 mm de um furo da tampa. Resultado: 18 regras cumpridas.
+  - **A animação** mostra o chicote:
+    - **na bancada:** os fios crescendo pelo caminho, as emendas e o ZHR-4;
+    - **na montagem:** a tampa deitada ao lado da concha, ligada pelo chicote, e o ZHR-4 subindo até o `J103` da placa erguida;
+    - **no fechamento:** a tampa virando por cima como a página de um livro.
+  - **Plugue da bateria:** deixou de flutuar e espera no fundo da concha. Agora são 27 passos.
 - **`hardware_gnssbike/caixa/animacao.py`: a montagem da caixa animada, como uma pessoa monta** ([13](hardware_gnssbike/13-montagem-da-caixa.md)).
   - **Como funciona:**
     - **Base:** no molde da animação do gabinete da BC-250, sobre as peças do `caixa_cad.py`.
@@ -15,10 +27,10 @@ Revisão completa de 2026-09-18: análise do legacy e do port, migração para o
     - **Fitas da tela:** recalculadas a cada quadro. O reforço da ponta fica reto e o resto vira uma curva de comprimento fixo; elas descem até o `J401` e o `J402` com a tela em pé e dobram em C quando ela deita.
     - **Cabos:** a bateria ao `J102` e o chicote dos painéis do `J103` à parede.
     - **Renderização:** VTK com oclusão ambiente, legendas em português e enquadramento por passo.
-  - **O que mostra:** 24 passos em 49 s.
+  - **O que mostra:** 27 passos em 57 s.
     - **Parte 1, a tampa na bancada:** módulos, tiras, faceta, membrana, disco do sensor, as abas e a fita da janela.
     - **Parte 2, na concha:** célula, chicotes, placa, parafusos, bateria, teclas, espumas, a tela ligada e deitada, a tampa, os parafusos dela, o tampão do USB-C e o giro final.
-  - **Saída:** `docs/img/hardware/montagem/montagem.gif` (720 × 405, 12 quadros/s, 8,3 MB) e um quadro do fim de cada passo (`passo-01.png` a `passo-24.png`). O `caixa_cad.py` deixa de fazer as imagens (`--imagens` saiu).
+  - **Saída:** `docs/img/hardware/montagem/montagem.gif` (720 × 405, 10 quadros/s, 9,3 MB) e um quadro do fim de cada passo (`passo-01.png` a `passo-27.png`). O `caixa_cad.py` deixa de fazer as imagens (`--imagens` saiu).
 - **`hardware_gnssbike/caixa/caixa_cad.py`: a caixa montada em sólidos.**
   - **Como funciona:** repete o desenho do `make_caixa.py` com cada primitiva virando sólido do CadQuery e monta a placa com o corpo real de cada componente (um nó do GLB por referência, pelo `por_ref` novo do `make_3d.caixas_das_pecas()` e do `jumpers_da_montagem()`). Também entram a tela, a célula, as teclas, os módulos, a porta, os parafusos e os plugues encaixados, com as cotas montadas dos desenhos da JST.
   - **O que mede:** 13 regras, como o dry run do gabinete da BC-250:

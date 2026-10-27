@@ -24,7 +24,7 @@ dono decidir.
 | 8 · Buzzer e barômetro | **furos abertos** | nada ainda | membrana de ePTFE adesiva por dentro de cada furo (recomendado) |
 | 9 · Antenas | certa na caixa; o `RF9` da placa continua violado, como registrado | nada | nenhum novo |
 | 10 · Fechamento | **sem vedação na linha de partição** | nada ainda | junta em canaleta e 6 parafusos (recomendado), ou tampa colada com silicone |
-| 11 · A caixa montada (2026-10-26) | **pronta para a primeira prova**; 17 regras em sólidos cumpridas, com a ordem de montagem e os ajustes no pior caso | STL no sistema certo; caixa de 68 com chanfro de 9,5; faceta à parte; tampão de TPU no USB-C; nervuras da 705050; M2 × 8 e M2 × 6; bolso só da JDI, com abas; placa 0,7 mm à esquerda e tela 0,7 à direita; a tela liga na placa antes da tampa, sobre quatro espumas | o `J102` na montagem da placa, que já foi fabricada; a junta da partição e os furos do fundo |
+| 11 · A caixa montada (2026-10-26) | **pronta para a primeira prova**; 18 regras em sólidos cumpridas, com a ordem de montagem, os ajustes no pior caso e o chicote dos painéis | STL no sistema certo; caixa de 68 com chanfro de 9,5; faceta à parte; tampão de TPU no USB-C; nervuras da 705050; M2 × 8 e M2 × 6; bolso só da JDI, com abas; placa 0,7 mm à esquerda e tela 0,7 à direita; a tela liga na placa antes da tampa, sobre quatro espumas | o `J102` na montagem da placa, que já foi fabricada; a junta da partição e os furos do fundo |
 
 ## 1 · Painéis solares
 
@@ -416,7 +416,7 @@ primeira supunha:
 | 13 | a aba de cada tecla passa 0,25 mm por baixo da ponta do vidro: com a tela já no lugar, a tecla que viesse com a tampa bateria nela | as teclas vão nas chaves antes da tela, e os furos da tampa descem em volta das hastes | [13](13-montagem-da-caixa.md) |
 | 14 | ajustes que o pior caso fechava. A célula entre as nervuras tinha 0,25 por lado, e a 705050 mede 50 ± 0,5. O tampão de TPU tinha 0,05 de aperto. O M2 passava num furo de 2,2 da tampa, as bossas tinham 1,6, e os pinos de filamento iam num furo 0,2 maior | nervuras a 0,6 por lado; tampão com 0,25 de aperto; furos de 2,4 na tampa e de 1,7 nas bossas; pinos num furo 0,3 maior; tecla a 0,4 da membrana | `TAMPAO_INTERF`, `FURO_M2`, `BOSSA_FURO`, `TECLA_FOLGA` |
 
-A medição em sólidos dá **17 regras cumpridas, 0 violadas na caixa** e
+A medição em sólidos dá **18 regras cumpridas, 0 violadas na caixa** e
 grava os arquivos para imprimir. Cada regra:
 - **CC1:** sólidos fechados.
 - **CC2:** os furos da placa a 0,00 mm das bossas.
@@ -450,6 +450,14 @@ grava os arquivos para imprimir. Cada regra:
 - **CC14:** os ajustes no pior caso. A impressão fica 0,1 mm fora por lado,
   e cada peça comprada no limite da ficha; todos ainda fecham (a tabela em
   [13](13-montagem-da-caixa.md#peças-e-materiais)).
+- **CC15:** o chicote dos painéis, fio a fio, com a caixa fechada:
+  - **o que mede:** 12 fios de 0,9 mm presos à tampa, 4 emendas no canto
+    esquerdo e a sobra da saída enrolada no fundo;
+  - **o que confere:** nada disso toca a placa, as peças, a tela, as fitas
+    dela, a célula, as teclas ou as espumas;
+  - **folgas:** nenhum fio passa a menos de 1,1 mm de uma janela ou furo da
+    tampa, e a menor folga é de 0,83 mm, à parede da concha
+    ([o caminho](13-montagem-da-caixa.md#o-chicote-dos-painéis)).
 
 Ficam:
 

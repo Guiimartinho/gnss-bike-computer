@@ -298,6 +298,10 @@ Passo a passo:
 4. **Crimpe os quatro fios** nos terminais SZH-002T-P0.5 e encaixe na
    carcaça ZHR-4, na ordem da tabela acima.
 
+O caminho de cada fio dentro da caixa está em
+[13](13-montagem-da-caixa.md#o-chicote-dos-painéis), conferido em sólidos.
+O mesmo documento traz onde ficam as emendas e quanto cortar de cada fio.
+
 **Fio:** a corrente máxima do arranjo inteiro é **110 mA**, e a de uma face
 é 37 mA. O terminal SZH-002T-P0.5 aceita de **AWG 32 a 28**; AWG 28 é o que
 usar, com folga de sobra em corrente e a flexibilidade que um fio dentro de
