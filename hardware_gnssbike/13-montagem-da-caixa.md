@@ -6,7 +6,10 @@ painéis solares. Em 2026-10-26 a caixa foi medida montada, em sólidos de CAD,
 peça por peça, com cada componente da placa no tamanho real e cada ajuste no
 pior caso de impressão e de tolerância das peças compradas. A própria ordem
 de montagem também foi medida: cada peça percorre o caminho dela até o
-lugar. As regras estão na
+lugar. Em 2026-10-27 as quatro pontas dos chanfros ganharam tampas que
+fecham a caixa, a vedação passou a ser medida (regra CC16) e os parafusos da
+tampa passaram a entrar por baixo, pelo fundo, para o topo ficar sem furo. As
+regras estão na
 [parte 11 da revisão](12-revisao-da-caixa.md#11--a-caixa-montada-em-sólidos).
 **Nada foi impresso nem montado ainda.**
 
@@ -56,7 +59,7 @@ flowchart LR
 
 | Peça | Arquivo | Material e impressão | Qtd. |
 |---|---|---|---|
-| Concha | [`caixa-concha.stl`](caixa/caixa-concha.stl) e `.step` | PETG ou ASA, camada de 0,2, quatro perímetros, fundo na mesa, sem suporte | 1 |
+| Concha | [`caixa-concha.stl`](caixa/caixa-concha.stl) e `.step` | PETG ou ASA, camada de 0,2, quatro perímetros, fundo na mesa, sem suporte; o teto dos quatro rebaixos dos parafusos sai em duas camadas de ponte desenhadas para a camada de 0,2 | 1 |
 | Tampa | [`caixa-tampa.stl`](caixa/caixa-tampa.stl) e `.step` | idem, de cabeça para baixo, sobre o topo plano; o fundo do rebaixo da membrana sai em ponte de 10 mm a 0,4 mm da mesa | 1 |
 | Faceta | [`caixa-faceta.stl`](caixa/caixa-faceta.stl) e `.step` | idem, fundo na mesa | 1 |
 | Teclas | `caixa-tecla-1.stl` a `-3.stl` e `.step` | PETG ou resina, aba na mesa | 3 |
@@ -69,14 +72,14 @@ Ferragens e consumíveis:
 
 | Item | Para quê |
 |---|---|
-| 4 parafusos M2 × 8, autoatarraxantes de cabeça abaulada | a tampa (mordem 6,5 mm na bossa; furo de 2,4 na tampa) |
+| 4 parafusos M2 × 8, autoatarraxantes de cabeça abaulada | a tampa, por baixo: entram pelos cantos do fundo (furo de 2,4, cabeça embutida num rebaixo de 5 × 1,8) e mordem 7,0 mm na bossa da tampa, de furo cego de 1,7 |
 | 2 parafusos M2 × 6, idem | a placa (mordem 5,2 mm; furo de 1,7 nas bossas, que imprime perto de 1,6) |
-| 2 pedaços de filamento de 1,75 × 2,4 mm | os pinos que posicionam a faceta |
+| 2 pedaços de filamento de 1,75 × 1,85 mm | os pinos que posicionam a faceta (furos cegos de 1,0 na tampa e na faceta) |
 | fita dupla face de espuma de 0,5 | a célula no fundo |
 | 4 espumas macias de 5 × 5 mm, 3,5 a 4 mm de espessura (EVA ou PE, com adesivo de um lado só) | apoiar a tela e apertá-la contra a fita da janela quando a tampa fecha |
 | fita acrílica dupla face de 0,15 (classe 3M 9080A) | os módulos no fundo de cada bolso |
 | fita acrílica de 0,2 em anel de peça única (classe tesa 4965 ou 3M 9474LE) | a tela por baixo da tampa: é ela que veda a janela |
-| silicone de cura neutra, transparente | coberturas, faceta, membrana, disco do sensor e fendas dos fios |
+| silicone de cura neutra, transparente | coberturas, faceta, membrana, disco do sensor, fendas dos fios e, se for essa a vedação escolhida, os rebaixos dos parafusos do fundo |
 | fio de silicone AWG 28 (0,9 mm por fora) em vermelho, laranja, amarelo e preto, cerca de 1,5 m no todo | o chicote dos painéis ([o chicote](#o-chicote-dos-painéis)) |
 | termorretrátil de 2 a 3 mm, fita kapton e solda | as quatro emendas do chicote e os fios presos por dentro da tampa |
 | álcool isopropílico | limpar toda superfície que leva cola |
@@ -103,7 +106,8 @@ A folga por lado que sobra:
 | a célula 705050 (50 ± 0,5) entre as nervuras | 0,60 | + 0,25 |
 | a capa da tecla no furo da tampa | 0,30 | + 0,10 |
 | a tecla sob a membrana (a pilha toda, soma quadrática) | 0,40 | + 0,16 |
-| o M2 no furo da tampa | 0,20 | + 0,10 |
+| o M2 no furo do fundo | 0,20 | + 0,10 |
+| a bossa da tampa sobre o reforço do fundo (a tampa assenta na parede, não na bossa) | 0,30 de vão | + 0,10 |
 | o pino de filamento (1,75 ± 0,05) nos furos | 0,15 | + 0,03 |
 | o módulo (± 0,3) no bolso, ao longo / de través | 0,40 / 0,30 | + 0,15 / + 0,05 |
 | a capa do cabo USB-C na abertura, largura / altura | 0,33 / 0,25 | + 0,23 / + 0,15 |
@@ -128,7 +132,7 @@ multímetro: depois de coberto, não se troca. Confira também:
 - **Bolsos:** os dos chanfros e os da faceta;
 - **Fendas:** as dos fios, no fundo dos bolsos;
 - **Rebaixos:** o da membrana e o do sensor;
-- **Furos:** os dos pinos da faceta.
+- **Furos:** os dos pinos da faceta, cegos (1,0 mm de fundo).
 
 Tire as rebarbas dos furos das teclas.
 
@@ -371,7 +375,18 @@ Pressione a tampa sobre a faixa da fita por 30 s.
 
 ![Passo 25](../docs/img/hardware/montagem/passo-25.png)
 
-Quatro M2 × 8 nos cantos, sem apertar demais.
+Vire a caixa. Os quatro M2 × 8 entram por baixo, pelos cantos do fundo, e
+mordem nas bossas que descem da tampa: o topo, que pega a chuva, fica sem
+furo, e a cabeça fica embutida 0,2 mm no rebaixo. Aperte até a tampa assentar
+na parede, sem forçar. A bossa para 0,3 mm acima do reforço do fundo, então
+todo o aperto vai para a linha de partição, onde fica a vedação.
+
+O furo de passagem de cada parafuso leva à fresta entre o reforço e a bossa,
+que dá no miolo. Para a caixa ficar vedada, cada parafuso precisa de vedação
+própria: uma gota de silicone neutro no rebaixo, sob a cabeça, ou um anel de
+vedação. A escolha vai junto com a da junta da linha de partição
+([o que ainda falta](#o-que-ainda-falta)). Enquanto o firmware estiver em
+teste e a caixa for aberta muitas vezes, deixe a vedação para depois.
 
 ### 26 · O tampão do USB-C
 
@@ -385,8 +400,10 @@ receptáculo.
 
 ![Passo 27](../docs/img/hardware/montagem/passo-27.png)
 
-68 × 106 × 18,2 mm. Por baixo ficam os três furos de som do buzzer e o
-respiro do barômetro.
+68 × 106 × 18,2 mm. Por baixo ficam os três furos de som do buzzer, o
+respiro do barômetro e as cabeças dos quatro parafusos, embutidas nos cantos.
+O encaixe do suporte da bicicleta ainda não está desenhado
+([o que ainda falta](#o-que-ainda-falta)).
 
 ## O chicote dos painéis
 
@@ -505,5 +522,7 @@ Ponha dentro um papel toalha, que mostra onde a água entra.
 |---|---|---|
 | O plugue da bateria no `J102`, sobre o `R606` e o `R114` | **decisão do dono, na montagem da placa** (a placa já foi fabricada). Recomendação: soldar o cabo da bateria direto nas ilhas do `J102`, sem o conector (vermelho nas 1 e 6, preto nas 2 e 5, NTC na 3). Os dois resistores ficam como estão, mas trocar a bateria passa a pedir solda. A outra saída mantém o conector: deixar o `R606` de fora, ligar a ilha dele do lado da chave (`KEY_R_SW`) à rede `KEY_R` fora do plugue com um fio fino, e cortar a orelha da carcaça do lado do `R114` | regra CC5 da [revisão](12-revisao-da-caixa.md#11--a-caixa-montada-em-sólidos) |
 | A junta da linha de partição | decisão do dono: canaleta com cordão de silicone e seis parafusos, ou tampa colada | [parte 10](12-revisao-da-caixa.md#10--fechamento) |
+| A vedação dos quatro parafusos do fundo | decisão do dono, junto com a da junta: silicone neutro no rebaixo ou anel de vedação sob a cabeça | [passo 25](#25--os-parafusos-da-tampa) |
+| O encaixe do suporte da bicicleta | decisão do dono em 2026-10-27: o encaixe Garmin de 1/4 de volta faz parte da caixa, no fundo, sem adaptador; ainda não desenhado | [parte 11](12-revisao-da-caixa.md#11--a-caixa-montada-em-sólidos) |
 | Os furos do fundo | decisão do dono: membrana de ePTFE adesiva por dentro de cada furo | [parte 8](12-revisao-da-caixa.md#8--buzzer-e-barômetro) |
 | A primeira prova impressa | os ajustes foram conferidos no pior caso (CC14); a rosca dos autoatarraxantes e o toque das teclas na membrana só se sentem impressos | regras CC14 e CX13 do [dry run da caixa](caixa/README.md) |

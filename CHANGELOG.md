@@ -8,6 +8,13 @@ Revisão completa de 2026-09-18: análise do legacy e do port, migração para o
 
 ### Adicionado
 
+- **A caixa fecha de verdade, e os parafusos da tampa entram por baixo** ([12, terceira passada](hardware_gnssbike/12-revisao-da-caixa.md#a-terceira-passada-os-cantos-a-vedação-e-os-parafusos)). O dono viu na animação os quatro cantos abertos com a tampa fechada, e perguntou se os parafusos não deviam entrar por baixo, por causa da chuva.
+  - **Os cantos:** a parede longa da concha ficava baixa de y 16 a 99, e cada ponta de chanfro deixava aberto um triângulo de cerca de 6 × 6 mm. A parede vai agora em três trechos, uma tampa de 1,6 mm fecha cada ponta do chanfro e a aba da tampa corre pelos lados longos.
+  - **A regra CC16** enche de voxels de 0,2 mm as peças que fecham a caixa e confere que o ar de fora não chega ao miolo. Ela achou também os furos dos pinos da faceta abrindo a tampa: agora são cegos, e os pinos têm 1,75 × 1,85 mm.
+  - **Os parafusos por baixo** (decisão do dono): os quatro M2 × 8 entram pelos cantos do fundo, com a cabeça embutida num rebaixo de 5 × 1,8, e mordem 7,0 mm em bossas que descem da tampa, de furo cego. O topo fica sem furo, e o aperto vai todo para a linha de partição. O teto do rebaixo sai em duas camadas de ponte, sem suporte.
+  - **O chicote:** as emendas foram para x 3,6 a 13,6, longe da parede alta; a menor folga à concha é de 0,55 mm.
+  - **Resultado:** 19 regras cumpridas em sólidos, 12/0/1 no dry run, e a animação refeita (27 passos, GIF de 9,4 MB).
+  - **Em aberto:** a vedação dos parafusos, junto com a da junta da partição, e o encaixe Garmin no fundo, que o dono quer como parte da caixa.
 - **O chicote dos painéis dentro da caixa, fio a fio** ([13](hardware_gnssbike/13-montagem-da-caixa.md#o-chicote-dos-painéis)). O dono viu na animação os fios do chicote acabando no ar e perguntou como se ligam os painéis.
   - **O caminho:** o `caixa_cad.chicote()` dá o caminho de cada um dos 12 fios dos módulos.
     - **Chanfros:** os fios correm presos com fita kapton pela face de dentro de cada chanfro.

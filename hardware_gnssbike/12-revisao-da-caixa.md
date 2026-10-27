@@ -24,7 +24,7 @@ dono decidir.
 | 8 · Buzzer e barômetro | **furos abertos** | nada ainda | membrana de ePTFE adesiva por dentro de cada furo (recomendado) |
 | 9 · Antenas | certa na caixa; o `RF9` da placa continua violado, como registrado | nada | nenhum novo |
 | 10 · Fechamento | **sem vedação na linha de partição** | nada ainda | junta em canaleta e 6 parafusos (recomendado), ou tampa colada com silicone |
-| 11 · A caixa montada (2026-10-26) | **pronta para a primeira prova**; 18 regras em sólidos cumpridas, com a ordem de montagem, os ajustes no pior caso e o chicote dos painéis | STL no sistema certo; caixa de 68 com chanfro de 9,5; faceta à parte; tampão de TPU no USB-C; nervuras da 705050; M2 × 8 e M2 × 6; bolso só da JDI, com abas; placa 0,7 mm à esquerda e tela 0,7 à direita; a tela liga na placa antes da tampa, sobre quatro espumas | o `J102` na montagem da placa, que já foi fabricada; a junta da partição e os furos do fundo |
+| 11 · A caixa montada (2026-10-26 e 2026-10-27) | **pronta para a primeira prova**; 19 regras em sólidos cumpridas, com a ordem de montagem, os ajustes no pior caso, o chicote dos painéis e a vedação da caixa fechada | STL no sistema certo; caixa de 68 com chanfro de 9,5; faceta à parte; tampão de TPU no USB-C; nervuras da 705050; M2 × 8 e M2 × 6; bolso só da JDI, com abas; placa 0,7 mm à esquerda e tela 0,7 à direita; a tela liga na placa antes da tampa, sobre quatro espumas; as pontas dos chanfros fechadas; os parafusos da tampa por baixo | o `J102` na montagem da placa, que já foi fabricada; a junta da partição, os furos do fundo e a vedação dos parafusos; o encaixe do suporte da bicicleta, no fundo |
 
 ## 1 · Painéis solares
 
@@ -416,16 +416,48 @@ primeira supunha:
 | 13 | a aba de cada tecla passa 0,25 mm por baixo da ponta do vidro: com a tela já no lugar, a tecla que viesse com a tampa bateria nela | as teclas vão nas chaves antes da tela, e os furos da tampa descem em volta das hastes | [13](13-montagem-da-caixa.md) |
 | 14 | ajustes que o pior caso fechava. A célula entre as nervuras tinha 0,25 por lado, e a 705050 mede 50 ± 0,5. O tampão de TPU tinha 0,05 de aperto. O M2 passava num furo de 2,2 da tampa, as bossas tinham 1,6, e os pinos de filamento iam num furo 0,2 maior | nervuras a 0,6 por lado; tampão com 0,25 de aperto; furos de 2,4 na tampa e de 1,7 nas bossas; pinos num furo 0,3 maior; tecla a 0,4 da membrana | `TAMPAO_INTERF`, `FURO_M2`, `BOSSA_FURO`, `TECLA_FOLGA` |
 
-A medição em sólidos dá **18 regras cumpridas, 0 violadas na caixa** e
+### A terceira passada: os cantos, a vedação e os parafusos
+
+Em 2026-10-27 o dono olhou a animação e viu os quatro cantos abertos com a
+tampa fechada. Nenhuma regra conferia se a caixa fecha: as de colisão medem
+o que se toca, não o que fica aberto. A terceira passada criou essa regra
+(CC16) e corrigiu o que ela achou:
+
+| # | Achado | Correção | Onde |
+|---|---|---|---|
+| 15 | as pontas dos chanfros ficavam abertas. A concha cortava cada parede longa numa ponta só do chanfro, e a parede ficava baixa de y 16 a 99, com uma fenda de 23 × 8 mm de cada lado na ponta da faceta. Em cada ponta do chanfro sobrava um triângulo aberto de cerca de 6 × 6 mm. A tampa não tinha aba nos lados longos fora do chanfro, e ficava um entalhe de 2 × 1,5 mm | a parede longa vai em três trechos: alta, baixa sob o chanfro e alta. Uma tampa de 1,6 mm na tampa fecha cada ponta do chanfro, com junta de 0,2 até a parede, e a aba corre pelos lados longos | `make_caixa.py`: `PAREDE_BAIXA`, `CANTO_TAMPA`, `FOLGA_CANTO` |
+| 16 | em voxels de 0,2 mm, os furos dos pinos da faceta (2,05 mm numa faixa de 2,0) passavam da borda da faceta e abriam a tampa | furos cegos de 1,0 mm na tampa e na faceta, e os pinos 0,1 mm para dentro; os pinos ficam com 1,75 × 1,85 | `FACETA_PINO_CEGO`, `PINO_CEGO_TAMPA` |
+| 17 | os parafusos da tampa entravam por cima: a cabeça e o furo ficavam virados para o céu, e a água descia pela rosca até a bossa | os parafusos entram por baixo (decisão do dono, 2026-10-27). Cada canto do fundo tem um rebaixo de 5 × 1,8 para a cabeça e um reforço de 1,0, e a bossa desce da tampa, com furo cego de 9,0. Ela para 0,3 acima do reforço, e o aperto vai todo para a linha de partição. O teto do rebaixo sai em duas camadas de ponte, sem suporte | `REBAIXO_M2`, `PE_BOSSA`, `VAO_BOSSA`, `FURO_CEGO_TAMPA`, `CAMADA` |
+| 18 | com a parede alta de volta na ponta da faceta, os fios da saída do chicote, em x 2,4, encostavam nela | as emendas foram para x 3,6 a 13,6; a menor folga à concha passou a 0,55 mm | `caixa_cad.py`: `EMENDA_X` |
+
+A regra CC16 enche de voxels de 0,2 mm as peças que fecham a caixa. Entram a
+concha, a tampa, a faceta, as coberturas, a membrana, o disco do sensor, o
+tampão, os pinos, os parafusos e o anel da fita da janela. Ela engrossa o
+material em um voxel, para que as juntas do desenho fiquem fechadas: a
+linha de partição, que leva vedação, e as juntas de até cerca de 0,4 mm.
+Os furos do fundo também contam como fechados, porque levam as membranas.
+Depois ela inunda o ar a partir de fora e confere se ele chega a quatro
+pontos do miolo:
+- entre a placa e a tela;
+- sob a placa;
+- em cada ponta da caixa.
+
+Sem as tampas dos cantos, a regra falha nas quatro pontas dos chanfros. Com
+elas, o ar de fora não chega ao miolo. O furo de cada parafuso conta como
+fechado pelo próprio parafuso, uma junta do desenho como a da partição: ele
+precisa de vedação própria, que está entre as decisões abertas.
+
+A medição em sólidos dá **19 regras cumpridas, 0 violadas na caixa** e
 grava os arquivos para imprimir. Cada regra:
 - **CC1:** sólidos fechados.
 - **CC2:** os furos da placa a 0,00 mm das bossas.
-- **CC3:** as folgas de 1498 pares, as espumas incluídas. As menores, de
-  0,10 mm, são as do desenho: os pinos e o disco do sensor nos furos e no
-  rebaixo deles.
+- **CC3:** as folgas de 1498 pares, as espumas incluídas. As menores são
+  as do desenho: 0,05 mm entre a ponta de cada pino e o fundo do furo cego
+  da tampa, e 0,10 no disco do sensor e no furo cego da faceta.
 - **CC4:** os módulos longe da concha.
 - **CC5:** os plugues encaixados e o cabo USB-C.
-- **CC6:** os parafusos e a chave.
+- **CC6:** os parafusos e a chave. Os da tampa entram por baixo e mordem
+  7,0 mm de um furo cego de 9,0; a chave chega reta de baixo em cada um.
 - **CC7:** a montagem na ordem nova, sem nada atravessar nada:
   1. a célula e a placa descem;
   2. as teclas assentam nas chaves;
@@ -435,7 +467,7 @@ grava os arquivos para imprimir. Cada regra:
 - **CC8:** as janelas sobre os LEDs e o sensor, com desvio de 0,00.
 - **CC9:** a cola das vedações.
 - **CC10:** a impressão. A concha, a faceta, as teclas e o tampão saem sem
-  suporte. A tampa tem uma região de 283 mm², o fundo do rebaixo da
+  suporte; na concha, o teto dos rebaixos dos parafusos sai como ponte curta. A tampa tem uma região de 283 mm², o fundo do rebaixo da
   membrana, que sai em ponte de 10 mm a 0,4 mm da mesa; as abas da tela
   imprimem para cima.
 - **CC11:** a mesa de 200 mm.
@@ -456,8 +488,10 @@ grava os arquivos para imprimir. Cada regra:
   - **o que confere:** nada disso toca a placa, as peças, a tela, as fitas
     dela, a célula, as teclas ou as espumas;
   - **folgas:** nenhum fio passa a menos de 1,1 mm de uma janela ou furo da
-    tampa, e a menor folga é de 0,83 mm, à parede da concha
+    tampa, e a menor folga é de 0,55 mm, à parede da concha
     ([o caminho](13-montagem-da-caixa.md#o-chicote-dos-painéis)).
+- **CC16:** a caixa fechada não deixa o ar de fora chegar ao miolo (a
+  [terceira passada](#a-terceira-passada-os-cantos-a-vedação-e-os-parafusos)).
 
 Ficam:
 
@@ -468,8 +502,14 @@ Ficam:
   - **para manter o conector:** deixar o `R606` de fora, ligar a ilha do
     lado da chave à rede `KEY_R` fora do plugue com um fio fino, e cortar a
     orelha da carcaça do lado do `R114`.
-- **Decisões do dono:** a junta da linha de partição ([10](#10--fechamento))
-  e as membranas de ePTFE nos furos do fundo ([8](#8--buzzer-e-barômetro)).
+- **Decisões do dono sobre a vedação:**
+  - a junta da linha de partição ([10](#10--fechamento));
+  - as membranas de ePTFE nos furos do fundo ([8](#8--buzzer-e-barômetro));
+  - a vedação dos quatro parafusos do fundo: silicone neutro no rebaixo ou
+    anel de vedação sob a cabeça.
+- **O encaixe do suporte da bicicleta:** em 2026-10-27 o dono decidiu que o
+  encaixe Garmin de 1/4 de volta faz parte da caixa, no fundo, sem
+  adaptador. Ele ainda não está desenhado.
 
 A ordem de montagem, com a animação, uma imagem 3D por passo e o procedimento para fixar
 e vedar os painéis, está em [13](13-montagem-da-caixa.md).

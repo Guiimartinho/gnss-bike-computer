@@ -134,11 +134,33 @@ def cena(cx):
     # the lid and what it carries (part 1, on the bench)
     add("tampa", pecas["tampa"], "tampa", "tampa")
     meio_x = C.W_C / 2
+    g = cx._geo_chanfro()
+    fundo = C.COBERTURA_ESP + C.MODULO_BOLSO - C.MODULO_FITA           # the module's back, in the bevel
     for k in sorted(pecas):
         if k.startswith("modulo-"):
             em_cima = centro(pecas[k])[2] > C.T_C
             lado = "faceta" if em_cima else ("L" if centro(pecas[k])[0] < meio_x else "R")
-            add(k, pecas[k], "modulo", "tampa", ["faceta"] if em_cima else [f"modulo-{lado}"])
+            trilha = ["faceta"] if em_cima else [f"modulo-{lado}"]
+            add(k, pecas[k], "modulo", "tampa", trilha)
+            # its two wires, from its back through the slots under its ends
+            bb = pecas[k].BoundingBox()
+            if em_cima:
+                xs = sorted((f[0] + f[2]) / 2 for f in cx.furos_fio if bb.xmin - 1 < (f[0] + f[2]) / 2 < bb.xmax + 1)
+                yf = (cx.furos_fio[0][1] + cx.furos_fio[0][3]) / 2
+                z_dorso = C.T_C + C.FACETA_FUNDO + C.MODULO_FITA
+                pontas = [((x, yf, z_dorso), (x, yf, C.TAMPA_Z0 - 1.0), "A" if j == 0 else "N")
+                          for j, x in enumerate(xs)]
+            else:
+                y_a, y_b = C.H_C - bb.ymax, C.H_C - bb.ymin
+                ys = sorted((a + b) / 2 for l_, a, b in cx.furos_fio_chanfro if l_ == lado and y_a - 1 < a < y_b + 1)
+                (x0, z0), (x1, z1) = g["P"](C.CHANFRO_DESLOC_MOD, fundo), g["P"](C.CHANFRO_DESLOC_MOD, g["t"] + 1.0)
+                if lado == "R":
+                    x0, x1 = C.W_C - x0, C.W_C - x1
+                face = "B" if lado == "L" else "C"
+                pontas = [((x0, y, z0), (x1, y, z1), "N" if j == 0 else face) for j, y in enumerate(ys)]
+            for j, (a, b, sinal) in enumerate(pontas):
+                add(f"{k}-fio{j + 1}", dict(tubo=K._plano_para_fisico(np.array([a, b])), raio=K.FIO_D / 2),
+                    K.COR_FIO[sinal], "tampa", trilha)
     for k in sorted(pecas):
         if k.startswith("cobertura-chanfro-"):
             lado = "L" if centro(pecas[k])[0] < meio_x else "R"
@@ -148,9 +170,9 @@ def cena(cx):
     add("cobertura-faceta", pecas["cobertura-faceta"], "cobertura", "tampa", ["faceta"], opac=0.45)
     add("membrana", pecas["membrana"], "membrana", "tampa", ["membrana"], opac=0.75)
     add("disco-sensor", pecas["disco-sensor"], "cobertura", "tampa", ["disco"], opac=0.5)
-    jx0, jy0, jx1, jy1 = cx.janela
-    add("anel", anel_plano((jx0 - 2.5, jy0 - 2.5, jx1 + 2.5, jy1 + 2.5), cx.janela, C.DISPLAY_Z1, C.TAMPA_Z0),
-        "anel", ("tampa", "anel"), ["anel"])
+    dx0, dy0, dx1, dy1 = cx.display          # the JDI's glass: 1,42 in from its tail edge, 0,70 from
+    vidro = (dx0 + 1.42, dy0 + 0.35, dx1 - 0.70, dy1 - 0.35)   # the far one, 0,35 from the ends (p. 34)
+    add("anel", anel_plano(vidro, cx.janela, C.DISPLAY_Z1, C.TAMPA_Z0), "anel", ("tampa", "anel"), ["anel"])
     # the solar harness taped inside the lid (caixa_cad.chicote, CC15)
     ch = K.chicote(cx)
     for nome, pts, sinal in ch["fios"]:
@@ -252,8 +274,9 @@ STEPS = [
       shot=dict(d=(-0.42, -0.62, 0.66), trans=0.8)),
     S("tampa", "Baixe a tampa na vertical: as abas centram a tela e as espumas apertam a fita; a sobra do chicote "
       "fica enrolada no canto, no fundo", 2.2, tampa=dict(desce=True), shot=dict(V_CONCHA, trans=0.6)),
-    S("parafusos-tampa", "Quatro M2 × 8 nos cantos, sem apertar demais", 1.4, ["parafusos-tampa"],
-      ver={"parafusos-tampa": True}),
+    S("parafusos-tampa", "Vire a caixa: quatro M2 × 8 por baixo, nos cantos do fundo, até as bossas da tampa; o "
+      "topo fica sem furo", 2.0, ["parafusos-tampa"], ver={"parafusos-tampa": True},
+      shot=dict(d=(-0.35, -0.55, -0.76), trans=0.9)),
     S("tampao", "O tampão de TPU entra apertado na abertura do USB-C, com a aba por fora", 1.8, ["tampao"],
       shot=dict(d=(-0.30, -0.86, 0.42), alvo="tampao", trans=0.7), ver={"tampao": True}),
     S("pronto", "Pronto: 68 × 106 × 18,2 mm", 4.0, shot=dict(d=(-0.42, -0.62, 0.66), gira=True, trans=0.8)),
@@ -278,7 +301,7 @@ def trilhas(cx) -> dict:
         "parafusos-placa": [(0, 0, 14), (0, 0, 0)],
         "j102": [(-12, 0, -9.9), (-6, 0, 0), (0, 0, 0)],
         "teclas": [(0, 0, 14), (0, 0, 0)], "espumas": [(0, 0, 12), (0, 0, 0)],
-        "j103": [(0, 0, 0), (0, 0, 0)], "parafusos-tampa": [(0, 0, 14), (0, 0, 0)],
+        "j103": [(0, 0, 0), (0, 0, 0)], "parafusos-tampa": [(0, 0, -14), (0, 0, 0)],
         "tampao": [(0, -14, 0), (0, 0, 0)],
     }
     return {k: [np.array(p, float) for p in v] for k, v in t.items()}
@@ -526,6 +549,14 @@ def _ate(pts: np.ndarray, u: float) -> np.ndarray:
         out.append(a + f * (b - a))
         alvo -= L
     return np.array(out)
+
+
+def _reamostrar(pts: np.ndarray, n: int) -> np.ndarray:
+    """A polyline as n points evenly spaced along it."""
+    seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
+    s = np.r_[0.0, np.cumsum(seg)]
+    alvo = np.linspace(0.0, s[-1], n)
+    return np.c_[[np.interp(alvo, s, pts[:, k]) for k in range(3)]].T
 
 
 def bezier(p0, p1, p2, p3, n=30) -> np.ndarray:
@@ -986,29 +1017,48 @@ class Filme:
         the two while the lid is off or moving, the drawn route with its
         slack coiled in the corner once it is closed."""
         fim = self.tm.janela_de("tampa")[1]
+        t0, t1 = self.tm.janela_de("j103")
         mt, mp = self.pose_tampa(t), self.pose_plug(t)
         out = []
+        if t <= t0 + 0.08 * (t1 - t0):
+            # on the lid, under its plate, to the plug lying there
+            for pts, sinal in self.saida:
+                a = pts[0]
+                b = (self.espera_plug @ np.append(pts[-1], 1.0))[:3]
+                curva = bezier(a, a + (0.0, -6.0, 0.4), b + (-6.0, 0.0, 0.0), b, n=30)
+                curva[:, 2] = np.minimum(curva[:, 2], C.TAMPA_Z0 - K.FIO_D / 2 - 0.05)
+                out.append(((np.c_[curva, np.ones(len(curva))] @ mt.T)[:, :3], sinal))
+            return out
+        v0 = self.tm.janela_de("tampa-vira")[0]
+        mistura = _ease((t - v0) / (fim - v0)) if t > v0 else 0.0
         for j, (pts, sinal) in enumerate(self.saida):
-            if t >= fim:
-                c, r, h = self.rolo
-                v = np.linspace(0.0, 1.0, 60)
-                rr = r - 0.9 * j / 3
-                helice = np.c_[c[0] + rr * np.cos(5 * math.pi * v), c[1] + rr * np.sin(5 * math.pi * v),
-                               c[2] + 0.6 + (h - 1.2) * (1 - v)]
-                out.append((np.vstack([pts[:3], helice, pts[-1:]]), sinal))
-                continue
             a = (mt @ np.append(pts[0], 1.0))[:3]
             b = (mp @ np.append(pts[-1], 1.0))[:3]
-            da = mt[:3, :3] @ np.array([-1.0, 0.0, -0.6])
             db = mp[:3, :3] @ np.array([-1.0, 0.0, 0.0])
-            out.append((bezier(a, a + 10.0 * da + (0, 0, 8.0), b + 14.0 * db + (0, 0, 10.0), b, n=40), sinal))
+            # open: up out of the lid lying aside, over the shell's wall, into the plug
+            aberto = _reamostrar(bezier(a, a + (0, 0, 14.0), b + 6.0 * db + (0, 0, 12.0), b, n=60), 80)
+            if mistura <= 0.0:
+                out.append((aberto, sinal))
+                continue
+            # closed: the drawn route down the wall and the slack coiled in the
+            # corner; its splice end rides the lid while it comes down
+            c, r, h = self.rolo
+            v = np.linspace(0.0, 1.0, 60)
+            rr = r - 0.9 * j / 3
+            helice = np.c_[c[0] + rr * np.cos(5 * math.pi * v), c[1] + rr * np.sin(5 * math.pi * v),
+                           c[2] + 0.6 + (h - 1.2) * (1 - v)]
+            fechado = _reamostrar(np.vstack([pts[:3], helice, pts[-1:]]), 80)
+            peso = np.clip(1.0 - np.linspace(0.0, 1.0, 80) / 0.15, 0.0, 1.0)[:, None]
+            fechado = fechado + peso * (a - pts[0])
+            out.append(((1 - mistura) * aberto + mistura * fechado, sinal))
         return out
 
     def numero(self, i):
         return i + 1
 
 
-TESTE = ["pecas", "vira", "fios", "emendas", "zhr4", "anel", "concha", "dobra", "tampa-vira", "j103", "j102", "espumas", "tela-pe", "encaixe", "deita", "tampa", "tampao",
+TESTE = ["parafusos-tampa", "pecas", "vira", "fios", "emendas", "zhr4", "anel", "concha", "dobra",
+         "tampa-vira", "j103", "j102", "espumas", "tela-pe", "encaixe", "deita", "tampa", "tampao",
          "pronto"]
 
 

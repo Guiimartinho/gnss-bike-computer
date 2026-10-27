@@ -120,6 +120,16 @@ PAREDE, FUNDO, TAMPA = 2.0, 1.5, 1.5
 # leaves the rounding of CHANFRO_DESLOC_MOD room.
 CHANFRO = 9.5
 CHANFRO_Y = (16.0, 76.0)                          # where the bevel runs
+# Since 2026-10-27 each end of a bevel is closed by a cap of the lid,
+# CANTO_TAMPA thick, from the bevel's inner face up to the plate. Until
+# then a triangle about 6 x 6 mm (from the slope up to the plate, from the
+# shell's wall to x 8) stood open into the case at each of the four ends.
+# The shell's high corner wall stops FOLGA_CANTO short of the cap, so the
+# lid comes down past it however the print errs: one more joint of the
+# parting line, which its seal closes. The lid's rim now runs along the
+# long sides too, wherever there is no bevel.
+CANTO_TAMPA, FOLGA_CANTO = 1.6, 0.2
+PAREDE_BAIXA = (CHANFRO_Y[0] - CANTO_TAMPA - FOLGA_CANTO, CHANFRO_Y[1] + CANTO_TAMPA + FOLGA_CANTO)
 FOLGA_PLACA = 0.5
 # ------------------------------------------------------- the parts held
 # DISPLAY_VAO 3,0, not 2,6: the receiver MAX-F10S is 2,7 at most (its
@@ -277,20 +287,35 @@ MEMBRANA_REBAIXO = 0.4
 # at the USB-C end, whose holes it had none of.
 FACETA_ALT = FACETA_FUNDO + MODULO_BOLSO + COBERTURA_ESP
 FACETA_PAREDE = 1.0                               # round the cover's recess
-# two locating pins, pieces of 1,75 mm filament: through the lid and 1,0
-# into a blind hole in the facet's floor (a pin printed under the facet
-# would print in the air); the holes 0,3 over the filament, which a hole
-# printed 0,1 tight still takes
-FACETA_PINO, FACETA_PINO_CEGO = 1.75, 1.0
+# two locating pins, pieces of 1,75 mm filament, each between a blind hole
+# in the lid's top and one in the facet's floor (a pin printed under the
+# facet would print in the air); the holes 0,3 over the filament, which a
+# hole printed 0,1 tight still takes. Blind in the lid since 2026-10-27:
+# the 2,05 hole is wider than the 2,0 band it sits in, and through the
+# plate it let the outside air in past the facet's edge (caixa_cad CC16)
+FACETA_PINO, FACETA_PINO_CEGO, PINO_CEGO_TAMPA = 1.75, 1.0, 1.0
 COBERTURA_FOLGA = 1.0                             # cover pocket around the modules
 # a side, round the module: along it, its tolerance and 0,1 for the print;
 # across it, the tolerance alone, which is what the bevel's ramp has room
 # for (the largest module, 8,3, still has 0,15 a side)
 MODULO_FOLGA = MODULO_TOL + 0.1
 MODULO_FOLGA_L = MODULO_TOL
-# fasteners
+# fasteners. Since 2026-10-27 (the owner's choice) the lid's four screws
+# come in from below: through the shell's floor, their heads sunk in a
+# counterbore, into a boss that hangs from the lid, whose top keeps no hole
+# for the rain. Each corner of the floor is PE_BOSSA thicker inside, round
+# the counterbore's end; the lid's boss stops VAO_BOSSA above it, so the
+# screw pulls the lid onto the shell's walls (the parting line, which then
+# takes the clamping) and never onto the boss.
 PARAFUSO_TAMPA = ((5.5, 5.5), (W_C - 5.5, 5.5), (5.5, H_C - 5.5), (W_C - 5.5, H_C - 5.5))
-FURO_M2 = 2.4                                     # the lid's clearance holes: prints near 2,2
+FURO_M2 = 2.4                                     # an M2's clearance hole: prints near 2,2
+REBAIXO_M2 = (5.0, 1.8)                           # counterbore for its pan head (4,0 x 1,6), a driver's room
+PE_BOSSA, VAO_BOSSA, FURO_CEGO_TAMPA, PE_BOSSA_R = 1.0, 0.3, 9.0, 3.5
+# the print's layer (13-montagem-da-caixa: 0,2 mm). The shell prints floor
+# down, so the counterbore's ceiling is drawn as two bridging layers: first
+# strips across the counterbore beside a slot as wide as the hole, then a
+# square; no ring of plastic is left hanging round the hole.
+CAMADA = 0.2
 # the bosses' hole for an M2 self-tapping screw: 1,7 drawn prints near 1,6
 BOSSA_D, BOSSA_FURO, BOSSA_PLACA_D, PILAR_D = 5.0, 1.7, 4.5, 3.0
 # the LED and the light sensor: PROPOSED board positions (page 3 says why)
@@ -331,6 +356,33 @@ def contorno_arredondado(x0, y0, x1, y1, r, n=6):
             a = math.radians(a0 + 90.0 * k / n)
             pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
     return pts
+
+
+def disco_menos_retangulo(cx, cy, r, hx, hy, n=12):
+    """The regular polygon of poligono_regular less a centred rectangle of
+    half sides hx, hy (hx < r), as convex pieces with the outline's winding:
+    the two sides beyond x = +-hx, then the caps beyond y = +-hy."""
+    disco = poligono_regular(cx, cy, r, n)
+    if sum(disco[i][0] * disco[(i + 1) % n][1] - disco[(i + 1) % n][0] * disco[i][1] for i in range(n)) < 0:
+        disco = disco[::-1]
+
+    def corte(poli, eixo, lim, sinal):
+        out = []
+        for i in range(len(poli)):
+            a, b = poli[i], poli[(i + 1) % len(poli)]
+            da, db = sinal * (a[eixo] - lim), sinal * (b[eixo] - lim)
+            if da >= 0:
+                out.append(a)
+            if (da >= 0) != (db >= 0):
+                t = da / (da - db)
+                out.append((a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])))
+        return out
+
+    pecas = [corte(disco, 0, cx - hx, -1.0), corte(disco, 0, cx + hx, 1.0)]
+    for sinal in (-1.0, 1.0):
+        pecas.append(corte(corte(corte(disco, 1, cy + sinal * hy, sinal), 0, cx - hx, 1.0), 0, cx + hx, -1.0))
+    return [p for p in pecas if len(p) >= 3 and abs(sum(p[i][0] * p[(i + 1) % len(p)][1] - p[(i + 1) % len(p)][0] * p[i][1]
+                                                       for i in range(len(p)))) > 1e-6]
 
 
 def poligono_regular(cx, cy, r, n=12):
@@ -571,7 +623,7 @@ class Caixa:
         # pins in the solid band between its end and the first pocket
         c0, c1, c2, c3 = self.cobertura_faceta
         self.faceta = (c0 - FACETA_PAREDE, c1 - FACETA_PAREDE, c2 + FACETA_PAREDE, c3 + FACETA_PAREDE)
-        meio_faixa = (FACETA_PAREDE + COBERTURA_FOLGA) / 2
+        meio_faixa = (FACETA_PINO + 0.3) / 2 + 0.1        # its hole 0,1 inside the facet's edge
         self.pinos_faceta = [(self.faceta[0] + meio_faixa, fy), (self.faceta[2] - meio_faixa, fy)]
         # the wire passages, one under the middle of each end pad: until
         # 2026-10-19 a hole of 1 mm, which the solder joint on the pad does
@@ -772,28 +824,33 @@ class Caixa:
     # ---- the shell
     def concha(self) -> Malha:
         m = Malha()
-        m.placa_com_furos(0.0, 0.0, W_C, H_C, 0.0, FUNDO, self.furos_fundo + self._cantos_fora(), COR_CAIXA)
-        # the rounded corners of the floor, which the plate above left square
+        rebaixos = [quadrado(x, y, REBAIXO_M2[0]) for x, y in PARAFUSO_TAMPA]
+        furos = self.furos_fundo + self._cantos_fora() + rebaixos
+        m.placa_com_furos(0.0, 0.0, W_C, H_C, 0.0, FUNDO, furos, COR_CAIXA)
+        # the rounded corners of the floor, which the plate above left square,
+        # less the part of the screw's counterbore that reaches into them
         for k, (x0, y0, x1, y1) in enumerate(self._cantos_fora()):
             pts = [p for p in self.fora if x0 - 1e-6 <= p[0] <= x1 + 1e-6 and y0 - 1e-6 <= p[1] <= y1 + 1e-6]
             centro = ((W_C - R_C) if x0 > W_C / 2 else R_C, (H_C - R_C) if y0 > H_C / 2 else R_C)
-            m.extrusao([centro] + pts, 0.0, FUNDO, COR_CAIXA)
+            m.extrusao(self._canto_sem_rebaixo(centro, pts, rebaixos[k]), 0.0, FUNDO, COR_CAIXA)
         longos = set(self._segmentos_longos())
         n = len(self.fora)
         z_baixo = self.z_parede_chanfro
         for k in range(n):
             a, b = self.fora[k], self.fora[(k + 1) % n]
             ya, yb = sorted((a[1], b[1]))
-            if k in longos and ya >= CHANFRO_Y[0] - 1e-6 and yb <= CHANFRO_Y[1] + 1e-6:
+            if k in longos and ya >= PAREDE_BAIXA[0] - 1e-6 and yb <= PAREDE_BAIXA[1] + 1e-6:
                 m.anel(self.fora, self.dentro, FUNDO, z_baixo, COR_CAIXA, [k])
-            elif k in longos and (yb > CHANFRO_Y[0] and ya < CHANFRO_Y[1]):
-                # a long segment straddling the bevel's end: split at the end
-                fim = CHANFRO_Y[0] if ya < CHANFRO_Y[0] else CHANFRO_Y[1]
-                for (y0, y1, z1) in ((ya, fim, TAMPA_Z0 if ya < CHANFRO_Y[0] else z_baixo),
-                                     (fim, yb, z_baixo if ya < CHANFRO_Y[0] else TAMPA_Z0)):
-                    x = a[0]
-                    xi = PAREDE if x < W_C / 2 else W_C - PAREDE
-                    m.caixa(min(x, xi), y0, FUNDO, max(x, xi), y1, z1, COR_CAIXA)
+            elif k in longos and (yb > PAREDE_BAIXA[0] and ya < PAREDE_BAIXA[1]):
+                # a long segment past the bevel's ends: high, low under the bevel
+                # and its caps, high again
+                x = a[0]
+                xi = PAREDE if x < W_C / 2 else W_C - PAREDE
+                for (y0, y1, z1) in ((ya, PAREDE_BAIXA[0], TAMPA_Z0), (PAREDE_BAIXA[0], PAREDE_BAIXA[1], z_baixo),
+                                     (PAREDE_BAIXA[1], yb, TAMPA_Z0)):
+                    y0, y1 = max(y0, ya), min(y1, yb)
+                    if y1 > y0 + 1e-6:
+                        m.caixa(min(x, xi), y0, FUNDO, max(x, xi), y1, z1, COR_CAIXA)
             else:
                 # the bottom wall carries the USB notch
                 if abs(a[1] - H_C) < 1e-6 and abs(b[1] - H_C) < 1e-6:
@@ -806,7 +863,16 @@ class Caixa:
                 else:
                     m.anel(self.fora, self.dentro, FUNDO, TAMPA_Z0, COR_CAIXA, [k])
         for x, y in PARAFUSO_TAMPA:
-            m.cilindro(x, y, BOSSA_D / 2, FUNDO, TAMPA_Z0, COR_CAIXA, BOSSA_FURO / 2)
+            # the floor's corner, thicker round the counterbore's end and the
+            # clearance hole: the counterbore (square, as in the floor), the two
+            # bridging layers, then the round hole
+            r_reb, r_furo, z1 = REBAIXO_M2[0] / 2, FURO_M2 / 2, REBAIXO_M2[1]
+            camadas = ((FUNDO, z1, r_reb, r_reb), (z1, z1 + CAMADA, r_furo, r_reb),
+                       (z1 + CAMADA, z1 + 2 * CAMADA, r_furo, r_furo))
+            for z_a, z_b, hx, hy in camadas:
+                for poli in disco_menos_retangulo(x, y, PE_BOSSA_R, hx, hy):
+                    m.extrusao(poli, z_a, z_b, COR_CAIXA)
+            m.cilindro(x, y, PE_BOSSA_R, z1 + 2 * CAMADA, FUNDO + PE_BOSSA, COR_CAIXA, r_furo)
         for x, y in self.bossas_placa:
             m.cilindro(x, y, BOSSA_PLACA_D / 2, FUNDO, PLACA_Z0, COR_CAIXA, BOSSA_FURO / 2)
         for x, y in self.pilares:
@@ -820,6 +886,30 @@ class Caixa:
             m.caixa(x0, y0, FUNDO, x1, y1, 3.0 + FUNDO if i == 2 else z1, COR_CAIXA)
         return m
 
+    @staticmethod
+    def _canto_sem_rebaixo(centro, pts, rebaixo) -> list:
+        """A rounded corner of the floor (the sector from its centre to the
+        arc) less the square of the counterbore that reaches into it, which
+        sits at the sector's inner corner: the arc, then round the square."""
+        sx = 1.0 if pts[0][0] < centro[0] or pts[-1][0] < centro[0] else -1.0
+        sy = 1.0 if pts[0][1] < centro[1] or pts[-1][1] < centro[1] else -1.0
+        cx, cy = centro
+        # in the corner's frame: u, v grow from the case's edge toward the centre
+        loc = [((p[0] - (cx - sx * R_C)) * sx, (p[1] - (cy - sy * R_C)) * sy) for p in pts]
+        loc.sort(key=lambda q: math.atan2(R_C - q[1], R_C - q[0]))
+        a = min(abs(rebaixo[0] - (cx - sx * R_C)), abs(rebaixo[2] - (cx - sx * R_C)))
+        b = min(abs(rebaixo[1] - (cy - sy * R_C)), abs(rebaixo[3] - (cy - sy * R_C)))
+        if loc[0][1] < loc[-1][1]:
+            loc.reverse()                               # from (0, R) to (R, 0)
+        poli = loc + [(R_C, b), (a, b), (a, R_C)]
+        out = [((cx - sx * R_C) + sx * u, (cy - sy * R_C) + sy * v) for u, v in poli]
+        area = sum(out[i][0] * out[(i + 1) % len(out)][1] - out[(i + 1) % len(out)][0] * out[i][1]
+                   for i in range(len(out)))
+        leque = [centro] + list(pts)
+        ref = sum(leque[i][0] * leque[(i + 1) % len(leque)][1] - leque[(i + 1) % len(leque)][0] * leque[i][1]
+                  for i in range(len(leque)))
+        return out if area * ref > 0 else out[::-1]
+
     def _cantos_fora(self):
         return [(0.0, 0.0, R_C, R_C), (W_C - R_C, 0.0, W_C, R_C), (0.0, H_C - R_C, R_C, H_C),
                 (W_C - R_C, H_C - R_C, W_C, H_C)]
@@ -830,17 +920,23 @@ class Caixa:
         m = Malha()
         dz = z_base - TAMPA_Z0
         z0, z1 = z_base, z_base + TAMPA
-        furos = [self.janela] + self.furos_teclas + [quadrado(x, y, FURO_M2) for x, y in PARAFUSO_TAMPA]
+        furos = [self.janela] + self.furos_teclas
         furos += [f for f in (self.furo_led, self.furo_sensor) if f] + self.furos_fio
         furos += list(self.furos_led_carga.values())
-        furos += [quadrado(x, y, FACETA_PINO + 0.3) for x, y in self.pinos_faceta]
-        # the rim on the short sides and corners (the long sides are the bevels)
+        pinos = [quadrado(x, y, FACETA_PINO + 0.3) for x, y in self.pinos_faceta]
+        # the rim all round, but where the bevels are
         longos = set(self._segmentos_longos())
         n = len(self.fora)
         for k in range(n):
             a, b = self.fora[k], self.fora[(k + 1) % n]
             ya, yb = sorted((a[1], b[1]))
             if k in longos and yb > CHANFRO_Y[0] and ya < CHANFRO_Y[1]:
+                x = a[0]
+                xi = PAREDE if x < W_C / 2 else W_C - PAREDE
+                for y0, y1 in ((ya, CHANFRO_Y[0]), (CHANFRO_Y[1], yb)):
+                    y0, y1 = max(y0, ya), min(y1, yb)
+                    if y1 > y0 + 1e-6:
+                        m.caixa(min(x, xi), y0, z0, max(x, xi), y1, z1, COR_TAMPA)
                 continue
             if abs(a[1] - H_C) < 1e-6 and abs(b[1] - H_C) < 1e-6:
                 ux0, ux1, _uz0, uz1 = self.usb
@@ -867,11 +963,17 @@ class Caixa:
         cy0, cy1 = CHANFRO_Y
         for bx0, by0, bx1, by1 in ((px0, py0, px1, cy0), (CHANFRO, cy0, W_C - CHANFRO, cy1),
                                    (px0, cy1, px1, py1)):
-            m.placa_com_furos(bx0, by0, bx1, by1, z0, z1, furos + especiais, COR_TAMPA)
+            m.placa_com_furos(bx0, by0, bx1, by1, z0, z1 - PINO_CEGO_TAMPA, furos + especiais, COR_TAMPA)
+            m.placa_com_furos(bx0, by0, bx1, by1, z1 - PINO_CEGO_TAMPA, z1, furos + especiais + pinos, COR_TAMPA)
         if rx:
             m.placa_com_furos(rx[0], rx[1], rx[2], rx[3], z0, z1 - MEMBRANA_REBAIXO, self.furos_rebaixo, COR_TAMPA)
         if rs:
             m.placa_com_furos(rs[0], rs[1], rs[2], rs[3], z0, z1 - SENSOR_REBAIXO_ESP, [self.furo_sensor], COR_TAMPA)
+        # the four bosses the screws from below bite in, blind at the top
+        for x, y in PARAFUSO_TAMPA:
+            zb = FUNDO + PE_BOSSA + VAO_BOSSA + dz
+            m.cilindro(x, y, BOSSA_D / 2, zb, zb + FURO_CEGO_TAMPA, COR_TAMPA, BOSSA_FURO / 2)
+            m.cilindro(x, y, BOSSA_D / 2, zb + FURO_CEGO_TAMPA, z0, COR_TAMPA)
         # the tabs that hold the display
         for eixo, a, b, perfil in self.abas_tela:
             p = [(u, v + dz) for u, v in perfil]
@@ -879,9 +981,15 @@ class Caixa:
                 m.prisma_yz(p, a, b, COR_TAMPA)
             else:
                 m.prisma_xz(p, a, b, COR_TAMPA)
-        # the bevels, with the module pockets and cover steps cut in
+        # the bevels, with the module pockets and cover steps cut in, and the
+        # caps that close their ends: the bevel's section filled up to the plate
+        g = self._geo_chanfro(dz)
+        tampa_canto = self._limpar([g["A"], g["E"], g["D"], (g["D"][0], z0), (g["A"][0], z0)])
         for lado in ("L", "R"):
             self._chanfro(m, lado, dz)
+            perfil = self._espelhar(lado, tampa_canto)
+            m.prisma_yz(perfil, CHANFRO_Y[0] - CANTO_TAMPA, CHANFRO_Y[0], COR_TAMPA)
+            m.prisma_yz(perfil, CHANFRO_Y[1], CHANFRO_Y[1] + CANTO_TAMPA, COR_TAMPA)
         return m
 
     def _geo_chanfro(self, dz: float = 0.0) -> dict:
@@ -1087,7 +1195,8 @@ class Caixa:
         """The two filament pins in place: through the lid, into the facet."""
         m = Malha()
         for x, y in self.pinos_faceta:
-            m.cilindro(x, y, FACETA_PINO / 2, TAMPA_Z0 + dz, T_C + FACETA_PINO_CEGO - 0.1 + dz, COR_TECLA)
+            m.cilindro(x, y, FACETA_PINO / 2, T_C - PINO_CEGO_TAMPA + 0.05 + dz, T_C + FACETA_PINO_CEGO - 0.1 + dz,
+                       COR_TECLA)
         return m
 
     def tampao_3d(self, deitado: bool = False) -> Malha:
@@ -1514,7 +1623,7 @@ def pagina_3(doc, cx: Caixa):
         f"Placa {PLACA_W:g} x {PLACA_H:g} x {PLACA_ESP:g}, gnssbike.kicad_pcb de hoje: centrada na largura (x {PLACA_X0:g} a {PLACA_X0 + PLACA_W:g}) e a {FOLGA_PLACA:g} mm da parede de baixo (y {f2(PLACA_Y0)} a {f2(PLACA_Y0 + PLACA_H)}), para o USB-C chegar ao entalhe da parede ({cx.usb[1] - cx.usb[0]:g} x {f2(cx.usb[3] - cx.usb[2])}, na parede e na aba da tampa).",
         f"Pilha: celula LiPo 705050 do AliExpress ({CELULA_ESP:g} x 50 x 50, 2500 mAh; {CELULA_W:g} x {CELULA_H:g} com o PCM dobrado na ponta) colada no fundo (fita dupla face) entre tres nervuras de 2 x 5 mm, a 0,25 mm dela, com a ponta do PCM e do cabo livre, para o J102; 0,5 mm de ar e {CELULA_VAO:g} mm de pecas do verso ate a placa; a placa em {f2(PLACA_Z0)}-{f2(PLACA_Z1)}, apoiada em {len(cx.bossas_placa)} bossa(s) M2 e {len(cx.pilares)} pilares de o{PILAR_D:g}; {DISPLAY_VAO:g} mm de pecas da frente; o display ({DISPLAY_W:g} x {DISPLAY_H:g} x {DISPLAY_ESP:g}) colado por baixo da tampa, em volta da janela, com fita de {FITA_DISPLAY:g}: o vidro fica {f2(T_C - DISPLAY_Z1)} mm abaixo da face da tampa (a alternativa, um aro em relevo, nao esta desenhada).",
         f"Teclas: as tres capas ficam exatamente sobre as tres chaves da placa, que o dono mandou espalhar na largura do display (x {', '.join(f'{x - PLACA_X0:g}' for x, _y in cx.teclas)} da placa: passo {f2(cx.teclas[1][0] - cx.teclas[0][0]) if len(cx.teclas) > 1 else '-'}, o maior que a borda da placa permite); capa quadrada de {TECLA_CAPA:g} num furo de {TECLA_FURO:g}, com aba de {BARRA_LARG:g} x {BARRA_ESP:g} por baixo da tampa, do embolo do TS-1088R ({TECLA_ALT:g} mm) ate o fundo do rebaixo; a haste quadrada nao gira. Membrana de TPU de {MEMBRANA_ESP:g} colada no rebaixo de {MEMBRANA_REBAIXO:g} sobre as tres (chuva); curso {TECLA_CURSO:g}. O LED fica na fileira das teclas, sob a membrana (TPU translucido).",
-        f"Tampa presa por 4 parafusos M2 nos cantos, em bossas de o{BOSSA_D:g} com furo de o{BOSSA_FURO:g} (auto-atarraxante); a vedacao da linha de particao (cordao de silicone ou junta cortada) nao esta desenhada. No fundo: {len(cx.furos_fundo)} furos (som do buzzer, respiro do barometro com rebaixo para a membrana).",
+        f"Tampa presa por 4 parafusos M2 x 8 que entram por baixo, pelos cantos do fundo (cabeca embutida em rebaixo de {f2(REBAIXO_M2[0])} x {f2(REBAIXO_M2[1])}), em bossas de o{BOSSA_D:g} que descem da tampa, com furo cego de o{BOSSA_FURO:g} (auto-atarraxante): o topo da tampa fica sem furo; a vedacao da linha de particao (cordao de silicone ou junta cortada) nao esta desenhada. No fundo: {len(cx.furos_fundo)} furos (som do buzzer, respiro do barometro com rebaixo para a membrana).",
         f"USB-C: abertura de {f2(cx.usb[1] - cx.usb[0])} x {f2(cx.usb[3] - cx.usb[2])} na parede de baixo, do tamanho da capa de um cabo ({f2(USB_CAPA[0])} x {f2(USB_CAPA[1])} no maximo), para o plugue entrar ate o fim (ate 2026-10-26 o entalhe de 10 x 4,16 parava a capa na parede, e o plugue entrava 4,6 dos 6,65 mm); fechada por um tampao de TPU ({f2(TAMPAO_CORPO)} de corpo com {TAMPAO_INTERF:g} mm de interferencia por lado, aba de {TAMPAO_ABA:g} mm por fora e puxador), que substitui a porta articulada: as orelhas dela ficavam soltas no ar, acima da parede.",
         f"Antena GNSS externa (opcao): berco de {ANT_EXT_W + 2 * ANT_EXT_FOLGA:g} x {ANT_EXT_ESP + 2 * ANT_EXT_FOLGA:g} entre duas nervuras contra a parede de cima, com um labio baixo na frente, para uma patch de {ANT_EXT_W:g} x {ANT_EXT_H:g} x {ANT_EXT_ESP:g} em pe (a parede de cima aponta para o ceu com o aparelho inclinado no guidao); o rabicho U.FL vai ao J302 da placa, a {f2(math.hypot((cx.berco[0] + cx.berco[2]) / 2 - (PLACA_X0 + cx.pecas['J302']['x']), cx.berco[3] - (PLACA_Y0 + cx.pecas['J302']['y']))) if 'J302' in cx.pecas else '-'} mm. Com a externa ligada, o jumper JP301 tira a antena de chip do circuito.",
         "Nao desenhados: o engate de quarto de volta atras, a saida dos fios dos seis modulos ate o J103 (passam pelas fendas sob os terminais e correm por dentro da tampa), a junta da linha de particao, textos e logotipo.",
@@ -1536,7 +1645,7 @@ def pagina_3(doc, cx: Caixa):
         "caixa-concha.stl (PETG ou ASA, 0,2 mm, fundo na mesa); caixa-tampa.stl (idem, de cabeca para baixo, sobre o topo plano); caixa-faceta.stl (idem, fundo na mesa); caixa-tecla-1/2/3.stl (resina ou PETG); caixa-tampao-usb.stl (TPU 95A, aba na mesa); "
         "caixa-membrana-teclas.stl: o contorno para cortar filme de TPU ou PU de 0,2 a 0,3 mm, natural (impressa com 0,3 mm, em uma ou duas camadas, a TPU fica com poros e nao veda), colado com cordao continuo em volta do rebaixo; caixa-cobertura-faceta.stl e caixa-cobertura-chanfro.stl (4x, uma tira em paralelogramo com as pontas horizontais, do alto da parede ao alto da tampa): "
         "PC ou PET de 0,5 cortado a laser no contorno do STL (resina transparente amarela e espalha a luz), colado com silicone de cura neutra.",
-        f"Ferragens: 4 parafusos M2 x 8 (tampa), {len(cx.bossas_placa)} M2 x 6 (placa), 2 pinos de filamento de {f2(FACETA_PINO)} x {f2(TAMPA + FACETA_PINO_CEGO - 0.1)} (faceta), fita dupla face de 0,5 para a celula e de 0,15 (classe 3M 9080A) para os modulos, fita de 0,2 para o display, silicone neutro para as coberturas, a faceta e a particao.",
+        f"Ferragens: 4 parafusos M2 x 8 (tampa, por baixo), {len(cx.bossas_placa)} M2 x 6 (placa), 2 pinos de filamento de {f2(FACETA_PINO)} x {f2(PINO_CEGO_TAMPA - 0.05 + FACETA_PINO_CEGO - 0.1)} (faceta), fita dupla face de 0,5 para a celula e de 0,15 (classe 3M 9080A) para os modulos, fita de 0,2 para o display, silicone neutro para as coberturas, a faceta e a particao.",
         "Os STL saem do caixa_cad.py, como solidos fechados, na posicao de imprimir, junto com o STEP de cada peca; ele so os grava se a montagem inteira passar nas regras dele.",
     ]:
         y = _paragrafo(page, 30, y, s, 7.2)

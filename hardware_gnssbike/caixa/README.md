@@ -14,7 +14,7 @@ montagem, com a animação e uma imagem por passo, está em
 
 > [!IMPORTANT]
 > **Pronta para imprimir a primeira prova** desde 2026-10-26. A caixa
-> montada em sólidos passa nas 18 regras do `caixa_cad.py`, e os arquivos
+> montada em sólidos passa nas 19 regras do `caixa_cad.py`, e os arquivos
 > para imprimir saem dele. As regras cobrem três coisas:
 > - **a ordem de montagem:** cada peça no caminho até o lugar dela;
 > - **as fitas da tela:** dobradas, para qualquer altura em que saiam do
@@ -70,10 +70,12 @@ Resultado de 2026-10-26:
 - **`dry_run_caixa.py`:** 12 regras cumpridas, 0 violadas, 1 não medida. A
   passagem dos fios dos módulos, as juntas, o aperto das capas e os parafusos
   autoatarraxantes só uma prova impressa mede.
-- **`caixa_cad.py`:** 18 regras cumpridas, 0 violadas na caixa, 1 violada na
-  placa (o plugue do `J102`) e 1 a conferir (as vedações em aberto).
+- **`caixa_cad.py`:** 19 regras cumpridas, 0 violadas na caixa, 1 violada na
+  placa (o plugue do `J102`) e 1 a conferir (as vedações em aberto). A CC16
+  confere em voxels de 0,2 mm que a caixa fechada não deixa o ar de fora
+  chegar ao miolo.
 - **`animacao.py`:** 27 passos, 57 s, com o chicote dos painéis e a tampa
-  ligada a ele; o GIF tem 566 quadros a 10 por segundo, 720 × 405, 9,3 MB.
+  ligada a ele; o GIF tem 572 quadros a 10 por segundo, 720 × 405, 9,4 MB.
 
 ## O que a caixa é
 
@@ -89,4 +91,5 @@ Resultado de 2026-10-26:
 | Sensor de luz | janela de 3,0 mm vedada por um disco transparente num rebaixo de 5,0 × 0,6, fora da membrana e da faceta; vê o céu num cone de ±13° |
 | USB-C | abertura de 13 × 7 mm na parede de baixo, do tamanho da capa de um cabo, para o plugue entrar até o fim; fechada por um tampão de TPU com aba e puxador, 0,25 mm de aperto por lado |
 | Antena GNSS externa | berço com duas nervuras e lábio contra a parede de cima, para uma patch de 12 × 12 × 4 em pé (opção) |
-| Tampa | plana em cima; quatro M2 × 8 nos cantos, em furos de 2,4 |
+| Tampa | plana em cima e sem furo de parafuso desde 2026-10-27: os quatro M2 × 8 entram por baixo, pelos cantos do fundo (rebaixo de 5 × 1,8 para a cabeça, furo de 2,4), e mordem 7,0 mm em bossas que descem da tampa, de furo cego; a bossa para 0,3 acima do fundo, e o aperto vai para a linha de partição. Uma tampa de 1,6 mm fecha cada ponta dos chanfros |
+| Suporte da bicicleta | o encaixe Garmin de 1/4 de volta faz parte da caixa, no fundo, sem adaptador (decisão do dono, 2026-10-27); **ainda não desenhado** |
