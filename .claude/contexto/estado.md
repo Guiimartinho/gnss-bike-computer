@@ -27,6 +27,11 @@ Registro que saiu do [`CLAUDE.md`](../../CLAUDE.md) em 2026-10-16 (era a seção
   - **Pedido da JDI com a LCSC primeiro, sem frete:** US$ 165,12 para 2 placas; US$ 369,21 para 5, as planilhas que estão em `fabricacao/`. O dono compra na LCSC e na DigiKey: as planilhas do caminho da Mouser e as da Sharp foram para a Lixeira, e o `mouser.py` agora grava em `fabricacao/mouser/`.
   - **nPM1300:** zerou na LCSC e na JLCPCB.
   - **Módulo ME54BS13:** o dono comprou. Com a JDI, fica em `mpn.JA_COMPRADO`, fora dos pedidos.
+  - **Caixa montada em sólidos (`caixa/caixa_cad.py`, venv com CadQuery do dono):** a caixa **não está pronta para imprimir**.
+    - Os STL saíam espelhados (corrigido).
+    - Bloqueios que ficam: os bolsos dos módulos dos chanfros furam o pé do chanfro; as orelhas da dobradiça da porta USB estão soltas; a tampa sem face plana para a mesa; as nervuras para a 705050.
+    - Na placa: o plugue da bateria no `J102` apoia no `R606` e no `R114`.
+    - Decisões do dono em [12, parte 11](../../hardware_gnssbike/12-revisao-da-caixa.md#11--a-caixa-montada-em-sólidos).
   - **Bateria, requisito do dono:** pronta, do AliExpress, 703660 (7 × 36 × 60 mm), 2000 mAh, com PCM, e não sob encomenda. O dono crimpa o SH do `J102` no cabo dela. O B do NTC dela vai no `thermistor-beta` (hoje 3380), ou `thermistor-ohms = <0>` se vier sem NTC.
 - **Em aberto da fase 6:** o teste com cabo (o `$QRY` foi respondido em 2026-09-23).
 - **Ordem proposta do que falta:**

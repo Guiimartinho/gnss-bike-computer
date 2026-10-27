@@ -8,7 +8,7 @@ desenha, o que o dry run ([`caixa/dry_run_caixa.py`](caixa/dry_run_caixa.py))
 mede, o que foi conferido com a ficha da peça, o que mudou e o que fica para o
 dono decidir.
 
-**Nesta página:** [Resumo](#resumo) · [1 · Painéis solares](#1--painéis-solares) · [2 · Teclas, membrana e LEDs](#2--teclas-membrana-e-leds) · [3 · Sensor de luz](#3--sensor-de-luz) · [4 · USB-C](#4--usb-c) · [5 · Tela e janela](#5--tela-e-janela) · [6 · Célula](#6--célula) · [7 · Placa na caixa](#7--placa-na-caixa) · [8 · Buzzer e barômetro](#8--buzzer-e-barômetro) · [9 · Antenas](#9--antenas) · [10 · Fechamento](#10--fechamento)
+**Nesta página:** [Resumo](#resumo) · [1 · Painéis solares](#1--painéis-solares) · [2 · Teclas, membrana e LEDs](#2--teclas-membrana-e-leds) · [3 · Sensor de luz](#3--sensor-de-luz) · [4 · USB-C](#4--usb-c) · [5 · Tela e janela](#5--tela-e-janela) · [6 · Célula](#6--célula) · [7 · Placa na caixa](#7--placa-na-caixa) · [8 · Buzzer e barômetro](#8--buzzer-e-barômetro) · [9 · Antenas](#9--antenas) · [10 · Fechamento](#10--fechamento) · [11 · A caixa montada em sólidos](#11--a-caixa-montada-em-sólidos)
 
 ## Resumo
 
@@ -24,6 +24,7 @@ dono decidir.
 | 8 · Buzzer e barômetro | **furos abertos** | nada ainda | membrana de ePTFE adesiva por dentro de cada furo (recomendado) |
 | 9 · Antenas | certa na caixa; o `RF9` da placa continua violado, como registrado | nada | nenhum novo |
 | 10 · Fechamento | **sem vedação na linha de partição** | nada ainda | junta em canaleta e 6 parafusos (recomendado), ou tampa colada com silicone |
+| 11 · A caixa montada (2026-10-26) | **não pronta para imprimir** | os STL deixaram de sair espelhados | os bolsos dos módulos dos chanfros, a faceta da tampa, a dobradiça da porta USB, as nervuras da célula 705050, e o `J102` na placa |
 
 ## 1 · Painéis solares
 
@@ -333,4 +334,62 @@ e um cordão comprimido levanta o pé do chanfro no meio: por isso a opção A
 leva os dois parafusos a mais. A porosidade da impressão também conta:
 PETG ou ASA com quatro perímetros nas paredes e no fundo, para a parede não
 deixar a água passar por dentro dela.
+
+## 11 · A caixa montada em sólidos
+
+Pedido do dono em 2026-10-26: refazer a análise com tudo montado, para saber
+se a caixa está pronta para imprimir uma versão. **Não está.**
+
+O dry run da caixa compara retângulos. Desta vez a caixa foi medida como
+sólidos de CAD de verdade, pelo
+[`caixa/caixa_cad.py`](caixa/caixa_cad.py), que roda no CadQuery:
+
+- **Sólidos:** o script repete o desenho do `make_caixa.py` com cada primitiva
+  virando um sólido, então a geometria continua num lugar só.
+- **Placa montada:** a placa entra com o corpo real de cada componente, um
+  nó do GLB do `kicad-cli` por referência.
+- **Peças compradas:** a tela, a célula, as teclas, os módulos, a porta, os
+  parafusos e os plugues encaixados nos conectores, com as cotas montadas
+  dos desenhos da JST.
+- **Folgas:** cada par é medido com a distância exata do OCCT
+  (`BRepExtrema`). Um choque conta como volume em comum ou como vértice de
+  um componente dentro de um sólido.
+- **Impressão:** os balanços são contados por região, como no gabinete
+  `gabinete-cub-ice`. Furo, ponte curta e friso estreito o fatiador
+  atravessa; o resto pede suporte.
+
+| # | Achado | Medida | Gravidade |
+|---|---|---|---|
+| 1 | Os STL saíam **espelhados**: o `Malha.stl()` gravava a planta, com y para baixo, como veio | a bossa do furo da placa saía em y 15,5, e o furo está em y 90,5; girar a peça 180° a leva a (45,8; 90,5), e o furo está em (18,2; 90,5) | bloqueio, **corrigido**: y vai a `H_C - y`, com o sentido do triângulo invertido |
+| 2 | As **orelhas da dobradiça da porta USB** estão soltas | ficam em z 17,16 a 19,66, por fora da parede de baixo; a concha termina em 16,7, então a concha sai em 3 sólidos, e as orelhas passam 1,46 mm acima do topo da tampa | bloqueio |
+| 3 | O **bolso de cada módulo dos chanfros fura o pé do chanfro** | o bolso desce 2,95 mm perpendicular à rampa (0,6 da cobertura e 2,35 do bolso); na ponta de baixo, a 1,0 mm do pé, o canto fica em z 9,32, 1,38 mm abaixo da base em 10,7; o perfil cruza a si mesmo (no STL virava triângulos soltos); o bolso abre para dentro da caixa, e cada um dos 4 módulos entra 0,28 mm³ na quina de cima da parede da concha | bloqueio |
+| 4 | A **tampa não tem face plana para a mesa** | a faceta sobe 1,95 mm acima do topo; de cabeça para baixo, 2.255 mm² do topo visível ficam a 1,9 mm da mesa (3.051 mm² com suporte ao todo); de pé, 3.156 mm² da face de baixo pedem suporte, inclusive o anel onde a fita da tela veda a janela | grave |
+| 5 | **Parafusos** | o M2×6 da tampa morde 4,5 mm, e um autoatarraxante em PETG pede 5 a 6: vai **M2×8**; o da placa, de M2×5 para **M2×6**; a cabeça dos dois parafusos da tampa do lado do USB (cabeça abaulada de ø4,0) entra na quina da faceta | médio |
+| 6 | A **célula de prateleira** não cabe | o bolso tem 60,5 mm entre as nervuras, e uma 703660 com o PCM dobrado tem 61 a 64; a 705050 (7 × 50 × 50, 2500 mAh) cabe de y 22 a 76 na planta (corpo e PCM), x 7 a 57: 0,30 mm do fundo (a fita), 1,04 do `D105`, 1,30 do `RT101`, que continua sobre ela, 1,70 da placa | bloqueio para a bateria do AliExpress: mudar as nervuras |
+| 7 | O **plugue da bateria no `J102`** não entra até o fim (placa) | encaixado, o SH sai 2,0 mm da boca (montado: 6,25 sobre um conector de 4,25) e tem 9,0 de largura; o `R606` e o `R114` (0402) ficam embaixo dele, o `R606` a 1,4 mm da boca | grave: mudar os dois resistores ou girar o `J102` |
+| 8 | O **plugue do USB-C** não entra até o fim, como a [parte 4](#4--usb-c) já dizia | a boca do receptáculo fica 2,04 mm atrás da face de fora da parede; o entalhe tem 10 × 4,16, e a capa de um cabo chega a 12,35 × 6,5: a capa para na parede, e o plugue entra 4,6 dos 6,65 mm | depende da decisão da parte 4 |
+| 9 | Justas, sem bloquear | a tecla apoia no atuador (o modelo da chave tem 2,05 mm com a solda, e os 0,15 mm de ar sob a membrana viram 0,10); o vidro da tela fica a 0,24 mm do `U301`; o `J103` fica a 0,20 mm da nervura da ponta da célula, que muda com o item 6 | a conferir na prova |
+
+O plugue do painel no `J103` tem espaço: a boca fica de frente para a borda,
+a 13,9 mm da parede. A placa desce na concha na vertical sem bater, e o
+USB-C passa pelo entalhe, que é aberto em cima, com 0,5 mm de cada lado.
+
+Ficam para o dono, além das três decisões da vedação ([4](#4--usb-c),
+[8](#8--buzzer-e-barômetro), [10](#10--fechamento)):
+
+- **Módulos dos chanfros (item 3).** Para o canto de baixo do bolso ficar
+  0,5 mm dentro da base, o módulo teria de começar 3,66 mm acima do pé. Para
+  o de cima não furar a face de dentro junto à tela, teria de parar 2,96 mm
+  antes do topo. A rampa tem 10,6 mm e o módulo, com folga, 8,6: com o
+  chanfro de 7,5 mm e a tela onde está, não cabe. Um módulo de 1,2 mm não
+  resolve sozinho: o canto ainda fica 0,95 mm abaixo da base. As saídas são:
+  - chanfro maior, com a caixa mais larga;
+  - módulos colados sobre a rampa, sem bolso, sob uma cobertura mais grossa;
+  - só os dois módulos da faceta.
+- **Faceta (item 4).** Fazer dela uma peça à parte, colada na tampa plana, que
+  aí imprime de cabeça para baixo sobre o topo liso; ou uma tampa mais grossa,
+  com os módulos rentes.
+- **Porta do USB-C (item 2).** Dobradiça na borda de baixo da porta, com as
+  orelhas na parede da concha (z 6,5 a 9,0, com chanfro de 45° por baixo); ou
+  o tampão de TPU da parte 4, sem dobradiça.
 

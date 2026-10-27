@@ -7,12 +7,25 @@ mede e o que ficou para o dono estão em
 o que ela mudou na placa, em
 [10 · Dry-run de 2026-09-26](../10-dry-run-2026-09-26.md#adendo-da-tarde-a-caixa-medida-e-o-que-ela-mudou-na-placa).
 
+> [!WARNING]
+> **Não imprima ainda.** A análise da caixa montada em sólidos, de
+> 2026-10-26, achou bloqueios:
+> - os bolsos dos módulos dos chanfros furam o pé do chanfro;
+> - as orelhas da dobradiça da porta USB ficam soltas;
+> - a tampa não tem face plana para a mesa;
+> - a célula de prateleira não cabe entre as nervuras;
+> - o plugue da bateria encosta em dois resistores da placa.
+>
+> Os detalhes estão na [parte 11 da revisão](../12-revisao-da-caixa.md#11--a-caixa-montada-em-sólidos).
+> Até essa data os STL também saíam espelhados.
+
 ![A caixa aberta, com a placa, o display e a célula dentro](../../docs/img/hardware/gnssbike-3d-caixa-aberta.png)
 
 | Arquivo | O que é |
 |---|---|
 | [`make_caixa.py`](make_caixa.py) | desenha a caixa em volta de `cad/gnssbike.kicad_pcb` (o courtyard, a altura e a face de cada peça, e o GLB da placa): o PDF, as três vistas 3D e os STL |
 | [`dry_run_caixa.py`](dry_run_caixa.py) | mede a mesma `Caixa` com 13 regras: folga sob a tampa e sobre a célula, o teto do display, capas sobre as chaves, janela e vidro, entalhe e porta do USB-C, bossas e pilares, bossas da tampa contra as antenas, janelas do LED e do sensor, furos do buzzer e do barômetro, bolsos, coberturas e fendas de fio dos módulos, o chanfro assentando na parede e a folga da face interna dele, o berço da antena externa; uma regra que não acha o que medir **falha** |
+| [`caixa_cad.py`](caixa_cad.py) | a mesma `Caixa` como sólidos de CAD (CadQuery), com a placa montada com os corpos reais dos componentes: mede a folga exata de cada par, os plugues encaixados, os parafusos e os balanços de impressão ([12, parte 11](../12-revisao-da-caixa.md#11--a-caixa-montada-em-sólidos)) |
 | [`gnssbike-caixa.pdf`](gnssbike-caixa.pdf) | três páginas: frente com a tampa e a porta, por dentro com o berço, cortes A-A e B-B, a tecla e o bolso de um módulo, as premissas, o que não bate e as peças |
 | `caixa-concha.stl`, `caixa-tampa.stl` | a concha e a tampa (PETG ou ASA, 0,2 mm; a tampa de cabeça para baixo, com suporte sob os chanfros) |
 | `caixa-tecla-1.stl`, `-2`, `-3` | as três capas das teclas, cada uma com a sua aba |
@@ -34,6 +47,8 @@ porque os dois leem a placa colocada e o `make_caixa.py` precisa do GLB que o
 ```sh
 python hardware_gnssbike/caixa/dry_run_caixa.py   # 13 regras; código 1 se alguma falhar
 python hardware_gnssbike/caixa/make_caixa.py      # PDF e STL aqui, vistas em docs/img/hardware/
+# a caixa montada em sólidos: num Python com CadQuery 2.x (o .venv-cad do dono), cerca de 45 s
+F:/3.ProShark/1.Projects/proshark-tag/.venv-cad/Scripts/python.exe -I hardware_gnssbike/caixa/caixa_cad.py
 ```
 
 Resultado de 2026-10-19, com a placa daquele dia: **12 regras medidas e
