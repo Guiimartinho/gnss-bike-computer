@@ -31,13 +31,14 @@ dry run does:
   CC11  each part on a printer's bed
   CC12  every STL written is watertight: each edge in exactly two faces
   CC13  the display's two tails: their reach folded in a C, and the room the fold takes
+  CC14  every fit at its worst: the print 0,1 off a side and each bought part at its limit
 
 A rule on the case stops the print files; a rule on the board (a plug that
 lands on a component) is reported apart, for the board's next revision.
 Only when every case rule passes are the files written: each printed part
 as STEP and STL, lying as it prints, and the outlines of the parts cut
-from film or sheet as DXF. With --imagens, the assembly step by step, in
-docs/img/hardware/montagem/.
+from film or sheet as DXF. The assembly in pictures and the animation are
+animacao.py's, which builds on this module.
 
 The frame: make_caixa.py works in the board's plan, y down and z up, a
 mirror image of the real thing. Here every point goes to (x, H_C - y, z):
@@ -47,7 +48,6 @@ It needs CadQuery 2.x (the owner's .venv-cad); make_caixa.py imports
 PyMuPDF only for its PDF, so a stand-in module takes its place here.
 
     <venv-cad>/python -I hardware_gnssbike/caixa/caixa_cad.py              # the rules, then the files
-    <venv-cad>/python -I hardware_gnssbike/caixa/caixa_cad.py --imagens    # and the assembly in pictures
 """
 from __future__ import annotations
 
@@ -177,6 +177,14 @@ class MalhaCQ:
             return
         wire = cq.Wire.makePolygon([cq.Vector(x, C.H_C - y1, z) for x, z in pts], close=True)
         self._mais(_extrudir(wire, cq.Vector(0, y1 - y0, 0)))
+
+    def prisma_xz(self, poligono_yz, x0, x1, cor):
+        x0, x1 = sorted((x0, x1))
+        pts = [(y, z) for y, z in poligono_yz]
+        if len(pts) < 3 or x1 - x0 < EPS:
+            return
+        wire = cq.Wire.makePolygon([cq.Vector(x0, C.H_C - y, z) for y, z in pts], close=True)
+        self._mais(_extrudir(wire, cq.Vector(x1 - x0, 0, 0)))
 
     def cilindro(self, cx, cy, r, z0, z1, cor, r_furo=0.0, n=12):
         # a true circle, not make_caixa's 12-gon: the screw cuts its own
@@ -433,8 +441,9 @@ def medir(pares, solidos: dict, malhas: dict, perto: float = 1.0) -> list[dict]:
 
 # --------------------------------------------------- the parts bought in
 def comprados(cx) -> dict[str, cq.Solid]:
-    """The board's laminate, the display's glass and the cell, where
-    make_caixa.py places them (the cell with its protection board's end)."""
+    """The board's laminate, the display's glass, the cell and the foam
+    pads, where make_caixa.py places them (the cell with its protection
+    board's end)."""
     dx0, dy0, dx1, dy1 = cx.display
     cel = cx.celula
     return {
@@ -442,6 +451,9 @@ def comprados(cx) -> dict[str, cq.Solid]:
                          C.PLACA_X0 + C.PLACA_W, C.PLACA_Y0 + C.PLACA_H, C.PLACA_Z1),
         "display": caixote(dx0, dy0, C.DISPLAY_Z0, dx1, dy1, C.DISPLAY_Z1),
         "celula": caixote(cel[0], cel[1], C.CELULA_Z0, cel[2], cel[3], C.CELULA_Z1),
+        # the foam pads, pressed to the gap between the board and the glass
+        **{f"espuma-{i + 1}": caixote(x0, y0, C.PLACA_Z1, x1, y1, C.DISPLAY_Z0)
+           for i, (x0, y0, x1, y1) in enumerate(cx.espumas)},
     }
 
 
@@ -554,8 +566,11 @@ CONTATOS = ["concha|tampa", "concha|placa", "membrana|tampa", "concha|tampao", "
             "cobertura-chanfro-*|concha",
             "cobertura-faceta|faceta", "disco-sensor|tampa", "parafuso-tampa-*|tampa",
             "parafuso-tampa-*|concha", "parafuso-placa-*|placa", "parafuso-placa-*|concha",
-            "tecla-*|SW6*"]
-JUSTAS = {"modulo-*|tampa": 0.15, "modulo-*|faceta": 0.15, "tecla-*|membrana": 0.15,
+            "tecla-*|SW6*",
+            # the tail leaves the glass's edge; the foam pads sit on the board
+            # and the glass rests on them
+            "fita-*|display", "espuma-*|placa", "espuma-*|display"]
+JUSTAS = {"modulo-*|tampa": 0.15, "modulo-*|faceta": 0.15, "tecla-*|membrana": C.TECLA_FOLGA,
           "display|tampa": 0.2, "tampa|display": 0.2}
 FOLGA_MIN = 0.2
 
@@ -655,82 +670,125 @@ def regra_conectores(R: Regras, cx, solidos, malhas, refs) -> None:
 
 
 # The JDI's two tails, the LCD's (10 ways, into J401) and the light's (5
-# ways, into J402), from its spec (Rev.02 p. 34) and the schematic review's
-# display card (.claude/reviews/2026-10-18-esquematico/out/cards/
-# display-dual.md): 11,51 long from the panel's envelope line, which sits
-# 0,82 inside the union of the outlines (the union's edge is the Sharp's
-# glass); 0,3 straight before the fold; folded back under the glass in a
-# tight C, two 90-degree bends of 0,6 on the centre line (the JDI allows an
-# inner radius down to 0,45, the tail is 0,3 thick); into the connector 1,5,
-# its centre 0,45 over the board. Where the tail leaves the glass, 1,1 +-
-# 0,5 above the panel's back, was read off the scaled side view: it is the
-# one number the drawings do not give, and the one the reach hangs on.
-FITA_COMP, FITA_RETA, FITA_R, FITA_ESP = 11.51, 0.3, 0.6, 0.3
-FITA_SAIDA = (0.6, 1.1, 1.6)                      # over the panel's back: low, nominal, high
-FITA_ENTRA, FITA_ALT_CONECTOR = 1.5, 0.45
-JDI_BORDA = C.MD.PAINEIS_X[0] + 0.82              # the JDI's tail edge, on the board's x
-FITAS = {"J401": 5.5, "J402": 3.0}                # each tail's width
+# ways, into J402): spec Rev.02 p. 34 and the schematic review's display
+# cards (.claude/reviews/2026-10-18-esquematico/out/cards/display.md and
+# display-dual.md). Each is 11,51 long from the outline's tail edge, a
+# reference length under the drawing's general tolerance of 0,2; its end is
+# stiffened over 5 +-0,5 (LCD) or 3,5 +-0,5 (light), which cannot bend, and
+# is 0,3 thick. The Molex 503480 (SD-503480-001) takes the FPC 1,58 in, the
+# middle of its slot 0,5 over the board. Folded under the glass in a C: at
+# least 0,3 straight off the outline, two 90-degree bends of 0,6 on the
+# centre line (the JDI allows 0,45 inside), and the stiffened end straight
+# from the lower bend into the connector. Where a tail leaves the glass, h
+# over the panel's back, is on no drawing (the side view is not to scale):
+# the check takes anything from 0,2 to 1,9 of the 2,2.
+FITA_COMP, FITA_TOL = 11.51, 0.2
+FITA_RETA, FITA_R, FITA_ESP = 0.3, 0.6, 0.3
+FITA_ENTRA, FITA_ALT_CONECTOR = 1.58, 0.5
+FITA_H = (0.2, 1.1, 1.9)                          # over the panel's back: lowest, middle, highest
+FITAS = {"J401": dict(w=5.5, raiz=9.47, reforco=(4.5, 5.0, 5.5)),
+         "J402": dict(w=3.0, raiz=3.0, reforco=(3.0, 3.5, 4.0))}
+# What sets the glass's tail edge against a connector's mouth once screwed:
+# the lid on its four M2 in FURO_M2, the board on its two in 2,2, and the
+# connector as soldered (0,1). The glass itself is free in its pocket,
+# FOLGA_TELA a side, and a tail pulls it to where the tail needs least.
+FITA_FIXO = (C.FURO_M2 - 2.0) / 2 + 0.1 + 0.1
 
 
-def fita_precisa(cx, ref: str, saida: float) -> float:
-    """The tail a C fold takes from the panel's edge into the connector."""
-    p = cx.pecas[ref]
-    x_e = C.PLACA_X0 + JDI_BORDA
-    x_m = C.PLACA_X0 + p["fab"][0]
-    dz = (C.DISPLAY_Z0 + saida) - (C.PLACA_Z1 + FITA_ALT_CONECTOR)
-    return 2 * FITA_RETA + (math.pi - 2) * FITA_R + dz + (x_m - x_e) + FITA_ENTRA
-
-
-def fita_solido(cx, ref: str, saida: float = 1.1) -> cq.Shape:
-    """A tail folded home, up to its connector's mouth (what goes into the
-    connector is the connector's business): the straight out of the glass,
-    the C as the box it turns in, and the run back over the board."""
-    p = cx.pecas[ref]
-    w = FITAS[ref]
-    yc = C.PLACA_Y0 + p["y"]
-    x_e = C.PLACA_X0 + JDI_BORDA
-    x_d = x_e - FITA_RETA
-    x_m = C.PLACA_X0 + p["fab"][0]
-    z_s = C.DISPLAY_Z0 + saida
+def fita_geometria(cx, ref: str, h: float, s: float, d_tela: float = 0.0) -> dict:
+    """Where a tail runs, folded home with the glass moved d_tela across: x_e
+    the glass's tail edge, x_m the connector's mouth, z_s where the tail
+    leaves the glass and z_c its slot; x_d where the two bends sit, at least
+    FITA_RETA off the edge, and far enough from the mouth for the stiffened
+    end (s long, FITA_ENTRA of it in the connector) to lie straight."""
+    x_e = cx.display[0] + d_tela
+    x_m = C.PLACA_X0 + cx.pecas[ref]["fab"][0]
+    z_s = C.DISPLAY_Z0 + h
     z_c = C.PLACA_Z1 + FITA_ALT_CONECTOR
+    x_d = min(x_e - FITA_RETA, x_m - (s - FITA_ENTRA))
+    precisa = (x_e - x_d) + (math.pi - 2) * FITA_R + (z_s - z_c) + (x_m - x_d) + FITA_ENTRA
+    return dict(x_e=x_e, x_m=x_m, z_s=z_s, z_c=z_c, x_d=x_d, precisa=precisa)
+
+
+def fita_alcance(cx, ref: str) -> tuple[float, float, dict]:
+    """The worst a tail can meet. For a height it leaves the glass at, a
+    stiffener and a fixed offset (up to FITA_FIXO either way), the glass
+    takes the place in its pocket's play that needs the least tail. The
+    highest h that still reaches at the shortest tail, whatever the rest;
+    and the most tail left over (lowest h, longest tail), with where."""
+    folgas = np.linspace(-C.FOLGA_TELA, C.FOLGA_TELA, 29)
+    r = FITAS[ref]["reforco"]
+
+    def menor(h, s, fixo):
+        return min((fita_geometria(cx, ref, h, s, fixo + u)["precisa"], fixo + u) for u in folgas)
+    pior = lambda h: max(menor(h, s, f)[0] for s in (r[0], r[2]) for f in (-FITA_FIXO, 0.0, FITA_FIXO))
+    h_max = 0.0
+    for h in np.arange(0.0, 2.21, 0.01):
+        if pior(h) <= FITA_COMP - FITA_TOL + 1e-9:
+            h_max = h
+    sobras = [(FITA_COMP + FITA_TOL - menor(FITA_H[0], s, f)[0], s, menor(FITA_H[0], s, f)[1])
+              for s in (r[0], r[2]) for f in (-FITA_FIXO, 0.0, FITA_FIXO)]
+    sobra, s, d = max(sobras)
+    return h_max, sobra, dict(h=FITA_H[0], s=s, d_tela=d)
+
+
+def fita_solido(cx, ref: str, h: float = 1.1, s: float | None = None, d_tela: float = 0.0,
+                sobra: float = 0.0) -> cq.Shape:
+    """A tail folded home, up to its connector's mouth (what goes into the
+    connector is the connector's business): the run out of the glass, the C
+    as the box it turns in, the stiffened run back over the board. A tail
+    with `sobra` left over bulges out: the C moves sobra/2 further out. The
+    run out of the glass and the C are as wide as the tail's root."""
+    f = FITAS[ref]
+    g = fita_geometria(cx, ref, h, f["reforco"][1] if s is None else s, d_tela)
+    yc = C.PLACA_Y0 + cx.pecas[ref]["y"]
+    x_d = g["x_d"] - sobra / 2
     t2 = FITA_ESP / 2
-    y0, y1 = yc - w / 2, yc + w / 2
-    topo = caixote(x_d, y0, z_s - t2, x_e, y1, z_s + t2)
-    dobra = caixote(x_d - FITA_R - t2, y0, z_c - t2, x_d, y1, z_s + t2)
-    baixo = caixote(x_d, y0, z_c - t2, x_m, y1, z_c + t2)
+    r0, r1 = yc - f["raiz"] / 2, yc + f["raiz"] / 2
+    w0, w1 = yc - f["w"] / 2, yc + f["w"] / 2
+    topo = caixote(x_d, r0, g["z_s"] - t2, g["x_e"] - 0.01, r1, g["z_s"] + t2)
+    dobra = caixote(x_d - FITA_R - t2, r0, g["z_c"] - t2, x_d, r1, g["z_s"] + t2)
+    baixo = caixote(x_d, w0, g["z_c"] - t2, g["x_m"], w1, g["z_c"] + t2)
     return topo.fuse(dobra, baixo).clean()
 
 
 def regra_fitas(R: Regras, cx, solidos, malhas, refs) -> None:
-    """The display's tails: whether each reaches its connector folded in a C,
-    for where it may leave the glass; and the room the fold takes, against
-    the lid's bevel, the board and its parts."""
-    alcance, nominal = [], []
+    """The display's tails: whether each reaches its connector folded in a
+    C, wherever it leaves the glass; and the room the fold takes, as drawn
+    and with the most tail left over, against the lid's bevel and tabs, the
+    board, its parts and the foam pads."""
+    alcance, curtas = [], []
+    sobras = {}
     for ref in FITAS:
-        sobra = [FITA_COMP - fita_precisa(cx, ref, s) for s in FITA_SAIDA]
-        nominal.append(sobra[1])
-        alcance.append(f"{ref}: {sobra[1]:+.2f} mm (saindo a {FITA_SAIDA[0]:g}: {sobra[0]:+.2f}; "
-                       f"a {FITA_SAIDA[2]:g}: {sobra[2]:+.2f})")
-    texto = ("fitas da tela dobradas em C (duas curvas de 0,6) ate 1,5 mm dentro do conector, saindo do vidro a "
-             f"{FITA_SAIDA[1]:g} +- 0,5 mm do fundo dele: " + "; ".join(alcance))
-    if min(nominal) < 0:
-        R.falha("CC13", texto + ". A fita nao alcanca", area="tela")
+        h_max, sobra, onde = fita_alcance(cx, ref)
+        sobras[ref] = (sobra, onde)
+        alcance.append(f"{ref} alcanca saindo ate {h_max:.2f} mm do fundo do vidro e sobra no maximo {sobra:.2f}")
+        if h_max < FITA_H[2] - 1e-9:
+            curtas.append(ref)
+    texto = (f"fitas dobradas em C ({FITA_COMP:g} +- {FITA_TOL:g}, reforco reto ate o conector, {FITA_ENTRA:g} dentro "
+             f"dele; tela livre {C.FOLGA_TELA:g} no bolso, tampa, placa e conector ate {FITA_FIXO:.2f} fora): "
+             + "; ".join(alcance))
+    if curtas:
+        R.falha("CC13", texto + f". Nao alcanca saindo a {FITA_H[2]:g}: " + ", ".join(curtas))
     else:
-        R.aviso("CC13", texto + ". Medir com a tela na mao a altura em que cada fita sai do vidro e o comprimento dela",
-                area="tela")
+        R.ok("CC13", texto + f": alcanca em toda a espessura plausivel ({FITA_H[0]:g} a {FITA_H[2]:g} de 2,2)")
     pares = []
     for ref in FITAS:
-        nome = f"fita-{ref}"
-        solidos[nome] = fita_solido(cx, ref)
-        pares += [(nome, p) for p in ("tampa", "concha", "placa", "celula")]
-        pares += [(nome, r) for r in refs if r != ref]
+        sobra, onde = sobras[ref]
+        for nome, corpo in ((f"fita-{ref}", fita_solido(cx, ref)),
+                            (f"fita-{ref}-solta", fita_solido(cx, ref, sobra=sobra, **onde))):
+            solidos[nome] = corpo
+            pares += [(nome, p) for p in ("tampa", "concha", "placa", "celula", "display")]
+            pares += [(nome, k) for k in solidos if k.startswith("espuma-")]
+            pares += [(nome, r) for r in refs if r != ref]
     res = medir(pares, solidos, malhas)
     ch, to, ju = classificar(res)
     if ch or to:
         R.falha("CC13", "as fitas dobradas batem em: " + _lista(ch + to))
     else:
-        perto = sorted(res, key=lambda r: r["d"])[:3]
-        R.ok("CC13", "as duas fitas dobradas passam livres do chanfro da tampa, da placa e das pecas; as menores folgas: "
+        perto = sorted((r for r in res if r["b"] != "display"), key=lambda r: r["d"])[:3]
+        R.ok("CC13", "as duas fitas dobradas, justas e com a maior sobra, passam livres da rampa e das abas da tampa, "
+                     "da placa, das pecas e das espumas; as menores folgas: "
                      + "; ".join(f"{r['a']} x {r['b']} {r['d']:.2f}" for r in perto)
                      + ("" if not ju else "; justas: " + _lista(ju)))
 
@@ -771,13 +829,41 @@ def regra_parafusos(R: Regras, cx, solidos, malhas, refs) -> None:
         R.ok("CC6", "; ".join(notas) + "; cabecas e hastes livres; uma chave de 4 mm desce reta em cada um")
 
 
+def pivo_tela(cx) -> tuple[float, float]:
+    """The line (x, z, along y) the display turns about, from laid down on
+    the foam pads (0 degrees) to stood on its tail edge over the board's
+    left edge (90), its face to the left wall, where its tails go into J401
+    and J402. Stood up, the LCD tail runs from J401's mouth along its
+    stiffened end, bends up and climbs to the glass's edge; the line is the
+    one a quarter turn about takes the glass from that pose to its place."""
+    s = FITAS["J401"]["reforco"][1]
+    g = fita_geometria(cx, "J401", FITA_H[1], s)
+    xt = g["x_m"] - (s - FITA_ENTRA) - FITA_R
+    zt = g["z_c"] + FITA_R + (FITA_COMP - s - math.pi * FITA_R / 2)
+    qf, qu = (g["x_e"], g["z_s"]), (xt, zt)
+    return (qu[0] + qf[1] + qf[0] - qu[1]) / 2, (qu[0] + qf[1] - qf[0] + qu[1]) / 2
+
+
+def tela_girada(cx, corpo: cq.Shape, theta: float) -> cq.Shape:
+    """The display turned theta degrees about its fold (pivo_tela)."""
+    p, q = pivo_tela(cx)
+    return corpo.rotate(cq.Vector(p, 0, q), cq.Vector(p, -1, q), theta)
+
+
 def regra_montagem(R: Regras, cx, solidos, malhas, refs) -> None:
-    """The assembly, each step brought straight down onto what is already
-    in. A body that comes down passes over everything under its own feet:
-    what of the case stands above a body's lowest point, inside its plan,
-    is what it would have gone through on the way. And for the lid, which
-    comes down onto the rest: whatever of it ends up below the top of a
-    body already in, inside that body's plan, went through the body."""
+    """The assembly in the order of 13-montagem-da-caixa.md, each body along
+    its way onto what is already in. 1. The cell down between its ribs. 2.
+    The board, with its parts and the panels' plug, down onto its posts and
+    bosses. 3. The keys onto their switches (a key's flange reaches under
+    the glass's end: the key goes in first, and the lid's holes come down
+    round the stems). 4. The display stood on its tail edge over the board's
+    left edge (its tails into J401 and J402, the connectors' actuators
+    closed), then laid down onto the foam pads, turning about its fold. 5.
+    The lid with all it carries straight down onto the rest. A body that comes down
+    passes over everything under its feet: what of the case stands above a
+    body's lowest point, inside its plan, is what it went through. And the
+    lid, coming down onto the rest: whatever of it ends up below the top of
+    a body already in, inside that body's plan, went through the body."""
     erros = []
 
     def desce(corpo, alvo: str):
@@ -785,8 +871,6 @@ def regra_montagem(R: Regras, cx, solidos, malhas, refs) -> None:
         prisma = caixa_xyz(mn, np.array([mx[0], mx[1], 60.0]))
         return volume_comum(prisma, solidos[alvo])
 
-    # 1. the cell into the shell, 2. the board with its parts and the
-    # panels' plug into the shell
     v = desce(solidos["celula"], "concha")
     if v > 0.01:
         erros.append(f"a celula bate na concha ao descer ({v:.2f} mm3)")
@@ -797,17 +881,40 @@ def regra_montagem(R: Regras, cx, solidos, malhas, refs) -> None:
             v = desce(corpo, alvo)
             if v > 0.01:
                 erros.append(f"{nome} bate na {alvo} ao descer a placa ({v:.2f} mm3)")
-    # 3. the lid with all it carries, down onto the shell and the board
-    tampa = ["tampa", "faceta", "display", "membrana", "pinos"] + \
-            [k for k in solidos if k.startswith(("tecla-", "modulo-", "cobertura-", "disco-"))]
-    embaixo = [("placa", solidos["placa"]), ("celula", solidos["celula"])] + [(r, malhas[r]) for r in refs]
-    embaixo += [(k, solidos[k]) for k in solidos if k.startswith(("plugue-J102", "fios-J102", "parafuso-placa"))]
+    # the display's turn, stood up to nearly laid down
+    abaixo = ["concha", "placa", "celula"] + [k for k in solidos if k.startswith(
+        ("espuma-", "plugue-J10", "fios-J10", "parafuso-placa", "tecla-"))]
+    angulos = (90, 75, 60, 45, 30, 20, 10)
+    for th in angulos:
+        nome = f"tela-girada-{th}"
+        solidos[nome] = tela_girada(cx, solidos["display"], th)
+        res = medir([(nome, a) for a in abaixo] + [(nome, r) for r in refs], solidos, malhas)
+        del solidos[nome]
+        ch, to, _ju = classificar(res)
+        if ch or to:
+            erros.append(f"a tela a {th} graus bate em " + _lista(ch + to))
+    # the lid with all it carries, down onto the rest
+    tampa = ["tampa", "faceta", "membrana", "pinos"] + \
+            [k for k in solidos if k.startswith(("modulo-", "cobertura-", "disco-"))]
+    embaixo = [(k, solidos[k]) for k in ("placa", "celula", "display")] + [(r, malhas[r]) for r in refs]
+    embaixo += [(k, solidos[k]) for k in solidos
+                if k.startswith(("plugue-J102", "fios-J102", "parafuso-placa", "espuma-", "fita-J40"))]
+    sombras = []
     for nome, corpo in embaixo:
         mn, mx = limites(corpo)
-        sombra = caixa_xyz(np.array([mn[0], mn[1], -1.0]), mx)
+        sombras.append((nome, caixa_xyz(np.array([mn[0], mn[1], -1.0]), mx)))
+    # a key's shadow is its stem's and its flange's, each to its own top
+    z_pe = cx.topo_tecla
+    z_topo = C.TAMPA_Z0 + C.TAMPA - C.MEMBRANA_REBAIXO - C.TECLA_FOLGA
+    for i, ((sx, _sy), (kx, ky)) in enumerate(zip(cx.teclas, cx.capas)):
+        y = C.H_C - ky
+        a = C.TECLA_CAPA / 2
+        x0, x1 = min(sx, kx) - C.BARRA_LARG / 2, max(sx, kx) + C.BARRA_LARG / 2
+        sombras.append((f"tecla-{i + 1}", caixa_xyz(np.array([kx - a, y - a, -1.0]), np.array([kx + a, y + a, z_topo]))))
+        sombras.append((f"tecla-{i + 1}", caixa_xyz(np.array([x0, y - C.BARRA_LARG / 2, -1.0]),
+                                                    np.array([x1, y + C.BARRA_LARG / 2, z_pe + C.BARRA_ESP]))))
+    for nome, sombra in sombras:
         for parte in tampa:
-            if _casa(f"{parte}|{nome}", CONTATOS):
-                continue            # the key comes down onto its plunger
             v = volume_comum(sombra, solidos[parte])
             if v > 0.05:
                 erros.append(f"{parte} atravessa {nome} ao baixar a tampa ({v:.2f} mm3)")
@@ -815,8 +922,54 @@ def regra_montagem(R: Regras, cx, solidos, malhas, refs) -> None:
         R.falha("CC7", "; ".join(erros[:12]) + (f" e mais {len(erros) - 12}" if len(erros) > 12 else ""))
     else:
         R.ok("CC7", "na ordem: a celula desce entre as nervuras; a placa, com as pecas e o plugue do J103, desce "
-                    "nos pilares e nas bossas; a tampa, com a tela, as teclas, a membrana, a faceta, os modulos "
-                    "e as coberturas, desce na concha; nada atravessa nada no caminho")
+                    "nos pilares e nas bossas; as teclas assentam nas chaves; a tela, em pe sobre a borda esquerda "
+                    f"da placa com as fitas nos conectores, deita sobre as espumas girando na dobra ({angulos[0]} a "
+                    f"{angulos[-1]} graus) sem tocar a concha, a placa, as pecas, as teclas, os plugues nem os "
+                    "parafusos; a tampa, com a membrana, a faceta, os modulos e as coberturas, desce sobre tudo, "
+                    "os furos em volta das hastes das teclas; nada atravessa nada")
+
+
+# What a print and the bought parts take, a side, at their worst: an FDM
+# print makes a hole or a pocket IMPRESSAO tight and a peg IMPRESSAO fat.
+IMPRESSAO = 0.1
+
+
+def regra_tolerancias(R: Regras, cx) -> None:
+    """Every fit between a printed part and what goes in it, the print and
+    the part each at its worst: the clearance a side that is left (a press
+    fit must still press, a key must not hold its switch down)."""
+    nerv = sorted(cx.nervuras, key=lambda n: n[0])
+    lado_celula = (nerv[-1][0] - nerv[0][2] - C.CELULA_W) / 2
+    # the key's stack: bosses, walls, the key and the lid's plate printed
+    # 0,1 off each, the board 0,8 +-0,08, the switch +-0,1; six parts that
+    # do not all err the same way, summed in quadrature (in a line, 0,58:
+    # then the TPU membrane bulges over the key)
+    pilha = math.sqrt(4 * IMPRESSAO ** 2 + 0.08 ** 2 + 0.1 ** 2)
+    ajustes = [
+        ("a JDI (+-0,2) entre as abas e a face do chanfro", C.FOLGA_TELA, 0.2 + IMPRESSAO),
+        ("a celula 705050 (50 +-0,5) entre as nervuras", lado_celula, 0.25 + IMPRESSAO),
+        ("a capa da tecla no furo da tampa", (C.TECLA_FURO - C.TECLA_CAPA) / 2, 2 * IMPRESSAO),
+        ("a tecla sob a membrana (a pilha toda)", C.TECLA_FOLGA, pilha),
+        ("o M2 no furo da tampa", (C.FURO_M2 - 2.0) / 2, IMPRESSAO),
+        ("o pino de filamento (1,75 +-0,05) nos furos", 0.15, IMPRESSAO + 0.025),
+        ("o modulo (+-0,3) no bolso, ao longo", C.MODULO_FOLGA, C.MODULO_TOL / 2 + IMPRESSAO),
+        ("o modulo (+-0,3) no bolso, de traves", C.MODULO_FOLGA_L, C.MODULO_TOL / 2 + IMPRESSAO),
+        ("a capa do cabo USB-C na abertura, de largura", (C.USB_ABERTURA[0] - C.USB_CAPA[0]) / 2, IMPRESSAO),
+        ("a capa do cabo USB-C na abertura, de altura", (C.USB_ABERTURA[1] - C.USB_CAPA[1]) / 2, IMPRESSAO),
+        ("o tampao de TPU, apertado na abertura", C.TAMPAO_INTERF, 2 * IMPRESSAO),
+        ("a placa (+-0,2) contra a parede de baixo", C.FOLGA_PLACA, 0.2 + IMPRESSAO),
+    ]
+    out, erros = [], []
+    for nome, folga, come in ajustes:
+        pior = folga - come
+        out.append(f"{nome} {folga:.2f} -> {pior:+.2f}")
+        if pior < -1e-9:
+            erros.append(f"{nome}: {folga:.2f} por lado, {pior:+.2f} no pior caso")
+    if erros:
+        R.falha("CC14", "ajuste que o pior caso fecha: " + "; ".join(erros))
+    else:
+        R.ok("CC14", f"impressao a {IMPRESSAO:g} mm por lado e cada peca comprada no limite, os ajustes ainda "
+                     "fecham (folga por lado, nominal -> pior): " + "; ".join(out))
 
 
 def regra_luz(R: Regras, cx) -> None:
@@ -1030,115 +1183,8 @@ def gravar(cx, impressas: dict) -> tuple[list[str], list[str]]:
     return out, furados
 
 
-# ------------------------------------------------------------ the pictures
-CORES = {"concha": (0.22, 0.23, 0.26), "tampa": (0.27, 0.28, 0.31), "faceta": (0.27, 0.28, 0.31),
-         "celula": (0.75, 0.62, 0.30), "display": (0.10, 0.11, 0.14), "placa": (0.10, 0.40, 0.20),
-         "membrana": (0.80, 0.80, 0.78), "tampao": (0.15, 0.15, 0.16), "modulo": (0.06, 0.08, 0.20),
-         "cobertura": (0.70, 0.82, 0.88), "disco": (0.70, 0.82, 0.88), "tecla": (0.45, 0.46, 0.48),
-         "parafuso": (0.75, 0.75, 0.78), "pinos": (0.85, 0.40, 0.10), "plugue": (0.92, 0.92, 0.88),
-         "fios": (0.80, 0.10, 0.10), "cabo": (0.15, 0.15, 0.15)}
-
-
-def _cor(nome: str):
-    return next((v for k, v in CORES.items() if nome.startswith(k)), (0.6, 0.6, 0.6))
-
-
-# the board's parts by the letter of their reference
-CORES_PECA = {"U": (0.16, 0.16, 0.18), "J": (0.88, 0.88, 0.84), "SW": (0.12, 0.12, 0.13),
-              "D": (0.85, 0.85, 0.80), "LS": (0.10, 0.10, 0.11), "E": (0.70, 0.55, 0.20),
-              "L": (0.25, 0.25, 0.27), "FB": (0.25, 0.25, 0.27), "C": (0.72, 0.60, 0.42),
-              "R": (0.20, 0.20, 0.22), "Y": (0.75, 0.75, 0.78), "RT": (0.20, 0.20, 0.22)}
-
-
-def _cor_peca(ref: str):
-    letras = "".join(ch for ch in ref if ch.isalpha())
-    return CORES_PECA.get(letras, CORES_PECA.get(letras[:1], (0.55, 0.55, 0.55)))
-
-
-def _tris(s: cq.Shape, tol: float = 0.05) -> np.ndarray:
-    verts, tris = s.tessellate(tol, 0.3)
-    v = np.array([(p.x, p.y, p.z) for p in verts])
-    return v[np.array(tris)] if len(tris) else np.zeros((0, 3, 3))
-
-
-def montagem_em_imagens(cx, solidos, malhas) -> list[str]:
-    """The assembly step by step, each picture with what the step adds. The
-    modules and their covers sit on the lid's OUTSIDE, so the lid's own
-    steps look at it from above; the display, glued under it, from below."""
-    from PIL import ImageDraw, ImageFont
-    IMG.mkdir(parents=True, exist_ok=True)
-    cache: dict = {}
-
-    def tri(nome):
-        if nome not in cache:
-            cache[nome] = _tris(solidos[nome]) if nome in solidos else malhas[nome]
-        return cache[nome]
-
-    def com(*prefixos):
-        return [k for k in solidos if k.startswith(prefixos)]
-
-    placa = ["placa"] + list(malhas)
-    chanfro = com("modulo-3", "modulo-4", "modulo-5", "modulo-6")
-    tampa_toda = ["tampa", "faceta", "pinos", "membrana", "display"] + com("tecla-", "modulo-", "cobertura-", "disco-")
-    passos = [
-        ("A concha vazia: nervuras da celula, pilares e bossas da placa, abertura do USB-C",
-         ["concha"], 200, 40),
-        ("Celula 705050 colada no fundo com fita de 0,5; a ponta do PCM e do cabo para o J102",
-         ["concha", "celula"], 200, 40),
-        ("Chicote dos paineis no J103, no verso da placa, antes de a placa descer",
-         ["concha", "celula", "plugue-J103", "fios-J103"] + placa, 200, 40),
-        ("Placa nos pilares e nas bossas com dois M2 x 6; o cabo da bateria no J102",
-         ["concha", "celula", "plugue-J103", "fios-J103", "plugue-J102", "fios-J102"]
-         + com("parafuso-placa") + placa, 200, 40),
-        ("Tampa: modulos dos chanfros na fita de 0,15, fios pelas fendas, fendas seladas por dentro",
-         ["tampa"] + chanfro, 200, 40),
-        ("Tiras transparentes dos chanfros coladas com silicone neutro, cordao continuo no rebaixo",
-         ["tampa"] + chanfro + com("cobertura-chanfro"), 200, 40),
-        ("Faceta com os seus dois modulos e a cobertura; pinos de filamento; colada na tampa",
-         ["tampa", "faceta", "pinos"] + com("modulo-", "cobertura-"), 20, 40),
-        ("Teclas por dentro, membrana colada por fora; disco do sensor de luz no rebaixo",
-         ["tampa", "faceta", "pinos", "membrana"] + com("tecla-", "modulo-", "cobertura-", "disco-"), 20, 40),
-        ("Tela colada por baixo da tampa, com fita em anel de peca unica em volta da janela",
-         tampa_toda, 200, -40),
-        ("Fitas da tela no J401 e no J402, tampa fechada, quatro M2 x 8",
-         ["concha", "celula", "plugue-J103", "fios-J103", "plugue-J102", "fios-J102"] + tampa_toda
-         + com("parafuso-") + placa, 20, 40),
-        ("Tampao de TPU no USB-C: pronto",
-         ["concha", "tampao"] + tampa_toda + com("parafuso-tampa"), 200, 30),
-        ("Pronto, por baixo: furos de som do buzzer e respiro do barometro",
-         ["concha", "tampao"] + tampa_toda, 200, -45),
-    ]
-    feitos = []
-    try:
-        fonte = ImageFont.truetype("arial.ttf", 26)
-    except OSError:
-        fonte = ImageFont.load_default()
-    for n, (titulo, nomes, az, el) in enumerate(passos, 1):
-        ts, cs = [], []
-        for nome in nomes:
-            if nome not in solidos and nome not in malhas:
-                continue
-            t = tri(nome)
-            ts.append(t)
-            cor = _cor_peca(nome) if nome in malhas else _cor(nome)
-            cs.append(np.tile(np.array(cor), (len(t), 1)))
-        t = np.concatenate(ts) / 1000.0
-        c = np.concatenate(cs)
-        img = C.M3.render(t, c, 1400, 1000, az, el)
-        d = ImageDraw.Draw(img)
-        d.rectangle([0, 0, img.width, 46], fill=(255, 255, 255))
-        d.text((16, 10), f"{n}. {titulo}", fill=(20, 20, 30), font=fonte)
-        nome_img = IMG / f"passo-{n:02d}.png"
-        img.save(nome_img)
-        feitos.append(nome_img.name)
-        print(f"  {nome_img.relative_to(HERE.parents[1])}")
-    return feitos
-
-
-# ------------------------------------------------------------------- main
 def main() -> int:
     t0 = time.time()
-    imagens = "--imagens" in sys.argv[1:]
     pecas_placa = C.ler_placa()
     cx = C.Caixa(pecas_placa)
     pecas = construir(cx)
@@ -1166,6 +1212,8 @@ def main() -> int:
     pares += [(k, r) for k in teclas for r in refs if r.startswith(("SW", "D6", "D10"))]
     pares += [(k, p) for k in modulos for p in ("tampa", "faceta", "concha", "display")]
     pares += [(k, p) for k in cobs for p in ("concha", "tampa", "faceta")]
+    espumas = [k for k in solidos if k.startswith("espuma-")]
+    pares += [(k, p) for k in espumas for p in ["tampa", "placa", "display"] + refs]
     res = medir(pares, solidos, malhas)
     choques, toques, justas = classificar(res)
     if choques or toques or justas:
@@ -1191,6 +1239,7 @@ def main() -> int:
     regra_montagem(R, cx, solidos, malhas, refs)
     regra_luz(R, cx)
     regra_vedacao(R, cx)
+    regra_tolerancias(R, cx)
     impressas = para_imprimir(cx, pecas)
     regra_impressao(R, impressas)
     regra_mesa(R, impressas)
@@ -1210,9 +1259,6 @@ def main() -> int:
         print("== arquivos para imprimir")
         for linha in linhas:
             print("  " + linha)
-    if imagens:
-        print("== a montagem em imagens")
-        montagem_em_imagens(cx, solidos, malhas)
     print(f"{time.time() - t0:.0f} s")
     return 1 if falhas else 0
 

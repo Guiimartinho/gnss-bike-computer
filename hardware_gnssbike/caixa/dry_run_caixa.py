@@ -172,13 +172,14 @@ def regras(cx: C.Caixa, r: Relatorio) -> None:
         if curso < C.BARRA_ESP + 0.2:
             erros.append(f"entre o embolo da chave ({cx.topo_tecla:.1f}) e a tampa ({C.TAMPA_Z0:g}) ha {curso:.2f} mm, menos que a aba ({C.BARRA_ESP}) mais 0,2")
         # the air between the key's top and the membrane: more than the
-        # switch's travel tolerance (0,1), or a tall stack holds the switch
-        # down; less than the travel itself (0,2), or the press is half dead
+        # stack's spread (caixa_cad CC14, 0,24 summed in quadrature), or a
+        # tall stack holds the switch down; at most 0,5, or the press is
+        # mostly dead travel
         t0 = cx.tecla_3d(0)
         topo = max(z for tri in t0.tris for (_x, _y, z) in tri)
         ar = (C.TAMPA_Z0 + C.TAMPA - C.MEMBRANA_REBAIXO) - topo
-        if not 0.1 - 1e-9 <= ar <= C.TECLA_CURSO + 1e-9:
-            erros.append(f"{ar:.2f} mm entre a tecla e a membrana (de 0,1 a {C.TECLA_CURSO:g})")
+        if not 0.3 - 1e-9 <= ar <= 0.5 + 1e-9:
+            erros.append(f"{ar:.2f} mm entre a tecla e a membrana (de 0,3 a 0,5)")
         if erros:
             r.falha("CX4", "; ".join(erros))
         else:

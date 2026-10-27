@@ -133,6 +133,26 @@ DISPLAY_W = MD.PAINEIS_X[1] - MD.PAINEIS_X[0]
 DISPLAY_H, DISPLAY_ESP, DISPLAY_VAO = MD.DISPLAY_ALT, 2.2, 3.0
 JANELA_W, JANELA_H = 36.28, 59.8                  # viewing area
 ARO_JANELA, FITA_DISPLAY = 0.3, 0.2               # lid rim over the glass, tape
+# The JDI LPM027M128C the owner bought (2026-10-21) inside that union (spec
+# Rev.02 p. 34, display-dual card): 62,5 x 42,2 x 2,2, its tail edge 0,82
+# inside the union's (the Sharp's glass reaches further) and its far edge on
+# the union's; along y 1,92 inside the union's top end (the Azumo's roll)
+# and 0,15 inside its key end. Since 2026-10-26 the lid holds the JDI alone:
+# the union's pocket let it slide 2,8 mm across and 1,9 along, enough for
+# its tails to miss J401 and J402. FOLGA_TELA a side between the glass and
+# what holds it (the right bevel's face, and tabs under the lid elsewhere,
+# ABA_TELA tall with a lead-in): the JDI's +-0,2 and the print's 0,1.
+JDI_W, JDI_H, JDI_DX, JDI_DY = 42.2, 62.5, 0.82, 1.92
+FOLGA_TELA, ABA_TELA, ABA_ENTRADA = 0.35, 1.7, 0.6
+# The JDI's two tails along its tail edge (p. 34): the centre from the
+# outline's end at the top of the case, and the width where each leaves the
+# outline (the LCD's neck, 9,47; the light's strip, 3,0)
+CAUDAS_JDI = ((31.25, 9.47), (16.55, 3.0))
+# Under the display: four pads of soft foam (EVA or PE, 3,5 to 4 mm before
+# compression) on bare board at the glass's corners, which push the glass up
+# into the lid's tape as the lid closes. ESPUMA a side; where each sits is
+# found from the board's courtyards, ESPUMA_LIVRE clear of them
+ESPUMA, ESPUMA_LIVRE = 5.0, 0.5
 # The cell is a shelf part from AliExpress, the owner's requirement of
 # 2026-10-26: a 705050 LiPo (7 x 50 x 50, 2500 mAh) whose protection board
 # folds over one end, up to 4 mm more. Until then the case held a 60 x 36 x
@@ -172,11 +192,23 @@ TECLA_ALT, TECLA_CURSO = 2.05, 0.2
 # The key's top stops this far under the membrane. Until 2026-10-19 it was
 # flush, so the stack (board on its bosses, the switch's 2,0, the printed
 # key, the lid) had no room either way, and the switch's travel is 0,2
-# +-0,1: a stack 0,1 tall holds the switch pressed. 0,15 of air is dead
-# travel under the finger, and a key that never presses itself.
-TECLA_FOLGA = 0.15
+# +-0,1: a stack 0,1 tall holds the switch pressed. 0,15 of air was dead
+# travel under the finger; 0,4 since 2026-10-26, the stack at its worst
+# (bosses and walls printed 0,1 off each, the board 0,8 +-0,08, the
+# switch +-0,1, the key and the lid's plate 0,1 each: caixa_cad CC14), so
+# that no key presses itself whatever the print does.
+TECLA_FOLGA = 0.4
 # ------------------------------------------------ where everything sits
-PLACA_X0 = (W_C - PLACA_W) / 2.0
+# The display sits in the case and the board under it, each where it serves
+# (the board and the case are independent: the owner's rule). X_REF is where
+# a board centred across the case starts, the frame make_dxf.py gives the
+# panels' outlines in, which the bevels and the cell keep. Since 2026-10-26
+# the board is PLACA_DESLOC left of it and the JDI TELA_DESLOC right, 1,4 mm
+# closer: the JDI's tails then reach J401 and J402 for any height they leave
+# the glass at, and their stiffened ends still lie straight (caixa_cad CC13).
+X_REF = (W_C - PLACA_W) / 2.0
+PLACA_DESLOC, TELA_DESLOC = 0.7, 0.7
+PLACA_X0 = X_REF - PLACA_DESLOC
 PLACA_Y0 = H_C - PAREDE - FOLGA_PLACA - PLACA_H
 TAMPA_Z0 = T_C - TAMPA
 DISPLAY_Z1 = TAMPA_Z0 - FITA_DISPLAY              # glass glued under the lid, round the window
@@ -226,7 +258,9 @@ USB_ABERTURA = (13.0, 7.0)                        # the opening for it
 USB_ALT = 3.26                                    # the receptacle's height on the board
 TAMPAO_CORPO = 1.6                                # into the 2,0 wall: 0,44 off the receptacle
 TAMPAO_ABA, TAMPAO_ABA_ESP = 1.0, 1.0             # flange round the opening, outside
-TAMPAO_INTERF = 0.05                              # a side, TPU pressed into the opening
+# a side, TPU pressed into the opening: 0,25 since 2026-10-26, so that a
+# plug printed 0,1 thin in an opening printed 0,1 wide still presses
+TAMPAO_INTERF = 0.25
 TAMPAO_PUXADOR = (5.0, 3.0)                       # the pull tab below the flange
 # the cradle for an external GNSS patch antenna, an option the owner wants
 # to keep: 12 x 12 x 4 mm, standing against the top wall's inner face,
@@ -245,7 +279,8 @@ FACETA_ALT = FACETA_FUNDO + MODULO_BOLSO + COBERTURA_ESP
 FACETA_PAREDE = 1.0                               # round the cover's recess
 # two locating pins, pieces of 1,75 mm filament: through the lid and 1,0
 # into a blind hole in the facet's floor (a pin printed under the facet
-# would print in the air); the holes 0,2 over the filament
+# would print in the air); the holes 0,3 over the filament, which a hole
+# printed 0,1 tight still takes
 FACETA_PINO, FACETA_PINO_CEGO = 1.75, 1.0
 COBERTURA_FOLGA = 1.0                             # cover pocket around the modules
 # a side, round the module: along it, its tolerance and 0,1 for the print;
@@ -255,7 +290,9 @@ MODULO_FOLGA = MODULO_TOL + 0.1
 MODULO_FOLGA_L = MODULO_TOL
 # fasteners
 PARAFUSO_TAMPA = ((5.5, 5.5), (W_C - 5.5, 5.5), (5.5, H_C - 5.5), (W_C - 5.5, H_C - 5.5))
-BOSSA_D, BOSSA_FURO, BOSSA_PLACA_D, PILAR_D = 5.0, 1.6, 4.5, 3.0
+FURO_M2 = 2.4                                     # the lid's clearance holes: prints near 2,2
+# the bosses' hole for an M2 self-tapping screw: 1,7 drawn prints near 1,6
+BOSSA_D, BOSSA_FURO, BOSSA_PLACA_D, PILAR_D = 5.0, 1.7, 4.5, 3.0
 # the LED and the light sensor: PROPOSED board positions (page 3 says why)
 LED_PROPOSTA = (3.5, 70.5)
 SENSOR_LUZ_PROPOSTA = (17.5, 70.0)
@@ -408,6 +445,17 @@ class Malha:
             a, b = pts[k], pts[(k + 1) % n]
             self.quad((a[0], y0, a[1]), (b[0], y0, b[1]), (b[0], y1, b[1]), (a[0], y1, a[1]), cor)
 
+    def prisma_xz(self, poligono_yz, x0, x1, cor):
+        """A polygon in the (y, z) plane extruded along x."""
+        pts = [(y, z) for y, z in poligono_yz]
+        for a, b, c in triangular(pts):
+            self.tri((x0, pts[a][0], pts[a][1]), (x0, pts[c][0], pts[c][1]), (x0, pts[b][0], pts[b][1]), cor)
+            self.tri((x1, pts[a][0], pts[a][1]), (x1, pts[b][0], pts[b][1]), (x1, pts[c][0], pts[c][1]), cor)
+        n = len(pts)
+        for k in range(n):
+            a, b = pts[k], pts[(k + 1) % n]
+            self.quad((x0, a[0], a[1]), (x1, a[0], a[1]), (x1, b[0], b[1]), (x0, b[0], b[1]), cor)
+
     def cilindro(self, cx, cy, r, z0, z1, cor, r_furo=0.0, n=12):
         if r_furo > 0:
             self.anel(poligono_regular(cx, cy, r, n), poligono_regular(cx, cy, r_furo, n), z0, z1, cor)
@@ -473,17 +521,19 @@ class Caixa:
         self.pecas = pecas
         self.fora = contorno_arredondado(0.0, 0.0, W_C, H_C, R_C)
         self.dentro = contorno_arredondado(PAREDE, PAREDE, W_C - PAREDE, H_C - PAREDE, R_C - PAREDE)
-        # the display and its window, from the board's shadow; the window is
-        # centred on the active area, which is 0,9 right of the board's
-        # middle, and not on the outline (2026-10-18)
-        self.display = (PLACA_X0 + MD.PAINEIS_X[0], PLACA_Y0 + SOMBRA_DISPLAY[0],
-                        PLACA_X0 + MD.PAINEIS_X[1], PLACA_Y0 + SOMBRA_DISPLAY[1])
-        dx0, dy0, dx1, dy1 = self.display
-        ax, ay = PLACA_X0 + MD.ATIVA_C[0], PLACA_Y0 + MD.ATIVA_C[1]
+        # the union of the panels' outlines, in the frame the bevels keep;
+        # the JDI in it, TELA_DESLOC right, FOLGA_TELA off the right bevel's
+        # inner face; the window centred on the active area, which is not
+        # the outline's middle (2026-10-18)
+        self.uniao = (X_REF + MD.PAINEIS_X[0], PLACA_Y0 + SOMBRA_DISPLAY[0],
+                      X_REF + MD.PAINEIS_X[1], PLACA_Y0 + SOMBRA_DISPLAY[1])
+        dx0, dy0 = self.uniao[0] + JDI_DX + TELA_DESLOC, self.uniao[1] + JDI_DY
+        self.display = (dx0, dy0, dx0 + JDI_W, dy0 + JDI_H)
+        ax, ay = X_REF + MD.ATIVA_C[0] + TELA_DESLOC, PLACA_Y0 + MD.ATIVA_C[1]
         self.janela = (ax - JANELA_W / 2, ay - JANELA_H / 2, ax + JANELA_W / 2, ay + JANELA_H / 2)
-        self.bolso_display = (dx0 - 0.3, dy0 - 0.3, dx1 + 0.3, dy1 + 0.3)
-        self.celula = (PLACA_X0 + PLACA_W / 2 - CELULA_W / 2, PLACA_Y0 + SOMBRA_CELULA[0],
-                       PLACA_X0 + PLACA_W / 2 + CELULA_W / 2, PLACA_Y0 + SOMBRA_CELULA[1])
+        self.bolso_display = (dx0 - FOLGA_TELA, dy0 - FOLGA_TELA, dx0 + JDI_W + FOLGA_TELA, dy0 + JDI_H + FOLGA_TELA)
+        self.celula = (W_C / 2 - CELULA_W / 2, PLACA_Y0 + SOMBRA_CELULA[0],
+                       W_C / 2 + CELULA_W / 2, PLACA_Y0 + SOMBRA_CELULA[1])
         # Keys. The three switches are on the board at the case's pitch
         # (the owner moved them there on 2026-09-26: x 3,6, 17 and 30,4 of
         # the board, 13,4 mm apart, the widest the board's edge allows, and
@@ -546,7 +596,7 @@ class Caixa:
                 self.furos_fio_chanfro.append((lado, ya + FIO_CHANFRO_DESLOC, ya + FIO_CHANFRO_DESLOC + FIO_CHANFRO_Y))
                 self.furos_fio_chanfro.append((lado, yb - FIO_CHANFRO_DESLOC - FIO_CHANFRO_Y, yb - FIO_CHANFRO_DESLOC))
         self.z_parede_chanfro = T_C - CHANFRO
-        self.x_interno_chanfro = self.display[0] - FOLGA_VIDRO_CHANFRO
+        self.x_interno_chanfro = self.uniao[0] - FOLGA_VIDRO_CHANFRO
         # windows for the LED and the light sensor, over the parts where the
         # board has them (a part under the display gets no window: the
         # conflict list says so)
@@ -616,13 +666,14 @@ class Caixa:
         self.pilares = [(PLACA_X0 + 1.5, PLACA_Y0 + 2.5), (PLACA_X0 + PLACA_W - 1.5, PLACA_Y0 + 2.5),
                         (PLACA_X0 + PLACA_W - 1.5, PLACA_Y0 + PLACA_H - 3.5),
                         (PLACA_X0 + 1.5, PLACA_Y0 + 85.0)]
-        # cell ribs: three, 2 mm thick, 5 mm tall, 0,25 mm off the cell; none
+        # cell ribs: three, 2 mm thick, 5 mm tall, 0,6 mm off the cell (a
+        # 705050 is 50 +-0,5 wide, and the ribs may print 0,1 fat); none
         # across the end where its protection board and cable are, toward
         # J102 (and under J103, which hangs to 0,2 mm over a rib's top there)
         # (the end rib runs over the side ribs' ends: touching them only at a
         # corner, as it did, it left an edge shared by four faces, which a
         # slicer may refuse - caixa_cad's watertight check)
-        f = 0.25
+        f = 0.6
         self.nervuras = [
             (cx0 - f - 2.0, cy0 - f, cx0 - f, cy1 + f), (cx1 + f, cy0 - f, cx1 + f + 2.0, cy1 + f),
             (cx0 - f - 2.0, cy0 - f - 2.0, cx1 + f + 2.0, cy0 - f)]
@@ -641,6 +692,72 @@ class Caixa:
             (meio + s_w / 2, PAREDE, meio + s_w / 2 + 1.0, PAREDE + s_d + 1.0),
             # a low lip along the slot's front, so the patch cannot tip out
             (meio - s_w / 2, PAREDE + s_d, meio + s_w / 2, PAREDE + s_d + 1.0)]
+        # what holds the display: tabs under the lid, foam pads on the board
+        self.abas_tela = self._abas_tela()
+        self.espumas = self._espumas()
+
+    def _abas_tela(self) -> list:
+        """The tabs under the lid that hold the JDI, FOLGA_TELA off its
+        glass (the right bevel's inner face is the fourth side): ABA_TELA
+        tall, with a 45-degree lead-in on the edge toward the glass, which
+        steers the glass as the lid comes down on it. Along the tail edge
+        they keep 1 mm off each tail, at the key end 1 mm off each key's
+        hole. Each is (axis it runs along, start, end, profile across)."""
+        dx0, dy0, dx1, dy1 = self.display
+        z1, z0, e = TAMPA_Z0, TAMPA_Z0 - ABA_TELA, ABA_ENTRADA
+
+        def livres(a: float, b: float, fora: list) -> list:
+            out = [(a, b)]
+            for p, q in fora:
+                out = [s for u, v in out for s in ((u, min(v, p)), (max(u, q), v)) if s[1] - s[0] >= 4.0]
+            return out
+        abas = []
+        xi, xo = dx0 - FOLGA_TELA, self.x_interno_chanfro - 0.5
+        perfil = [(xo, z1), (xi, z1), (xi, z0 + e), (xi - e, z0), (xo, z0)]
+        caudas = [(dy0 + c - w / 2 - 1.0, dy0 + c + w / 2 + 1.0) for c, w in CAUDAS_JDI]
+        for a, b in livres(dy0 + 1.0, dy1 - 1.0, caudas):
+            abas.append(("y", a, b, perfil))
+        yi = dy0 - FOLGA_TELA                         # the top end
+        perfil = [(yi - 1.5, z1), (yi, z1), (yi, z0 + e), (yi - e, z0), (yi - 1.5, z0)]
+        abas.append(("x", dx0 + 1.0, dx1 - 1.0, perfil))
+        yi = dy1 + FOLGA_TELA                         # the key end
+        perfil = [(yi + 1.5, z1), (yi, z1), (yi, z0 + e), (yi + e, z0), (yi + 1.5, z0)]
+        teclas = [(x - TECLA_FURO / 2 - 1.0, x + TECLA_FURO / 2 + 1.0) for x, _y in self.capas]
+        for a, b in livres(dx0 + 1.0, dx1 - 1.0, teclas):
+            abas.append(("x", a, b, perfil))
+        return abas
+
+    def _espumas(self) -> list:
+        """The foam pads under the glass: at each corner of the glass over
+        the board, the nearest ESPUMA square of bare board (ESPUMA_LIVRE
+        off every courtyard on the face and off the board screws' heads, an
+        M2 pan head of 4,0). (x0, y0, x1, y1) in plan."""
+        dx0, dy0, dx1, dy1 = self.display
+        bx0, bx1 = max(dx0, PLACA_X0) + 0.5, min(dx1, PLACA_X0 + PLACA_W) - 0.5
+        by0, by1 = max(dy0, PLACA_Y0) + 0.5, dy1 - 0.5
+        ocupado = [(PLACA_X0 + p["caixa"][0] - ESPUMA_LIVRE, PLACA_Y0 + p["caixa"][1] - ESPUMA_LIVRE,
+                    PLACA_X0 + p["caixa"][2] + ESPUMA_LIVRE, PLACA_Y0 + p["caixa"][3] + ESPUMA_LIVRE)
+                   for p in self.pecas.values() if not p["atras"]]
+        r = 2.0 + ESPUMA_LIVRE
+        ocupado += [(x - r, y - r, x + r, y + r) for x, y in self.bossas_placa]
+        out = []
+        for cx_, cy_ in ((bx0, by0), (bx1, by0), (bx0, by1), (bx1, by1)):
+            melhor = None
+            for i in range(0, 41):
+                for j in range(0, 61):
+                    x = bx0 + i * 0.5 if cx_ == bx0 else bx1 - ESPUMA - i * 0.5
+                    y = by0 + j * 0.5 if cy_ == by0 else by1 - ESPUMA - j * 0.5
+                    q = (x, y, x + ESPUMA, y + ESPUMA)
+                    if q[0] < bx0 - 1e-9 or q[2] > bx1 + 1e-9 or q[1] < by0 - 1e-9 or q[3] > by1 + 1e-9:
+                        continue
+                    if any(q[0] < o[2] and o[0] < q[2] and q[1] < o[3] and o[1] < q[3] for o in ocupado):
+                        continue
+                    d = math.hypot(x + ESPUMA / 2 - cx_, y + ESPUMA / 2 - cy_)
+                    if melhor is None or d < melhor[0]:
+                        melhor = (d, q)
+            if melhor:
+                out.append(melhor[1])
+        return out
 
     # ---- the segments of the outline that are the straight long sides
     def _segmentos_longos(self):
@@ -713,10 +830,10 @@ class Caixa:
         m = Malha()
         dz = z_base - TAMPA_Z0
         z0, z1 = z_base, z_base + TAMPA
-        furos = [self.janela] + self.furos_teclas + [quadrado(x, y, 2.2) for x, y in PARAFUSO_TAMPA]
+        furos = [self.janela] + self.furos_teclas + [quadrado(x, y, FURO_M2) for x, y in PARAFUSO_TAMPA]
         furos += [f for f in (self.furo_led, self.furo_sensor) if f] + self.furos_fio
         furos += list(self.furos_led_carga.values())
-        furos += [quadrado(x, y, FACETA_PINO + 0.2) for x, y in self.pinos_faceta]
+        furos += [quadrado(x, y, FACETA_PINO + 0.3) for x, y in self.pinos_faceta]
         # the rim on the short sides and corners (the long sides are the bevels)
         longos = set(self._segmentos_longos())
         n = len(self.fora)
@@ -755,6 +872,13 @@ class Caixa:
             m.placa_com_furos(rx[0], rx[1], rx[2], rx[3], z0, z1 - MEMBRANA_REBAIXO, self.furos_rebaixo, COR_TAMPA)
         if rs:
             m.placa_com_furos(rs[0], rs[1], rs[2], rs[3], z0, z1 - SENSOR_REBAIXO_ESP, [self.furo_sensor], COR_TAMPA)
+        # the tabs that hold the display
+        for eixo, a, b, perfil in self.abas_tela:
+            p = [(u, v + dz) for u, v in perfil]
+            if eixo == "y":
+                m.prisma_yz(p, a, b, COR_TAMPA)
+            else:
+                m.prisma_xz(p, a, b, COR_TAMPA)
         # the bevels, with the module pockets and cover steps cut in
         for lado in ("L", "R"):
             self._chanfro(m, lado, dz)
@@ -951,7 +1075,7 @@ class Caixa:
         x0, y0, x1, y1 = self.faceta
         base = 0.0 if deitada else T_C + dz
         topo = base + FACETA_ALT
-        pinos = [quadrado(x, y, FACETA_PINO + 0.2) for x, y in self.pinos_faceta]
+        pinos = [quadrado(x, y, FACETA_PINO + 0.3) for x, y in self.pinos_faceta]
         m.placa_com_furos(x0, y0, x1, y1, base, base + FACETA_FUNDO, self.furos_fio + pinos, COR_TAMPA)
         m.placa_com_furos(x0, y0, x1, y1, base + FACETA_FUNDO, base + FACETA_PINO_CEGO,
                           self.bolsos_faceta + pinos, COR_TAMPA)

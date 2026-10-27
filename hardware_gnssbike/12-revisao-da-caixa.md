@@ -24,7 +24,7 @@ dono decidir.
 | 8 · Buzzer e barômetro | **furos abertos** | nada ainda | membrana de ePTFE adesiva por dentro de cada furo (recomendado) |
 | 9 · Antenas | certa na caixa; o `RF9` da placa continua violado, como registrado | nada | nenhum novo |
 | 10 · Fechamento | **sem vedação na linha de partição** | nada ainda | junta em canaleta e 6 parafusos (recomendado), ou tampa colada com silicone |
-| 11 · A caixa montada (2026-10-26) | **pronta para a primeira prova**; 15 regras em sólidos cumpridas | STL no sistema certo; caixa de 68 com chanfro de 9,5; faceta à parte; tampão de TPU no USB-C; nervuras da 705050; M2 × 8 e M2 × 6 | o `J102` na placa; as fitas da tela, medidas na mão; a junta da partição e os furos do fundo |
+| 11 · A caixa montada (2026-10-26) | **pronta para a primeira prova**; 17 regras em sólidos cumpridas, com a ordem de montagem e os ajustes no pior caso | STL no sistema certo; caixa de 68 com chanfro de 9,5; faceta à parte; tampão de TPU no USB-C; nervuras da 705050; M2 × 8 e M2 × 6; bolso só da JDI, com abas; placa 0,7 mm à esquerda e tela 0,7 à direita; a tela liga na placa antes da tampa, sobre quatro espumas | o `J102` na montagem da placa, que já foi fabricada; a junta da partição e os furos do fundo |
 
 ## 1 · Painéis solares
 
@@ -131,9 +131,11 @@ de 0,4 mm cobre os três furos e as janelas dos LEDs: o RGB (`D601`, janela de
 repouso. A pilha soma a placa nas bossas, os 2,0 mm da chave, a tecla impressa
 e a tampa, cada uma com décimos de tolerância, e o curso da chave é de 0,2 ±
 0,1 mm: uma pilha 0,1 mm alta deixa a chave apertada para sempre. Agora a
-tecla para **0,15 mm abaixo da membrana** (`TECLA_FOLGA`). É curso morto sob o
-dedo, e a tecla nunca se aperta sozinha. O CX4 confere que essa folga fica
-entre 0,1 e 0,2 mm.
+tecla parou **0,15 mm abaixo da membrana** (`TECLA_FOLGA`). Desde 2026-10-26
+são **0,4 mm**. A pilha somada em quadratura varia ± 0,24 mm (a regra CC14
+da [parte 11](#11--a-caixa-montada-em-sólidos)), e com 0,15 uma tecla podia
+ficar apertada. É curso morto sob o dedo, e a tecla nunca se aperta sozinha.
+O CX4 confere que essa folga fica entre 0,3 e 0,5 mm.
 
 ### A água
 
@@ -397,43 +399,70 @@ O dry run de retângulos ganhou a medida que deixou passar o item 3: o
 material sob o fundo do bolso, acima do pé do chanfro. Ele dá 12 regras
 cumpridas, 0 violadas, 1 não medida.
 
-A medição em sólidos dá **15 regras cumpridas, 0 violadas na caixa** e
+### A segunda passada, com a placa fabricada
+
+No mesmo dia o dono mandou a placa para a fábrica, comprou as peças e pediu
+certeza nas medidas antes de imprimir. A segunda passada mediu o que a
+primeira supunha:
+- **As fitas da tela:** com o reforço rígido da ponta e o jogo de cada peça.
+- **A ordem de montagem:** com cada peça no caminho até o lugar dela.
+- **Cada ajuste:** no pior caso da impressão e das peças compradas.
+
+| # | Achado | Correção | Onde |
+|---|---|---|---|
+| 10 | o bolso da tela era a união dos contornos da JDI, da Sharp e do Azumo: a JDI corria 2,8 mm de través e 1,9 ao longo, e nessa folga a fita podia não alcançar ou entrar torta | bolso só da JDI, que o dono comprou. Abas de 1,7 mm sob a tampa, a 0,35 do vidro, com entrada a 45°: três no lado das fitas, a 1 mm delas, uma na ponta de cima e três na ponta das teclas, entre os furos. A face do chanfro direito é o quarto lado | `JDI_*`, `FOLGA_TELA`, `_abas_tela()` |
+| 11 | o alcance das fitas não contava o reforço rígido da ponta (5 ± 0,5 mm na da imagem e 3,5 ± 0,5 na da luz), a inserção do Molex 503480 (1,58) nem o jogo; saindo do vidro a 1,1 mm, sobravam 0,09 | a placa 0,7 mm à esquerda e a tela 0,7 à direita, 1,4 mm mais perto uma da outra | `PLACA_DESLOC`, `TELA_DESLOC` |
+| 12 | a ordem de montagem não fechava: com a tela colada na tampa, as fitas de 11,5 mm não chegam aos conectores, e o atuador de cada um fica embaixo do vidro | a tela liga em pé sobre a borda esquerda da placa e deita sobre quatro espumas de 5 × 5 na placa nua; a tampa desce depois, com a fita da janela | `_espumas()`, [13](13-montagem-da-caixa.md) |
+| 13 | a aba de cada tecla passa 0,25 mm por baixo da ponta do vidro: com a tela já no lugar, a tecla que viesse com a tampa bateria nela | as teclas vão nas chaves antes da tela, e os furos da tampa descem em volta das hastes | [13](13-montagem-da-caixa.md) |
+| 14 | ajustes que o pior caso fechava. A célula entre as nervuras tinha 0,25 por lado, e a 705050 mede 50 ± 0,5. O tampão de TPU tinha 0,05 de aperto. O M2 passava num furo de 2,2 da tampa, as bossas tinham 1,6, e os pinos de filamento iam num furo 0,2 maior | nervuras a 0,6 por lado; tampão com 0,25 de aperto; furos de 2,4 na tampa e de 1,7 nas bossas; pinos num furo 0,3 maior; tecla a 0,4 da membrana | `TAMPAO_INTERF`, `FURO_M2`, `BOSSA_FURO`, `TECLA_FOLGA` |
+
+A medição em sólidos dá **17 regras cumpridas, 0 violadas na caixa** e
 grava os arquivos para imprimir. Cada regra:
 - **CC1:** sólidos fechados.
 - **CC2:** os furos da placa a 0,00 mm das bossas.
-- **CC3:** as folgas de 934 pares; as menores, de 0,10 mm, são as do desenho,
-  dos pinos e do disco do sensor nos furos e no rebaixo deles.
-- **CC4:** os módulos a 2,60 mm da concha.
+- **CC3:** as folgas de 1498 pares, as espumas incluídas. As menores, de
+  0,10 mm, são as do desenho: os pinos e o disco do sensor nos furos e no
+  rebaixo deles.
+- **CC4:** os módulos longe da concha.
 - **CC5:** os plugues encaixados e o cabo USB-C.
 - **CC6:** os parafusos e a chave.
-- **CC7:** a montagem na ordem, sem nada atravessar nada.
+- **CC7:** a montagem na ordem nova, sem nada atravessar nada:
+  1. a célula e a placa descem;
+  2. as teclas assentam nas chaves;
+  3. a tela deita girando na dobra, de 90 a 10 graus, sem tocar a concha, a
+     placa, as peças, as teclas, os plugues nem os parafusos;
+  4. a tampa desce sobre tudo.
 - **CC8:** as janelas sobre os LEDs e o sensor, com desvio de 0,00.
 - **CC9:** a cola das vedações.
-- **CC10:** a impressão: a concha, a faceta, as teclas e o tampão sem
-  suporte; na tampa, uma região de 283 mm², o fundo do rebaixo da membrana,
-  que sai em ponte de 10 mm a 0,4 mm da mesa.
+- **CC10:** a impressão. A concha, a faceta, as teclas e o tampão saem sem
+  suporte. A tampa tem uma região de 283 mm², o fundo do rebaixo da
+  membrana, que sai em ponte de 10 mm a 0,4 mm da mesa; as abas da tela
+  imprimem para cima.
 - **CC11:** a mesa de 200 mm.
 - **CC12:** STL estanques.
-- **CC13:** as duas fitas da tela dobradas até os conectores: o alcance e o
-  espaço da dobra.
+- **CC13:** as duas fitas da tela, dobradas em C. Elas alcançam com a fita
+  mais curta (11,31 mm) e o reforço mais longo, e com a tampa, a placa e o
+  conector até 0,40 mm fora. A tela fica livre 0,35 no bolso, e a fita a
+  puxa até onde precisa de menos. Com isso, as fitas alcançam saindo do
+  vidro em qualquer altura até 2,2 mm, a espessura toda. A sobra maior,
+  3,3 mm, vira uma laçada que passa livre da rampa e das abas; a fita fica
+  0,35 acima da placa.
+- **CC14:** os ajustes no pior caso. A impressão fica 0,1 mm fora por lado,
+  e cada peça comprada no limite da ficha; todos ainda fecham (a tabela em
+  [13](13-montagem-da-caixa.md#peças-e-materiais)).
 
 Ficam:
 
-- **Na placa (CC5):** o plugue da bateria apoia no `R606` e no `R114` (item 7):
-  mover os dois para 2,2 mm da boca do `J102`, ou girar o `J102`, antes de
-  fabricar a placa.
-- **Com a tela na mão (CC13):** a dobra das fitas até o `J401` e o `J402`.
-  Dobrada em C, com duas curvas de 0,6 mm (a JDI aceita raio interno de
-  0,45), cada fita sobra **+0,12 mm** saindo do vidro a 1,1 mm da face de
-  trás, que é o que o desenho em escala mostra, com ± 0,5 mm. A conta é
-  folga = 1,215 − h, com h essa altura: **até h = 1,2 mm a fita alcança,** e
-  com h = 1,6 faltam 0,38. O espaço que a dobra ocupa está medido: 0,77 mm
-  do chanfro da tampa, 0,30 acima da placa, nenhuma peça no caminho. Se a
-  fita não alcançar, a saída é na placa: o `J401` e o `J402` 0,5 mm mais
-  perto da borda, junto com a mudança do `J102`.
+- **Na placa (CC5):** o plugue da bateria apoia no `R606` e no `R114`. A
+  placa já foi fabricada, então a saída é na montagem dela:
+  - **recomendada:** soldar o cabo da bateria direto nas ilhas do `J102`,
+    sem o conector;
+  - **para manter o conector:** deixar o `R606` de fora, ligar a ilha do
+    lado da chave à rede `KEY_R` fora do plugue com um fio fino, e cortar a
+    orelha da carcaça do lado do `R114`.
 - **Decisões do dono:** a junta da linha de partição ([10](#10--fechamento))
   e as membranas de ePTFE nos furos do fundo ([8](#8--buzzer-e-barômetro)).
 
-A ordem de montagem, com uma imagem 3D por passo e o procedimento para fixar
+A ordem de montagem, com a animação, uma imagem 3D por passo e o procedimento para fixar
 e vedar os painéis, está em [13](13-montagem-da-caixa.md).
 

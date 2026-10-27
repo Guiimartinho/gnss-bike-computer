@@ -8,6 +8,17 @@ Revisão completa de 2026-09-18: análise do legacy e do port, migração para o
 
 ### Adicionado
 
+- **`hardware_gnssbike/caixa/animacao.py`: a montagem da caixa animada, como uma pessoa monta** ([13](hardware_gnssbike/13-montagem-da-caixa.md)).
+  - **Como funciona:**
+    - **Base:** no molde da animação do gabinete da BC-250, sobre as peças do `caixa_cad.py`.
+    - **Placa:** com as cores do GLB e o corpo real de cada componente.
+    - **Fitas da tela:** recalculadas a cada quadro. O reforço da ponta fica reto e o resto vira uma curva de comprimento fixo; elas descem até o `J401` e o `J402` com a tela em pé e dobram em C quando ela deita.
+    - **Cabos:** a bateria ao `J102` e o chicote dos painéis do `J103` à parede.
+    - **Renderização:** VTK com oclusão ambiente, legendas em português e enquadramento por passo.
+  - **O que mostra:** 24 passos em 49 s.
+    - **Parte 1, a tampa na bancada:** módulos, tiras, faceta, membrana, disco do sensor, as abas e a fita da janela.
+    - **Parte 2, na concha:** célula, chicotes, placa, parafusos, bateria, teclas, espumas, a tela ligada e deitada, a tampa, os parafusos dela, o tampão do USB-C e o giro final.
+  - **Saída:** `docs/img/hardware/montagem/montagem.gif` (720 × 405, 12 quadros/s, 8,3 MB) e um quadro do fim de cada passo (`passo-01.png` a `passo-24.png`). O `caixa_cad.py` deixa de fazer as imagens (`--imagens` saiu).
 - **`hardware_gnssbike/caixa/caixa_cad.py`: a caixa montada em sólidos.**
   - **Como funciona:** repete o desenho do `make_caixa.py` com cada primitiva virando sólido do CadQuery e monta a placa com o corpo real de cada componente (um nó do GLB por referência, pelo `por_ref` novo do `make_3d.caixas_das_pecas()` e do `jumpers_da_montagem()`). Também entram a tela, a célula, as teclas, os módulos, a porta, os parafusos e os plugues encaixados, com as cotas montadas dos desenhos da JST.
   - **O que mede:** 13 regras, como o dry run do gabinete da BC-250:
@@ -126,6 +137,23 @@ Revisão completa de 2026-09-18: análise do legacy e do port, migração para o
 
 ### Corrigido
 
+- **A caixa com a placa já fabricada: a tela JDI, as fitas dela, a ordem de montagem e cada ajuste no pior caso** ([12, parte 11](hardware_gnssbike/12-revisao-da-caixa.md#a-segunda-passada-com-a-placa-fabricada)).
+  - **O bolso da tela deixava a JDI solta.** Era a união dos contornos da JDI, da Sharp e do Azumo: 2,8 mm de jogo de través e 1,9 ao longo. Nessa folga a fita podia não alcançar ou entrar torta.
+    - **Correção:** bolso só da JDI, que o dono comprou. Abas de 1,7 mm sob a tampa, a 0,35 do vidro, com entrada a 45° e fora das fitas e das teclas; a face do chanfro direito fecha o quarto lado.
+  - **O alcance das fitas era otimista.** Não contava o reforço rígido da ponta (5 ± 0,5 e 3,5 ± 0,5 mm), a inserção do Molex 503480 (1,58) nem o jogo; saindo do vidro a 1,1 mm sobravam 0,09.
+    - **Correção:** a placa foi 0,7 mm para a esquerda e a tela 0,7 para a direita.
+    - **A CC13 nova** soma a fita mais curta, o reforço mais longo e o jogo da tampa, da placa e do conector, com a tela livre no bolso. As fitas alcançam saindo do vidro em qualquer altura até 2,2 mm. A sobra maior, 3,3 mm, vira uma laçada que passa livre.
+  - **A ordem de montagem não fechava.** Com a tela colada na tampa antes, as fitas de 11,5 mm não chegavam aos conectores, e o atuador de cada um ficava embaixo do vidro.
+    - **Correção:** a tela liga em pé sobre a borda esquerda da placa e deita sobre quatro espumas de 5 × 5 na placa nua. O programa acha o lugar delas longe das peças e do parafuso. A tampa desce depois, e as teclas vão nas chaves antes da tela.
+    - **A CC7** confere a ordem nova, com a tela girando na dobra de 90 a 10 graus.
+  - **Quatro ajustes fechavam no pior caso.** A nova regra CC14 soma a impressão a 0,1 mm por lado e cada peça comprada no limite. As correções:
+    - **nervuras da célula:** 0,6 mm por lado, para caber uma 705050 de 50,5;
+    - **tampão de TPU:** 0,25 de aperto;
+    - **furos:** 2,4 na tampa e 1,7 nas bossas;
+    - **pinos da faceta:** furo 0,3 maior que o filamento;
+    - **teclas:** 0,4 mm abaixo da membrana, porque a pilha impressa varia ± 0,24.
+  - **Resultado:** 17 regras cumpridas e 0 violadas na caixa; o dry run de retângulos dá 12/0/1.
+  - **O que fica na placa:** a placa foi fabricada, então o plugue da bateria sobre o `R606` e o `R114` se resolve na montagem dela ([13](hardware_gnssbike/13-montagem-da-caixa.md#o-que-ainda-falta)).
 - **Os STL da caixa saíam espelhados.** O `Malha.stl()` do `make_caixa.py` gravava a planta, com y para baixo, como veio, e o fatiador lê como um sistema destro: a bossa do furo da placa saía em y 15,5, com o furo em y 90,5, e nenhuma rotação da peça corrige um espelho. Agora y vai a `H_C - y`, com o sentido de cada triângulo invertido para a normal seguir para fora. A bossa saiu em (18,2; 90,5). As vistas 3D já desfaziam o espelho e não mudaram.
 - **As imagens e os números da placa nova no README e nos documentos dela.** O 3D da placa (`make_3d.py`) e as vistas da caixa (`make_caixa.py`) mostram a montagem da JDI, sem as peças que nenhuma montagem leva nem as só da Sharp: o conector SWD `J202`, que não vai na placa, aparecia de pé. O manual de montagem (`tools/docs/assembly_manual.py`) e o chicote solar (`tools/docs/solar_harness_drawing.py`) liam números digitados em 2026-09-26 e mostravam a caixa de 62 × 106 × 17, os conectores da tela no lugar antigo, sem o `J403`, o conector GH da bateria, um parafuso só na placa e o limite de 2,73 V do colhedor antigo; o chicote ainda punha os 0 Ω e o ADP5091 no verso e o contato 1 do `J103` em cima. Agora os dois leem a `Caixa` do `make_caixa.py` e o arquivo da placa, e o manual conta 138 componentes na montagem da JDI, como a BOM de fabricação. O README ganhou a frente e o verso da placa roteada, com os dois conectores da tela na borda esquerda (`J402`, luz da JDI, e `J401`, sinal das duas telas), e trocou os números de 2026-09-26 (75 ligações sem trilha) pelos de hoje: roteamento completo, 2.683 segmentos e 769 vias, e as 32 regras cumpridas. Os READMEs do hardware e do CAD tinham os números de antes do casamento do par USB (2.702 segmentos e 774 vias) e, o do CAD, o roteamento ainda "não completo".
 - **A ferrite do 3V0 do receptor GNSS (`FB301`) passa à Murata BLM18KG221SN1D** (LCSC C88980; 220 Ω a 100 MHz, 2,2 A, DCR máximo 50 mΩ). Medido na placa roteada: o cobre do indutor do BUCK2 ao pino `VCC` soma 69 mΩ, e o `JP103` até 50; com a BLM18KG601SN1D (150 mΩ) o pior caso passava dos 0,2 Ω que o manual do MAX-F10S (4.1.1) permite em série, e com esta fica em 169 mΩ.
