@@ -24,7 +24,7 @@ dono decidir.
 | 8 · Buzzer e barômetro | **furos abertos** | nada ainda | membrana de ePTFE adesiva por dentro de cada furo (recomendado) |
 | 9 · Antenas | certa na caixa; o `RF9` da placa continua violado, como registrado | nada | nenhum novo |
 | 10 · Fechamento | **sem vedação na linha de partição** | nada ainda | junta em canaleta e 6 parafusos (recomendado), ou tampa colada com silicone |
-| 12 · Altura, formato e encaixe Garmin (2026-10-27) | **decidido; nada desenhado** | nada ainda: nylon MJF ou SLS num serviço, cerca de 17,2 mm e tudo arredondado | as seis medidas de um suporte de guidão real; qual serviço |
+| 12 · Altura, formato e encaixe Garmin (2026-10-27) | **conceito para aprovar** | o lado de fora em sólidos (`conceito.py`): face a 17,15 mm, chanfro contínuo de pé nivelado, raios, partição num plano só, faceta de 0,9 e o macho Garmin; nylon MJF ou SLS num serviço | a aprovação do conceito; as seis medidas de um suporte de guidão real; qual serviço |
 | 11 · A caixa montada (2026-10-26 e 2026-10-27) | **pronta para a primeira prova**; 19 regras em sólidos cumpridas, com a ordem de montagem, os ajustes no pior caso, o chicote dos painéis e a vedação da caixa fechada | STL no sistema certo; caixa de 68 com chanfro de 9,5; faceta à parte; tampão de TPU no USB-C; nervuras da 705050; M2 × 8 e M2 × 6; bolso só da JDI, com abas; placa 0,7 mm à esquerda e tela 0,7 à direita; a tela liga na placa antes da tampa, sobre quatro espumas; as pontas dos chanfros fechadas; os parafusos da tampa por baixo | o `J102` na montagem da placa, que já foi fabricada; a junta da partição, os furos do fundo e a vedação dos parafusos; o encaixe do suporte da bicicleta, no fundo |
 
 ## 1 · Painéis solares
@@ -621,7 +621,8 @@ refazer as 16 regras.
 | o encaixe | as seis medidas de um suporte de guidão real; depois, a peça de prova com três folgas | pendente: as medidas |
 
 A ordem do redesenho:
-1. a imagem do conceito, para o dono aprovar o formato;
+1. a imagem do conceito, para o dono aprovar o formato ([feita em
+   2026-10-27](#o-conceito));
 2. a tolerância publicada do serviço escolhido, que passa a ser a base da
    regra CC14; as folgas e as regras de impressão (CC10) mudam de FDM para
    pó;
@@ -630,4 +631,54 @@ A ordem do redesenho:
 4. o macho Garmin no fundo, com as medidas do suporte real, e a peça de
    prova;
 5. as 16 regras, a animação e os documentos de novo.
+
+### O conceito
+
+O primeiro passo do redesenho, feito em 2026-10-27 para o dono aprovar o
+formato. O [`conceito.py`](caixa/conceito.py) desenha o lado de fora da caixa
+em sólidos de CadQuery, sobre as cotas da caixa de hoje e da placa fabricada,
+e o mostra ao lado da caixa atual no mesmo ângulo. **É só o lado de fora:** o
+gerador, as 16 regras e a animação ainda são os da caixa de hoje.
+
+![A caixa de hoje e o conceito arredondado: de frente, de lado e o verso](../docs/img/hardware/gnssbike-3d-caixa-conceito.png)
+
+| O que muda | Hoje | No conceito | Por quê |
+|---|---|---|---|
+| altura | face a 18,2 mm; a faceta sobe até 21,65 | face a 17,15 mm; a faceta sobe até 18,05 | o lábio de 0,8 sobre o vidro e a fita de 0,15 na célula; a faceta vira um platô de 0,9 |
+| tela | vidro 1,7 mm abaixo da face | vidro 1,0 mm abaixo da face, com a borda da janela chanfrada em 0,5 | o lábio de 0,8 e a fita de 0,2 da janela |
+| chanfro | 9,5 mm a 45°, de y 16 a 76, terminando em triângulo nas pontas | contínuo em volta do topo, regrado de um pé nivelado a 7,15 mm até a face: 10 mm a 45° nos módulos, 5,5 ao lado da faceta, 6 na ponta de cima e 1,2 na do USB-C | 10, e não 9,5, para o raio de 1 mm da aresta de cima passar das coberturas dos módulos: com 9,5, a ponta de cima de cada cobertura fica a 0,11 mm da aresta |
+| raios | nenhum | 1,0 na aresta de cima, 1,2 no pé do chanfro, 2,0 no fundo e 10 nos cantos da planta | o pedido do dono |
+| parafusos da tampa | a 5,5 mm das bordas | a 6,5 mm | com o canto de raio 10, a bossa a 5,5 entraria na parede da concha; a 6,5, sobram 0,55 mm |
+| linha de partição | em degraus: alta nas pontas, baixa sob os chanfros, com as tampas dos cantos | um plano só, a 5,65 mm, 1,5 abaixo do pé do chanfro | a junta da vedação vira um anel plano. A tampa vira uma capa funda, e a abertura do USB-C fica nela |
+| faceta | peça à parte, 3,45 mm acima da tampa, presa por pinos | um platô de 0,9 mm da própria tampa | em pó, a faceta não precisa de pinos nem de suporte. 0,9 é o mínimo sobre o `J101`, de 3,32 mm: o fundo dos bolsos fica 0,33 acima dele |
+| ponta do USB-C | parede reta; tampão com aba de 1,0 por fora e puxador | a face inclina 1,2 mm em 10; o tampão fica rente a ela, com uma covinha para a unha embaixo | a aba subiria até 17,08 mm, dentro do raio da aresta de cima. Sobre a abertura ficam 0,93 mm de parede, e 1,15 na altura do topo do conector |
+| encaixe | nenhum | o macho Garmin no meio do fundo, 3,1 mm abaixo dele | as cotas do chadkirby, até medir um suporte real |
+
+O pé do chanfro fica nivelado de propósito. A primeira tentativa foi um
+chanfro sempre a 45°, com largura variável. Nela, ao lado da faceta, o pé subia
+de 7,15 para 11,65 mm em 14 mm de comprimento e virava um dente na lateral.
+Com o pé nivelado, a lateral tem uma linha de cintura só, e o que muda é o
+ângulo do chanfro: 45° nos módulos, cerca de 61° ao lado da faceta e 59° na
+ponta de cima.
+
+Medido no conceito:
+- os sólidos saem válidos no CadQuery, com os raios: a tampa, a concha, as
+  seis coberturas, os seis módulos, o tampão, os parafusos e o macho;
+- com 1,0 mm de chanfro na ponta do USB-C, a face fica a 5,7° da parede e o
+  raio do pé não se constrói; com 1,2, constrói;
+- debaixo da faceta, o fundo dos bolsos fica 0,33 mm acima do `J101`, 0,62
+  acima do `J102` e 1,19 acima do `U201`;
+- nos chanfros, cada cobertura para 0,46 mm antes do raio de cima e 2,17
+  depois do raio do pé.
+
+A conferir quando o gerador for refeito (passo 3):
+- a tampa como capa funda: a ordem de montagem (CC7), os parafusos (CC6) e o
+  chicote dos painéis (CC15). Quando a tampa desce, a saia abaixo da abertura
+  do USB-C passa rente à boca do conector e pede um rebaixo de 0,2 mm por
+  dentro;
+- o aperto do tampão numa parede de 0,93 a 2,0 mm, no lugar dos 2,0 de hoje;
+- as teclas 0,7 mm mais curtas e os módulos na rampa do chanfro de 10 mm
+  (CC4);
+- as 16 regras, com a tolerância do serviço no lugar da de FDM;
+- o macho, com as seis medidas e a peça de prova.
 
