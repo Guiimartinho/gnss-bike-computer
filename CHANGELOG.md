@@ -10,14 +10,15 @@ Revisão completa de 2026-09-18: análise do legacy e do port, migração para o
 
 - **`hardware_gnssbike/caixa/caixa_cad.py`: a caixa montada em sólidos.**
   - **Como funciona:** repete o desenho do `make_caixa.py` com cada primitiva virando sólido do CadQuery e monta a placa com o corpo real de cada componente (um nó do GLB por referência, pelo `por_ref` novo do `make_3d.caixas_das_pecas()` e do `jumpers_da_montagem()`). Também entram a tela, a célula, as teclas, os módulos, a porta, os parafusos e os plugues encaixados, com as cotas montadas dos desenhos da JST.
-  - **O que mede:** 12 regras, como o dry run do gabinete da BC-250:
+  - **O que mede:** 13 regras, como o dry run do gabinete da BC-250:
     - sólidos fechados e furos da placa nas bossas;
     - a folga exata de cada par (OCCT `BRepExtrema`) e o que se sobrepõe;
     - os módulos dos chanfros, os plugues encaixados (com as cotas montadas da JST), a capa de um cabo USB-C e a dobra das fitas da tela;
     - quanto morde cada parafuso e o caminho da chave;
     - a montagem na ordem, sem nada atravessar nada;
     - as janelas de luz e a cola das vedações;
-    - os balanços de impressão por região, a mesa e STL estanques.
+    - os balanços de impressão por região, a mesa e STL estanques;
+    - as duas fitas da tela dobradas em C até o `J401` e o `J402`: o alcance de cada uma e o espaço que a dobra ocupa.
 
     Separa o que é da caixa do que é da placa, e só grava os arquivos para imprimir (STL e STEP de cada peça impressa, DXF das peças cortadas) quando todas as regras da caixa passam. Com `--imagens`, a montagem passo a passo em 12 imagens, em `docs/img/hardware/montagem/` ([13](hardware_gnssbike/13-montagem-da-caixa.md)).
   - **Documento novo:** [13 · Montagem da caixa](hardware_gnssbike/13-montagem-da-caixa.md), com a ordem de montagem, as peças, os materiais e o procedimento para fixar e vedar os painéis.

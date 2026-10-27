@@ -24,7 +24,7 @@ dono decidir.
 | 8 · Buzzer e barômetro | **furos abertos** | nada ainda | membrana de ePTFE adesiva por dentro de cada furo (recomendado) |
 | 9 · Antenas | certa na caixa; o `RF9` da placa continua violado, como registrado | nada | nenhum novo |
 | 10 · Fechamento | **sem vedação na linha de partição** | nada ainda | junta em canaleta e 6 parafusos (recomendado), ou tampa colada com silicone |
-| 11 · A caixa montada (2026-10-26) | **pronta para a primeira prova**; 14 regras em sólidos cumpridas | STL no sistema certo; caixa de 68 com chanfro de 9,5; faceta à parte; tampão de TPU no USB-C; nervuras da 705050; M2 × 8 e M2 × 6 | o `J102` na placa; as fitas da tela, medidas na mão; a junta da partição e os furos do fundo |
+| 11 · A caixa montada (2026-10-26) | **pronta para a primeira prova**; 15 regras em sólidos cumpridas | STL no sistema certo; caixa de 68 com chanfro de 9,5; faceta à parte; tampão de TPU no USB-C; nervuras da 705050; M2 × 8 e M2 × 6 | o `J102` na placa; as fitas da tela, medidas na mão; a junta da partição e os furos do fundo |
 
 ## 1 · Painéis solares
 
@@ -397,7 +397,7 @@ O dry run de retângulos ganhou a medida que deixou passar o item 3: o
 material sob o fundo do bolso, acima do pé do chanfro. Ele dá 12 regras
 cumpridas, 0 violadas, 1 não medida.
 
-A medição em sólidos dá **14 regras cumpridas, 0 violadas na caixa** e
+A medição em sólidos dá **15 regras cumpridas, 0 violadas na caixa** e
 grava os arquivos para imprimir. Cada regra:
 - **CC1:** sólidos fechados.
 - **CC2:** os furos da placa a 0,00 mm das bossas.
@@ -414,16 +414,23 @@ grava os arquivos para imprimir. Cada regra:
   que sai em ponte de 10 mm a 0,4 mm da mesa.
 - **CC11:** a mesa de 200 mm.
 - **CC12:** STL estanques.
+- **CC13:** as duas fitas da tela dobradas até os conectores: o alcance e o
+  espaço da dobra.
 
 Ficam:
 
 - **Na placa (CC5):** o plugue da bateria apoia no `R606` e no `R114` (item 7):
   mover os dois para 2,2 mm da boca do `J102`, ou girar o `J102`, antes de
   fabricar a placa.
-- **Com a tela na mão (CC5):** a dobra das fitas até o `J401` e o `J402`.
-  Suposta a saída da fita a 0,5 mm do fundo do vidro e 1,2 mm de fita dentro
-  do conector, faltam 0,18 mm; com a fita saindo rente ao fundo, sobram
-  cerca de 0,6, como dava a [revisão do esquemático](11-revisao-do-esquematico.md).
+- **Com a tela na mão (CC13):** a dobra das fitas até o `J401` e o `J402`.
+  Dobrada em C, com duas curvas de 0,6 mm (a JDI aceita raio interno de
+  0,45), cada fita sobra **+0,12 mm** saindo do vidro a 1,1 mm da face de
+  trás, que é o que o desenho em escala mostra, com ± 0,5 mm. A conta é
+  folga = 1,215 − h, com h essa altura: **até h = 1,2 mm a fita alcança,** e
+  com h = 1,6 faltam 0,38. O espaço que a dobra ocupa está medido: 0,77 mm
+  do chanfro da tampa, 0,30 acima da placa, nenhuma peça no caminho. Se a
+  fita não alcançar, a saída é na placa: o `J401` e o `J402` 0,5 mm mais
+  perto da borda, junto com a mudança do `J102`.
 - **Decisões do dono:** a junta da linha de partição ([10](#10--fechamento))
   e as membranas de ePTFE nos furos do fundo ([8](#8--buzzer-e-barômetro)).
 

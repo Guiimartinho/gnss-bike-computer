@@ -30,6 +30,7 @@ dry run does:
         orientation it prints in
   CC11  each part on a printer's bed
   CC12  every STL written is watertight: each edge in exactly two faces
+  CC13  the display's two tails: their reach folded in a C, and the room the fold takes
 
 A rule on the case stops the print files; a rule on the board (a plug that
 lands on a component) is reported apart, for the board's next revision.
@@ -651,32 +652,87 @@ def regra_conectores(R: Regras, cx, solidos, malhas, refs) -> None:
     else:
         R.ok("CC5", f"um cabo USB-C (capa de {C.USB_CAPA[0]:g} x {C.USB_CAPA[1]:g}) entra ate a boca do receptaculo; "
                     f"a capa fica a {min(r['d'] for r in ru):.2f} mm da caixa e da placa")
-    # the display's tails, folded 180 degrees under the glass into J401/J402
-    R.aviso("CC5", dobra_das_fitas(cx), area="tela")
 
 
-# The JDI's tails, from its spec (Rev.02 p. 34): 11,51 mm out of the panel's
-# tail edge. Where a tail leaves the glass and how deep it goes into the
-# connector are not on the drawings: the TFT glass's ledge, 0,5 above the
-# panel's underside, and 1,2 into the Molex 503480 are assumptions, and the
-# connector's slot is at the middle of its body's height.
-FITA_COMP, FITA_SAIDA_Z, FITA_ENTRA = 11.51, 0.5, 1.2
+# The JDI's two tails, the LCD's (10 ways, into J401) and the light's (5
+# ways, into J402), from its spec (Rev.02 p. 34) and the schematic review's
+# display card (.claude/reviews/2026-10-18-esquematico/out/cards/
+# display-dual.md): 11,51 long from the panel's envelope line, which sits
+# 0,82 inside the union of the outlines (the union's edge is the Sharp's
+# glass); 0,3 straight before the fold; folded back under the glass in a
+# tight C, two 90-degree bends of 0,6 on the centre line (the JDI allows an
+# inner radius down to 0,45, the tail is 0,3 thick); into the connector 1,5,
+# its centre 0,45 over the board. Where the tail leaves the glass, 1,1 +-
+# 0,5 above the panel's back, was read off the scaled side view: it is the
+# one number the drawings do not give, and the one the reach hangs on.
+FITA_COMP, FITA_RETA, FITA_R, FITA_ESP = 11.51, 0.3, 0.6, 0.3
+FITA_SAIDA = (0.6, 1.1, 1.6)                      # over the panel's back: low, nominal, high
+FITA_ENTRA, FITA_ALT_CONECTOR = 1.5, 0.45
+JDI_BORDA = C.MD.PAINEIS_X[0] + 0.82              # the JDI's tail edge, on the board's x
+FITAS = {"J401": 5.5, "J402": 3.0}                # each tail's width
 
 
-def dobra_das_fitas(cx) -> str:
-    out = []
-    borda = C.PLACA_X0 + C.MD.PAINEIS_X[0]          # the tail edge (the JDI's)
-    for ref in ("J401", "J402"):
-        p = cx.pecas[ref]
-        boca = C.PLACA_X0 + p["fab"][0]
-        z_saida = C.DISPLAY_Z0 + FITA_SAIDA_Z
-        z_boca = C.PLACA_Z1 + 0.5
-        dz = z_saida - z_boca
-        precisa = math.pi * dz / 2 + (boca + FITA_ENTRA - borda)
-        out.append(f"{ref}: dobra de raio {dz / 2:.2f}, precisa de {precisa:.2f} dos {FITA_COMP:g} mm "
-                   f"({FITA_COMP - precisa:+.2f})")
-    return ("fitas da tela dobradas ate o conector, suposta a saida da fita a 0,5 mm do fundo do vidro e "
-            "1,2 mm dentro do conector: " + "; ".join(out) + ". Medir com a tela na mao.")
+def fita_precisa(cx, ref: str, saida: float) -> float:
+    """The tail a C fold takes from the panel's edge into the connector."""
+    p = cx.pecas[ref]
+    x_e = C.PLACA_X0 + JDI_BORDA
+    x_m = C.PLACA_X0 + p["fab"][0]
+    dz = (C.DISPLAY_Z0 + saida) - (C.PLACA_Z1 + FITA_ALT_CONECTOR)
+    return 2 * FITA_RETA + (math.pi - 2) * FITA_R + dz + (x_m - x_e) + FITA_ENTRA
+
+
+def fita_solido(cx, ref: str, saida: float = 1.1) -> cq.Shape:
+    """A tail folded home, up to its connector's mouth (what goes into the
+    connector is the connector's business): the straight out of the glass,
+    the C as the box it turns in, and the run back over the board."""
+    p = cx.pecas[ref]
+    w = FITAS[ref]
+    yc = C.PLACA_Y0 + p["y"]
+    x_e = C.PLACA_X0 + JDI_BORDA
+    x_d = x_e - FITA_RETA
+    x_m = C.PLACA_X0 + p["fab"][0]
+    z_s = C.DISPLAY_Z0 + saida
+    z_c = C.PLACA_Z1 + FITA_ALT_CONECTOR
+    t2 = FITA_ESP / 2
+    y0, y1 = yc - w / 2, yc + w / 2
+    topo = caixote(x_d, y0, z_s - t2, x_e, y1, z_s + t2)
+    dobra = caixote(x_d - FITA_R - t2, y0, z_c - t2, x_d, y1, z_s + t2)
+    baixo = caixote(x_d, y0, z_c - t2, x_m, y1, z_c + t2)
+    return topo.fuse(dobra, baixo).clean()
+
+
+def regra_fitas(R: Regras, cx, solidos, malhas, refs) -> None:
+    """The display's tails: whether each reaches its connector folded in a C,
+    for where it may leave the glass; and the room the fold takes, against
+    the lid's bevel, the board and its parts."""
+    alcance, nominal = [], []
+    for ref in FITAS:
+        sobra = [FITA_COMP - fita_precisa(cx, ref, s) for s in FITA_SAIDA]
+        nominal.append(sobra[1])
+        alcance.append(f"{ref}: {sobra[1]:+.2f} mm (saindo a {FITA_SAIDA[0]:g}: {sobra[0]:+.2f}; "
+                       f"a {FITA_SAIDA[2]:g}: {sobra[2]:+.2f})")
+    texto = ("fitas da tela dobradas em C (duas curvas de 0,6) ate 1,5 mm dentro do conector, saindo do vidro a "
+             f"{FITA_SAIDA[1]:g} +- 0,5 mm do fundo dele: " + "; ".join(alcance))
+    if min(nominal) < 0:
+        R.falha("CC13", texto + ". A fita nao alcanca", area="tela")
+    else:
+        R.aviso("CC13", texto + ". Medir com a tela na mao a altura em que cada fita sai do vidro e o comprimento dela",
+                area="tela")
+    pares = []
+    for ref in FITAS:
+        nome = f"fita-{ref}"
+        solidos[nome] = fita_solido(cx, ref)
+        pares += [(nome, p) for p in ("tampa", "concha", "placa", "celula")]
+        pares += [(nome, r) for r in refs if r != ref]
+    res = medir(pares, solidos, malhas)
+    ch, to, ju = classificar(res)
+    if ch or to:
+        R.falha("CC13", "as fitas dobradas batem em: " + _lista(ch + to))
+    else:
+        perto = sorted(res, key=lambda r: r["d"])[:3]
+        R.ok("CC13", "as duas fitas dobradas passam livres do chanfro da tampa, da placa e das pecas; as menores folgas: "
+                     + "; ".join(f"{r['a']} x {r['b']} {r['d']:.2f}" for r in perto)
+                     + ("" if not ju else "; justas: " + _lista(ju)))
 
 
 def regra_parafusos(R: Regras, cx, solidos, malhas, refs) -> None:
@@ -1130,6 +1186,7 @@ def main() -> int:
         R.ok("CC4", f"os modulos dos chanfros no bolso, {C.CHANFRO_DESLOC_MOD:g} mm acima do meio da rampa de "
                     f"{cx._geo_chanfro()['comp']:.2f}; o mais perto da concha a {pior['d']:.2f} mm")
     regra_conectores(R, cx, solidos, malhas, refs)
+    regra_fitas(R, cx, solidos, malhas, refs)
     regra_parafusos(R, cx, solidos, malhas, refs)
     regra_montagem(R, cx, solidos, malhas, refs)
     regra_luz(R, cx)

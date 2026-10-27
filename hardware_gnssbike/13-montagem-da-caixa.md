@@ -227,7 +227,7 @@ umidade no papel, nas fendas dos fios, na janela e no tampão do USB-C.
 | Item | Situação | Onde |
 |---|---|---|
 | O plugue da bateria no `J102` | **mudar a placa**: tirar o `R606` e o `R114` de 2,2 mm em volta da boca, ou girar o `J102` | regra CC5 da [revisão](12-revisao-da-caixa.md#11--a-caixa-montada-em-sólidos) |
-| A dobra das fitas da tela até o `J401` e o `J402` | **medir com a tela na mão.** Se a fita sai a 0,5 mm do fundo do vidro, faltam 0,18 mm; se sai rente ao fundo, sobram cerca de 0,6 | regra CC5 |
+| A dobra das fitas da tela até o `J401` e o `J402` | **medir com a tela na mão** a altura h em que cada fita sai do vidro, contada da face de trás: com a dobra em C, a fita alcança até h = 1,2 mm (folga = 1,215 − h; o desenho mostra 1,1 ± 0,5) | regra CC13 |
 | A junta da linha de partição | decisão do dono: canaleta com cordão de silicone e seis parafusos, ou tampa colada | [parte 10](12-revisao-da-caixa.md#10--fechamento) |
 | Os furos do fundo | decisão do dono: membrana de ePTFE adesiva por dentro de cada furo | [parte 8](12-revisao-da-caixa.md#8--buzzer-e-barômetro) |
 | A primeira prova impressa | os encaixes, o aperto das teclas na membrana e a rosca dos autoatarraxantes só se medem impressos | regra CX13 do [dry run da caixa](caixa/README.md) |

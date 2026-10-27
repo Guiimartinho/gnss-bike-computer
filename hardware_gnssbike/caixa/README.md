@@ -14,7 +14,7 @@ montagem, com uma imagem por passo, está em
 
 > [!IMPORTANT]
 > **Pronta para imprimir a primeira prova** desde 2026-10-26. A caixa
-> montada em sólidos passa nas 14 regras do `caixa_cad.py`, e os arquivos
+> montada em sólidos passa nas 15 regras do `caixa_cad.py`, e os arquivos
 > para imprimir saem dele. Ficam pendentes, e nenhum impede a prova impressa:
 > - o plugue da bateria apoia em dois resistores da placa (o `R606` e o
 >   `R114`): é para corrigir na placa, antes de fabricá-la;
@@ -31,7 +31,7 @@ montagem, com uma imagem por passo, está em
 |---|---|
 | [`make_caixa.py`](make_caixa.py) | desenha a caixa em volta de `cad/gnssbike.kicad_pcb` (o courtyard, a altura e a face de cada peça, e o GLB da placa): o PDF e as três vistas 3D |
 | [`dry_run_caixa.py`](dry_run_caixa.py) | mede a mesma `Caixa` com 13 regras de retângulos: folga sob a tampa e sobre a célula, o teto do display, capas sobre as chaves, janela e vidro, abertura e tampão do USB-C, bossas e pilares, bossas da tampa contra as antenas, janelas do LED e do sensor, furos do buzzer e do barômetro, bolsos, coberturas e fendas de fio dos módulos (com o material sob o bolso, acima do pé do chanfro), o chanfro assentando na parede e a folga da face interna dele, o berço da antena externa; uma regra que não acha o que medir **falha** |
-| [`caixa_cad.py`](caixa_cad.py) | a mesma `Caixa` em sólidos de CAD (CadQuery), montada com os corpos reais dos componentes, a tela, a célula, as teclas, os módulos, os parafusos, os plugues encaixados e a capa de um cabo USB-C. Mede 12 regras: sólidos fechados, furos nas bossas, folgas exatas de cada par, chanfros, conectores, parafusos, a ordem de montagem, a luz, a vedação, a impressão, a mesa e STL estanques. Só grava os arquivos para imprimir se todas as regras da caixa passarem. Com `--imagens`, a montagem passo a passo |
+| [`caixa_cad.py`](caixa_cad.py) | a mesma `Caixa` em sólidos de CAD (CadQuery), montada com os corpos reais dos componentes, a tela, a célula, as teclas, os módulos, os parafusos, os plugues encaixados e a capa de um cabo USB-C. Mede 13 regras: sólidos fechados, furos nas bossas, folgas exatas de cada par, chanfros, conectores, parafusos, a ordem de montagem, a luz, a vedação, a impressão, a mesa, STL estanques e as duas fitas da tela dobradas até os conectores. Só grava os arquivos para imprimir se todas as regras da caixa passarem. Com `--imagens`, a montagem passo a passo |
 | [`gnssbike-caixa.pdf`](gnssbike-caixa.pdf) | três páginas: frente com a tampa e o tampão, por dentro com o berço, cortes A-A e B-B, a tecla e o bolso de um módulo, as premissas, o que não bate e as peças |
 | `caixa-concha`, `caixa-tampa`, `caixa-faceta` (`.stl` e `.step`) | a concha, a tampa e a faceta, sólidos fechados na posição de imprimir: PETG ou ASA, 0,2 mm; a concha e a faceta com o fundo na mesa, a tampa de cabeça para baixo sobre o topo plano |
 | `caixa-tecla-1`, `-2`, `-3` (`.stl` e `.step`) | as três capas das teclas, cada uma com a sua aba |
@@ -60,7 +60,7 @@ Resultado de 2026-10-26:
 - **`dry_run_caixa.py`:** 12 regras cumpridas, 0 violadas, 1 não medida. A
   passagem dos fios dos módulos, as juntas, o aperto das capas e os parafusos
   autoatarraxantes só uma prova impressa mede.
-- **`caixa_cad.py`:** 14 regras cumpridas, 0 violadas na caixa, 1 violada na
+- **`caixa_cad.py`:** 15 regras cumpridas, 0 violadas na caixa, 1 violada na
   placa (o plugue do `J102`) e 2 a conferir (as fitas da tela e as vedações
   em aberto).
 

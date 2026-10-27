@@ -30,7 +30,7 @@ Registro que saiu do [`CLAUDE.md`](../../CLAUDE.md) em 2026-10-16 (era a seção
   - **Caixa montada em sólidos (`caixa/caixa_cad.py`, venv com CadQuery do dono):** **pronta para imprimir a primeira prova**.
     - O dono pediu a caixa com a JDI, a placa, a 705050, os seis painéis, as teclas à prova d'água e as janelas de luz, validada como a da BC-250.
     - Correções: os STL saíam espelhados; caixa de 68 com chanfro de 9,5 e o módulo 1,3 mm acima do meio da rampa (o bolso furava o pé do chanfro); faceta como peça à parte colada na tampa plana; tampão de TPU numa abertura de 13 × 7 no lugar da porta de orelhas soltas; nervuras da 705050; M2 × 8 e M2 × 6.
-    - Resultado: 14 regras em sólidos cumpridas e os STL, STEP e DXF para imprimir; 12/0/1 no dry run de retângulos; a montagem em 12 imagens ([13](../../hardware_gnssbike/13-montagem-da-caixa.md)).
+    - Resultado: 15 regras em sólidos cumpridas e os STL, STEP e DXF para imprimir; 12/0/1 no dry run de retângulos; a montagem em 12 imagens ([13](../../hardware_gnssbike/13-montagem-da-caixa.md)).
     - Pendentes: na placa, o plugue da bateria no `J102` apoia no `R606` e no `R114`; a dobra das fitas da tela, medida com a tela na mão; a junta da partição e as membranas dos furos, decisões do dono.
   - **Bateria, requisito do dono:** pronta, do AliExpress, 705050 (7 × 50 × 50 mm), 2500 mAh, com PCM, e não sob encomenda. O dono crimpa o SH do `J102` no cabo dela. Com 3 fios, o B do NTC dela vai no `thermistor-beta` (hoje 3380); com 2, um NTC avulso de 10 kΩ B3380 colado nela.
 - **Em aberto da fase 6:** o teste com cabo (o `$QRY` foi respondido em 2026-09-23).
