@@ -24,7 +24,7 @@ dono decidir.
 | 8 · Buzzer e barômetro | **furos abertos** | nada ainda | membrana de ePTFE adesiva por dentro de cada furo (recomendado) |
 | 9 · Antenas | certa na caixa; o `RF9` da placa continua violado, como registrado | nada | nenhum novo |
 | 10 · Fechamento | **sem vedação na linha de partição** | nada ainda | junta em canaleta e 6 parafusos (recomendado), ou tampa colada com silicone |
-| 11 · A caixa montada (2026-10-26) | **não pronta para imprimir** | os STL deixaram de sair espelhados | os bolsos dos módulos dos chanfros, a faceta da tampa, a dobradiça da porta USB, as nervuras da célula 705050, e o `J102` na placa |
+| 11 · A caixa montada (2026-10-26) | **pronta para a primeira prova**; 14 regras em sólidos cumpridas | STL no sistema certo; caixa de 68 com chanfro de 9,5; faceta à parte; tampão de TPU no USB-C; nervuras da 705050; M2 × 8 e M2 × 6 | o `J102` na placa; as fitas da tela, medidas na mão; a junta da partição e os furos do fundo |
 
 ## 1 · Painéis solares
 
@@ -338,7 +338,9 @@ deixar a água passar por dentro dela.
 ## 11 · A caixa montada em sólidos
 
 Pedido do dono em 2026-10-26: refazer a análise com tudo montado, para saber
-se a caixa está pronta para imprimir uma versão. **Não está.**
+se a caixa está pronta para imprimir uma versão. **Não estava.** As
+correções entraram no mesmo dia ([abaixo](#as-correções-de-2026-10-26)), e
+a caixa passou a cumprir todas as regras da medição em sólidos.
 
 O dry run da caixa compara retângulos. Desta vez a caixa foi medida como
 sólidos de CAD de verdade, pelo
@@ -374,22 +376,57 @@ O plugue do painel no `J103` tem espaço: a boca fica de frente para a borda,
 a 13,9 mm da parede. A placa desce na concha na vertical sem bater, e o
 USB-C passa pelo entalhe, que é aberto em cima, com 0,5 mm de cada lado.
 
-Ficam para o dono, além das três decisões da vedação ([4](#4--usb-c),
-[8](#8--buzzer-e-barômetro), [10](#10--fechamento)):
+### As correções de 2026-10-26
 
-- **Módulos dos chanfros (item 3).** Para o canto de baixo do bolso ficar
-  0,5 mm dentro da base, o módulo teria de começar 3,66 mm acima do pé. Para
-  o de cima não furar a face de dentro junto à tela, teria de parar 2,96 mm
-  antes do topo. A rampa tem 10,6 mm e o módulo, com folga, 8,6: com o
-  chanfro de 7,5 mm e a tela onde está, não cabe. Um módulo de 1,2 mm não
-  resolve sozinho: o canto ainda fica 0,95 mm abaixo da base. As saídas são:
-  - chanfro maior, com a caixa mais larga;
-  - módulos colados sobre a rampa, sem bolso, sob uma cobertura mais grossa;
-  - só os dois módulos da faceta.
-- **Faceta (item 4).** Fazer dela uma peça à parte, colada na tampa plana, que
-  aí imprime de cabeça para baixo sobre o topo liso; ou uma tampa mais grossa,
-  com os módulos rentes.
-- **Porta do USB-C (item 2).** Dobradiça na borda de baixo da porta, com as
-  orelhas na parede da concha (z 6,5 a 9,0, com chanfro de 45° por baixo); ou
-  o tampão de TPU da parte 4, sem dobradiça.
+O dono pediu a caixa com a tela JDI que comprou, a placa, a bateria 705050,
+os seis painéis, as teclas à prova d'água, a janela do sensor de luz e a do
+LED RGB, e validada como no gabinete da BC-250.
+
+| # | Correção | Onde |
+|---|---|---|
+| 1 | os STL saem no sistema da impressora | `Malha.stl()` |
+| 2 | sem porta nem dobradiça: abertura de 13 × 7 do tamanho da capa de um cabo, fechada por um tampão de TPU com aba e puxador (a opção da [parte 4](#4--usb-c)) | `USB_ABERTURA`, `tampao_3d()` |
+| 3 | o chanfro foi a 9,5 mm e a caixa a **68** de largura; o módulo subiu 1,3 mm na rampa. O bolso agora tem 0,5 mm de material embaixo e atrás, 3,72 mm de cobertura colada no pé e 1,12 no alto | `CHANFRO`, `W_C`, `CHANFRO_DESLOC_MOD` |
+| 4 | a faceta virou peça à parte, colada na tampa plana e posicionada por dois pinos de filamento. A tampa imprime de cabeça para baixo sem suporte: o único balanço é o fundo do rebaixo da membrana, uma ponte de 10 mm. Os dois parafusos de canto do lado do USB-C, que a faceta enterrava sem furo, ficaram livres | `faceta_3d()`, `FACETA_ALT` |
+| 5 | parafusos M2 × 8 na tampa (mordem 6,5) e M2 × 6 na placa (5,2) | `PARAFUSOS` |
+| 6 | nervuras para a 705050, com a ponta do PCM livre; a nervura do fundo passa sobre as laterais, porque encostada só na quina deixava uma aresta de quatro faces | `CELULA_*`, `SOMBRA_CELULA` |
+| 8 | o plugue entra até a boca do receptáculo: a capa de 12,35 × 6,5 passa com 0,25 mm | abertura do item 2 |
+| 9 | a tecla encurtou 0,05: apoia no êmbolo sem entrar nele | `TECLA_ALT` |
+
+O dry run de retângulos ganhou a medida que deixou passar o item 3: o
+material sob o fundo do bolso, acima do pé do chanfro. Ele dá 12 regras
+cumpridas, 0 violadas, 1 não medida.
+
+A medição em sólidos dá **14 regras cumpridas, 0 violadas na caixa** e
+grava os arquivos para imprimir. Cada regra:
+- **CC1:** sólidos fechados.
+- **CC2:** os furos da placa a 0,00 mm das bossas.
+- **CC3:** as folgas de 934 pares; as menores, de 0,10 mm, são as do desenho,
+  dos pinos e do disco do sensor nos furos e no rebaixo deles.
+- **CC4:** os módulos a 2,60 mm da concha.
+- **CC5:** os plugues encaixados e o cabo USB-C.
+- **CC6:** os parafusos e a chave.
+- **CC7:** a montagem na ordem, sem nada atravessar nada.
+- **CC8:** as janelas sobre os LEDs e o sensor, com desvio de 0,00.
+- **CC9:** a cola das vedações.
+- **CC10:** a impressão: a concha, a faceta, as teclas e o tampão sem
+  suporte; na tampa, uma região de 283 mm², o fundo do rebaixo da membrana,
+  que sai em ponte de 10 mm a 0,4 mm da mesa.
+- **CC11:** a mesa de 200 mm.
+- **CC12:** STL estanques.
+
+Ficam:
+
+- **Na placa (CC5):** o plugue da bateria apoia no `R606` e no `R114` (item 7):
+  mover os dois para 2,2 mm da boca do `J102`, ou girar o `J102`, antes de
+  fabricar a placa.
+- **Com a tela na mão (CC5):** a dobra das fitas até o `J401` e o `J402`.
+  Suposta a saída da fita a 0,5 mm do fundo do vidro e 1,2 mm de fita dentro
+  do conector, faltam 0,18 mm; com a fita saindo rente ao fundo, sobram
+  cerca de 0,6, como dava a [revisão do esquemático](11-revisao-do-esquematico.md).
+- **Decisões do dono:** a junta da linha de partição ([10](#10--fechamento))
+  e as membranas de ePTFE nos furos do fundo ([8](#8--buzzer-e-barômetro)).
+
+A ordem de montagem, com uma imagem 3D por passo e o procedimento para fixar
+e vedar os painéis, está em [13](13-montagem-da-caixa.md).
 

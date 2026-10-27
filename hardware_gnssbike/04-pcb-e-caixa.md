@@ -44,7 +44,7 @@ vem marcado como **ficha** ou **desenho**.
 >
 > A caixa do conceito continuava sendo a de 62 × 104 (o desenho dela foi
 > retirado em 2026-09-26; a proposta medida, em [`caixa/`](caixa/README.md),
-> tem 64 × 106 × 18,2 desde 2026-10-19), e **isso não é pendência da placa**: a caixa
+> tem 68 × 106 × 18,2 desde 2026-10-26), e **isso não é pendência da placa**: a caixa
 > tem o tamanho que o display, a bateria e a mão pedem, e a placa encolher não
 > muda nenhum dos três.
 
@@ -62,7 +62,7 @@ vem marcado como **ficha** ou **desenho**.
 |---|---|---|
 | PCB | **34 × 95 mm**, espessura de 0,8 mm | derivado das regras em [`cad/make_dxf.py`](cad/make_dxf.py) (`W`, `H`); os 5 mm além dos 90 de 2026-09-24 são das teclas no passo de 13,4 (abaixo) |
 | Raio de canto da placa | **3 mm no desenho, 4 mm em [14](../docs/14-hardware-placa-nova.md#placa-de-circuito-impresso)** | as duas fontes discordam, ver abaixo |
-| Caixa | conceito: 62 × 104 × 19 mm, mais 3 mm do engate de quarto de volta; proposta de 2026-09-26: 62 × 106 × 17; 63 × 106 × 18,2 em 2026-10-18, pela JDI de 2,2 mm e pela união das duas telas; desde 2026-10-19, **64 × 106 × 18,2**, pelos bolsos dos módulos solares na tolerância da ficha ([12](12-revisao-da-caixa.md#1--painéis-solares)) ([abaixo](#a-placa-de-hoje-dentro-da-caixa-do-conceito)) | o desenho do conceito (`tools/docs/case_drawing.py`, retirado em 2026-09-26); [`caixa/make_caixa.py`](caixa/make_caixa.py) (`W_C, H_C, T_C`) |
+| Caixa | conceito: 62 × 104 × 19 mm, mais 3 mm do engate de quarto de volta; proposta de 2026-09-26: 62 × 106 × 17; 63 × 106 × 18,2 em 2026-10-18, pela JDI de 2,2 mm e pela união das duas telas; 64 × 106 × 18,2 em 2026-10-19, pelos bolsos dos módulos solares na tolerância da ficha ([12](12-revisao-da-caixa.md#1--painéis-solares)); desde 2026-10-26, **68 × 106 × 18,2**, com o chanfro de 9,5, para cada bolso caber no chanfro com 0,5 mm de material em volta ([12](12-revisao-da-caixa.md#11--a-caixa-montada-em-sólidos)) ([abaixo](#a-placa-de-hoje-dentro-da-caixa-do-conceito)) | o desenho do conceito (`tools/docs/case_drawing.py`, retirado em 2026-09-26); [`caixa/make_caixa.py`](caixa/make_caixa.py) (`W_C, H_C, T_C`) |
 | Raio de canto da caixa | 7 mm | idem (`R`) |
 | Placa da V3, para comparar | 52,35 × 77,47 mm | [13](../docs/13-placa-nova.md#o-que-cabe-numa-caixa-pequena) |
 
@@ -365,8 +365,8 @@ na faixa de baixo ou na borda, fora da sombra da célula.
 ![Manual de montagem: as peças em escala, o aparelho montado com dois cortes e os oito passos, do chicote solar ao fechamento do aparelho](../docs/img/manual-de-montagem.svg)
 
 O manual sai de [`tools/docs/assembly_manual.py`](../tools/docs/assembly_manual.py)
-e **todas as peças estão em escala**: a caixa de 64 × 106 × 18,2, a placa de
-34 × 95, o display de 40,08 × 61,8, a célula de 36 × 60, os módulos de
+e **todas as peças estão em escala**: a caixa de 68 × 106 × 18,2, a placa de
+34 × 95, o display de 40,08 × 61,8, a célula 705050 de 50 × 54 com o PCM, os módulos de
 23 × 8 e cada conector na posição que ocupa no arquivo da placa. Desde
 2026-10-20 as medidas são **lidas, não copiadas**: a caixa, os bolsos dos
 módulos e a pilha saem da `Caixa` do `make_caixa.py`, e os conectores, as

@@ -176,7 +176,7 @@ Colunas: função (com o designador), peça, código da LCSC, código da DigiKey
 | Conector da bateria (`J102`) | JST SM06B-SRSS-TB | C160405 (o GH de antes era o C133065) | não conferido | preço e estoque não conferidos | — | 1 | 6 | no lugar do GH SM06B-GHS-TB desde 2026-09-26 ([Trocas](#trocas)) |
 | Carcaça do cabo | JST SHR-06V-S-B | — | não conferido | preço e estoque não conferidos | — | 1 | 6 | série SH |
 | Terminais do cabo | JST SSH-003T-P0.2 | — | não conferido | preço e estoque não conferidos | — | 6 | 50 | a crimpagem pede o alicate da JST; conferir o terminal no catálogo da série SH |
-| Bateria | LiPo de 1 célula **pronta, do AliExpress**: 703660 (7 × 36 × 60 mm), 2000 mAh, com PCM; de preferência com 3 fios (NTC de 10 kΩ) | — | — | — | — | 1 | 6 | **requisito do dono**: de prateleira, não sob encomenda. O dono crimpa o SH do `J102` no cabo dela, e o B do NTC vai no devicetree ([J102](../hardware_gnssbike/06-conectores-e-pontos-de-teste.md#j102--bateria)) |
+| Bateria | LiPo de 1 célula **pronta, do AliExpress**: 705050 (7 × 50 × 50 mm), 2500 mAh, com PCM (até 54 mm com ele dobrado); com 3 fios (NTC de 10 kΩ) ou com um NTC avulso de 10 kΩ B3380 colado nela | — | — | — | — | 1 | 6 | **requisito do dono**: de prateleira, não sob encomenda; a caixa tem as nervuras dela desde 2026-10-26. O dono crimpa o SH do `J102` no cabo dela, e o B do NTC vai no devicetree ([J102](../hardware_gnssbike/06-conectores-e-pontos-de-teste.md#j102--bateria)) |
 
 ### GNSS
 
@@ -343,7 +343,7 @@ O que não sai do estoque da LCSC para a montagem na JLCPCB, e onde comprar:
 | Flash NOR Macronix MX25R6435F | DigiKey (1.829 a US$ 3,29 em 2026-10-26) | a JLCPCB tinha 2 em 2026-10-18 e 357 em 2026-10-26, a US$ 6,43 na LCSC |
 | Módulos solares ANYSOLAR | DigiKey (6.837 a US$ 3,23 em 2026-10-26) | a outra exceção da regra da JLCPCB: a LCSC lista a peça, com estoque zero; vão na caixa, pelo chicote do `J103` |
 | Sharp LS027B7DH01A ou Azumo 11103-06 | DigiKey | só se a montagem for a da Sharp |
-| Bateria | AliExpress, pronta | 703660 (7 × 36 × 60 mm), 2000 mAh, PCM; de preferência 3 fios, com NTC de 10 kΩ; o dono troca o conector dela pela JST SHR-06V-S-B |
+| Bateria | AliExpress, pronta | 705050 (7 × 50 × 50 mm), 2500 mAh, PCM; 3 fios com NTC de 10 kΩ, ou 2 fios e um NTC de fio esmaltado de 10 kΩ B3380 colado nela; o dono troca o conector dela pela JST SHR-06V-S-B |
 | Tag-Connect | loja da Tag-Connect | a DigiKey tem só as versões com pernas, que pedem outro footprint |
 | BM20C direto | Fanstel, por e-mail | só se a alternativa for usada: US$ 6,50 (US$ 5,94 no lote de mil) |
 
@@ -540,7 +540,7 @@ A JLCPCB tem os sete para a montagem. No mesmo dia, o caminho da Mouser dava, pa
 5. **Buzzer:** conferir o lado do furo de som do CPT-12123 contra a abertura da caixa.
 6. **Módulo:** perguntar à MinewSemi a certificação do ME54BS13 e a tolerância do cristal de 32,768 kHz; sem ela, o ANT fica em risco até a medida do LFCLK contra o 1 PPS do GNSS. Com o F10S a medida fica mais simples: sem LEAP, o TIMEPULSE não tem a limitação da SPG 5.30.
 7. **Placa de circuito impresso:** 0,8 mm e 4 camadas, com controle de impedância, como está no CAD.
-8. **Bateria:** pronta, do AliExpress (703660, 2000 mAh, com PCM), de preferência com 3 fios. Anotar o B do NTC dela para o `thermistor-beta` do devicetree (hoje 3380). Se vier sem NTC, `thermistor-ohms = <0>` faz o driver do nPM1300 carregar sem ele, mas aí a carga pelo USB não vê a temperatura da célula.
+8. **Bateria:** pronta, do AliExpress (705050, 2500 mAh, com PCM). Conferir no anúncio a medida "7*50*50mm" e a placa de proteção. Com 3 fios, anotar o B do NTC dela para o `thermistor-beta` do devicetree (hoje 3380). Com 2 fios, um NTC de fio esmaltado de 10 kΩ B3380 colado na célula, ligado no contato 3 do `J102` e no GND, e o devicetree fica como está. Sem NTC nenhum, `thermistor-ohms = <0>` faz o driver do nPM1300 carregar sem ele, mas aí a carga pelo USB não vê a temperatura da célula.
 9. **Umidade:** o MAX-F10S é MSL 4 (o MAX-M10N-10B também), o LED S4-3528RGBTA-A também, e o BMP585, MSL 3; montar logo depois de abrir a embalagem ou secar antes.
 
 ## Referências

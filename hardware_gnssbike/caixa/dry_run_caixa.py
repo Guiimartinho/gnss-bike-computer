@@ -200,7 +200,7 @@ def regras(cx: C.Caixa, r: Relatorio) -> None:
         r.ok("CX5", f"a janela ({j[2] - j[0]:.2f} x {j[3] - j[1]:.2f}) e a area visivel e deixa {min(margens):.2f} mm de vidro nos lados curtos "
                     f"e {max(margens):.2f} nos longos para a fita; vidro {C.T_C - C.DISPLAY_Z1:.1f} mm abaixo da face da tampa")
 
-    # ---- CX6: USB-C, its notch and its door
+    # ---- CX6: USB-C, its opening and its TPU plug
     j101 = pecas.get("J101")
     if not j101:
         r.falha("CX6", "a placa nao tem J101 para a parede ter entalhe")
@@ -216,18 +216,27 @@ def regras(cx: C.Caixa, r: Relatorio) -> None:
             erros.append(f"entalhe z {uz0:.1f}-{uz1:.1f} nao cobre o receptaculo z {C.PLACA_Z1:.1f}-{C.PLACA_Z1 + j101['altura']:.2f} com 0,2")
         if parede - fim > 1.0:
             erros.append(f"a boca do J101 fica {parede - fim:.2f} mm antes da parede (maximo 1,0)")
-        px0, px1, pz0, pz1 = cx.porta
+        cw, ch = C.USB_CAPA
+        if ux1 - ux0 < cw + 0.4 - 1e-9 or uz1 - uz0 < ch + 0.4 - 1e-9:
+            erros.append(f"a abertura de {ux1 - ux0:.2f} x {uz1 - uz0:.2f} nao passa a capa de um cabo ({cw:g} x {ch:g}) com 0,2 de cada lado")
+        px0, px1, pz0, pz1 = cx.tampao
         if not (px0 <= ux0 - 1.0 and px1 >= ux1 + 1.0 and pz0 <= uz0 - 1.0 and pz1 >= uz1 + 1.0):
-            erros.append("a porta nao cobre o entalhe com 1 mm de aba em volta")
-        for lx0, lx1 in cx.lugs_porta:
-            for x, y in C.PARAFUSO_TAMPA:
-                if abs(y - C.H_C) < 8.0 and lx0 - 1.0 < x < lx1 + 1.0:
-                    erros.append(f"ressalto da porta em x {lx0:.1f}-{lx1:.1f} bate na bossa do parafuso em ({x:g}; {y:g})")
+            erros.append("a aba do tampao nao cobre a abertura com 1 mm em volta")
+        # against the receptacle's body (its fab outline), not its courtyard,
+        # which reaches 0,46 mm past the body
+        boca = C.PLACA_Y0 + j101["fab"][3]
+        folga_corpo = (C.H_C - C.TAMPAO_CORPO) - boca
+        if folga_corpo < 0.2 - 1e-9:
+            erros.append(f"o corpo do tampao chega a {folga_corpo:.2f} mm da boca do J101 (minimo 0,2)")
+        for x, y in C.PARAFUSO_TAMPA:
+            if abs(y - C.H_C) < 8.0 and px0 - C.BOSSA_D / 2 - 0.5 < x < px1 + C.BOSSA_D / 2 + 0.5:
+                erros.append(f"a aba do tampao em x {px0:.1f}-{px1:.1f} chega na bossa do parafuso em ({x:g}; {y:g})")
         if erros:
             r.falha("CX6", "; ".join(erros))
         else:
-            r.ok("CX6", f"entalhe de {ux1 - ux0:g} x {uz1 - uz0:.1f} centrado no J101, boca a {parede - fim:.2f} mm da parede, "
-                        f"porta de {px1 - px0:.1f} x {pz1 - pz0:.1f} com {C.PORTA_ABA:g} mm de aba, ressaltos longe das bossas")
+            r.ok("CX6", f"abertura de {ux1 - ux0:g} x {uz1 - uz0:.1f} centrada no J101 (a capa de {cw:g} x {ch:g} passa), "
+                        f"boca a {parede - fim:.2f} mm da parede; tampao com aba de {C.TAMPAO_ABA:g} mm e corpo a "
+                        f"{folga_corpo:.2f} mm da boca, longe das bossas")
 
     # ---- CX7: what holds the board
     erros = []
@@ -359,7 +368,9 @@ def regras(cx: C.Caixa, r: Relatorio) -> None:
                 erros.append(f"bolso da faceta sem passagem de fio sob o terminal em x {ponta:.1f}-{ponta + 2.0:.1f}")
             elif min(sob[0][2] - sob[0][0], sob[0][3] - sob[0][1]) < 1.5 - 1e-9:
                 erros.append(f"a passagem de fio em x {ponta:.1f} tem {min(sob[0][2] - sob[0][0], sob[0][3] - sob[0][1]):.1f} mm, menos que a solda (1,5)")
-    fundo_bolso_faceta = C.TAMPA + C.FACETA_ALT - C.COBERTURA_ESP - C.FACETA_FUNDO
+    # the facet is a part of its own since 2026-10-26: its pocket goes from
+    # its floor to the cover's recess
+    fundo_bolso_faceta = C.FACETA_ALT - C.COBERTURA_ESP - C.FACETA_FUNDO
     if fundo_bolso_faceta < bolso_min - 1e-9:
         erros.append(f"o bolso da faceta tem {fundo_bolso_faceta:.2f} de fundo para um modulo de ate {C.MODULO_ESP + C.MODULO_TOL:g} em fita de {C.MODULO_FITA:g}, mais 0,1")
     if C.FACETA_FUNDO < 0.5 - 1e-9:
@@ -394,6 +405,12 @@ def regras(cx: C.Caixa, r: Relatorio) -> None:
             sobra = min(sobra, min(_dist_seg(p, D, Cc) for p in chao))
         if sobra < 0.5 - 1e-6:
             erros.append(f"o bolso do chanfro deixa {sobra:.2f} mm de parede atras dele (minimo 0,5)")
+        # and under it: the bevel's foot is a level cut at the wall's top,
+        # which this rule did not look at until 2026-10-26, when the floor's
+        # lower corner was 1,38 below it and the pocket opened into the case
+        sob = min(p[1] for p in chao) - g["A"][1]
+        if sob < 0.5 - 1e-6:
+            erros.append(f"o fundo do bolso do chanfro fica {sob:.2f} mm acima do pe do chanfro (minimo 0,5)")
     # the recess for the cover strip: it starts on the wall's top (A' at
     # x >= 0) and ends on the lid's top before the inner vertical face
     A_, B_, Cc = g["A_"], g["B_"], g["C"]

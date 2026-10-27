@@ -8,21 +8,21 @@
 <rect x="40" y="130" width="2400" height="680" rx="14" fill="#f5f6f8" stroke="#d7dae0" stroke-width="1.5"/>
 <text x="64" y="178" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="23" fill="#111111" text-anchor="start" font-weight="700">As peças</text>
 <text x="64" y="206" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#6b7178" text-anchor="start" font-weight="400">tudo no mesmo aumento, 4,2 px/mm · confira antes de começar</text>
-<rect x="100" y="280" width="268.8" height="445.2" rx="29.4" ry="29.4" fill="#eceef1" stroke="#aab0b8" stroke-width="0.5"/>
-<rect x="100" y="347.2" width="31.5" height="252" rx="0" ry="0" fill="#e0e3e8" stroke="#b6bcc4" stroke-width="0.35"/>
-<rect x="337.3" y="347.2" width="31.5" height="252" rx="0" ry="0" fill="#e0e3e8" stroke="#b6bcc4" stroke-width="0.35"/>
-<rect x="116.8" y="642.46" width="235.2" height="65.94" rx="6.72" ry="6.72" fill="#e0e3e8" stroke="#b6bcc4" stroke-width="0.35"/>
-<rect x="165.23" y="322.42" width="152.38" height="251.16" rx="2.52" ry="2.52" fill="none" stroke="#b6bcc4" stroke-width="0.35"/>
-<rect x="166.36" y="581.14" width="23.52" height="23.52" rx="2.1" ry="2.1" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
-<rect x="222.64" y="581.14" width="23.52" height="23.52" rx="2.1" ry="2.1" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
-<rect x="278.92" y="581.14" width="23.52" height="23.52" rx="2.1" ry="2.1" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
+<rect x="100" y="280" width="285.6" height="445.2" rx="29.4" ry="29.4" fill="#eceef1" stroke="#aab0b8" stroke-width="0.5"/>
+<rect x="100" y="347.2" width="39.9" height="252" rx="0" ry="0" fill="#e0e3e8" stroke="#b6bcc4" stroke-width="0.35"/>
+<rect x="345.7" y="347.2" width="39.9" height="252" rx="0" ry="0" fill="#e0e3e8" stroke="#b6bcc4" stroke-width="0.35"/>
+<rect x="133.18" y="648.97" width="219.24" height="52.92" rx="6.72" ry="6.72" fill="#e0e3e8" stroke="#b6bcc4" stroke-width="0.35"/>
+<rect x="173.63" y="322.42" width="152.38" height="251.16" rx="2.52" ry="2.52" fill="none" stroke="#b6bcc4" stroke-width="0.35"/>
+<rect x="174.76" y="581.14" width="23.52" height="23.52" rx="2.1" ry="2.1" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
+<rect x="231.04" y="581.14" width="23.52" height="23.52" rx="2.1" ry="2.1" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
+<rect x="287.32" y="581.14" width="23.52" height="23.52" rx="2.1" ry="2.1" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
 <circle cx="123.1" cy="303.1" r="4.62" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
-<circle cx="345.7" cy="303.1" r="4.62" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
+<circle cx="362.5" cy="303.1" r="4.62" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
 <circle cx="123.1" cy="702.1" r="4.62" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
-<circle cx="345.7" cy="702.1" r="4.62" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
-<text x="234.4" y="754.6" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#3a3f47" text-anchor="middle" font-weight="700">caixa · 64 × 106 × 18,2</text>
-<text x="234.4" y="775.6" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#6b7178" text-anchor="middle" font-weight="400">concha, tampa, 3 teclas, membrana,</text>
-<text x="234.4" y="794.5" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#6b7178" text-anchor="middle" font-weight="400">5 coberturas e a porta do USB-C</text>
+<circle cx="362.5" cy="702.1" r="4.62" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
+<text x="242.8" y="754.6" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#3a3f47" text-anchor="middle" font-weight="700">caixa · 68 × 106 × 18,2</text>
+<text x="242.8" y="775.6" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#6b7178" text-anchor="middle" font-weight="400">concha, tampa, faceta, 3 teclas, membrana,</text>
+<text x="242.8" y="794.5" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#6b7178" text-anchor="middle" font-weight="400">5 coberturas e o tampão de TPU do USB-C</text>
 <rect x="460" y="280" width="142.8" height="399" rx="8.4" ry="8.4" fill="#2f6b3a" stroke="#1f4a28" stroke-width="0.4"/>
 <circle cx="473.44" cy="309.4" r="4.62" fill="#f5f6f8" stroke="#1f4a28" stroke-width="0.3"/>
 <circle cx="520.48" cy="665.14" r="4.62" fill="#f5f6f8" stroke="#1f4a28" stroke-width="0.3"/>
@@ -47,10 +47,10 @@
 <text x="744.2" y="422.72" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#3a3f47" text-anchor="end" font-weight="700">10 vias · sinal</text>
 <text x="891.37" y="578.96" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#3a3f47" text-anchor="middle" font-weight="700">display JDI LPM027M128C</text>
 <text x="891.37" y="599.96" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#6b7178" text-anchor="middle" font-weight="400">40,08 × 61,8 × 2,2 · 1 peça</text>
-<rect x="1190" y="320" width="151.2" height="252" rx="8.4" ry="8.4" fill="#8e99a6" stroke="#6f7a86" stroke-width="0.4"/>
-<rect x="1244.6" y="307.4" width="42" height="12.6" rx="1.68" ry="1.68" fill="#b9c2cc" stroke="#6f7a86" stroke-width="0.3"/>
-<text x="1265.6" y="601.4" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#3a3f47" text-anchor="middle" font-weight="700">célula LiPo · 36 × 60 × 7</text>
-<text x="1265.6" y="622.4" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#6b7178" text-anchor="middle" font-weight="400">2000 mAh, PCM e NTC · 1 peça</text>
+<rect x="1190" y="320" width="210" height="226.8" rx="8.4" ry="8.4" fill="#8e99a6" stroke="#6f7a86" stroke-width="0.4"/>
+<rect x="1274" y="307.4" width="42" height="12.6" rx="1.68" ry="1.68" fill="#b9c2cc" stroke="#6f7a86" stroke-width="0.3"/>
+<text x="1295" y="576.2" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#3a3f47" text-anchor="middle" font-weight="700">célula LiPo · 50 × 54 × 7</text>
+<text x="1295" y="597.2" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#6b7178" text-anchor="middle" font-weight="400">2000 mAh, PCM e NTC · 1 peça</text>
 <rect x="1480" y="320" width="96.6" height="33.6" rx="2.1" ry="2.1" fill="#12161d" stroke="#cc2b2b" stroke-width="0.6"/>
 <rect x="1593.4" y="320" width="96.6" height="33.6" rx="2.1" ry="2.1" fill="#12161d" stroke="#cc2b2b" stroke-width="0.6"/>
 <rect x="1480" y="370.4" width="96.6" height="33.6" rx="2.1" ry="2.1" fill="#12161d" stroke="#cc2b2b" stroke-width="0.6"/>
@@ -70,111 +70,111 @@
 <rect x="40" y="840" width="2400" height="820" rx="14" fill="#f5f6f8" stroke="#d7dae0" stroke-width="1.5"/>
 <text x="64" y="888" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="23" fill="#111111" text-anchor="start" font-weight="700">O aparelho montado</text>
 <text x="64" y="916" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#6b7178" text-anchor="start" font-weight="400">a caixa com a placa dentro e os seis módulos na tampa · dois cortes, para ver os 18,2 mm de espessura</text>
-<rect x="290" y="980" width="332.8" height="551.2" rx="36.4" ry="36.4" fill="#eceef1" stroke="#aab0b8" stroke-width="0.5"/>
-<rect x="290" y="1063.2" width="39" height="312" rx="0" ry="0" fill="#e0e3e8" stroke="#b6bcc4" stroke-width="0.35"/>
-<rect x="583.8" y="1063.2" width="39" height="312" rx="0" ry="0" fill="#e0e3e8" stroke="#b6bcc4" stroke-width="0.35"/>
-<rect x="310.8" y="1428.76" width="291.2" height="81.64" rx="8.32" ry="8.32" fill="#e0e3e8" stroke="#b6bcc4" stroke-width="0.35"/>
-<rect x="370.76" y="1032.52" width="188.66" height="310.96" rx="3.12" ry="3.12" fill="none" stroke="#b6bcc4" stroke-width="0.35"/>
-<rect x="372.16" y="1352.84" width="29.12" height="29.12" rx="2.6" ry="2.6" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
-<rect x="441.84" y="1352.84" width="29.12" height="29.12" rx="2.6" ry="2.6" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
-<rect x="511.52" y="1352.84" width="29.12" height="29.12" rx="2.6" ry="2.6" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
+<rect x="290" y="980" width="353.6" height="551.2" rx="36.4" ry="36.4" fill="#eceef1" stroke="#aab0b8" stroke-width="0.5"/>
+<rect x="290" y="1063.2" width="49.4" height="312" rx="0" ry="0" fill="#e0e3e8" stroke="#b6bcc4" stroke-width="0.35"/>
+<rect x="594.2" y="1063.2" width="49.4" height="312" rx="0" ry="0" fill="#e0e3e8" stroke="#b6bcc4" stroke-width="0.35"/>
+<rect x="331.08" y="1436.82" width="271.44" height="65.52" rx="8.32" ry="8.32" fill="#e0e3e8" stroke="#b6bcc4" stroke-width="0.35"/>
+<rect x="381.16" y="1032.52" width="188.66" height="310.96" rx="3.12" ry="3.12" fill="none" stroke="#b6bcc4" stroke-width="0.35"/>
+<rect x="382.56" y="1352.84" width="29.12" height="29.12" rx="2.6" ry="2.6" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
+<rect x="452.24" y="1352.84" width="29.12" height="29.12" rx="2.6" ry="2.6" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
+<rect x="521.92" y="1352.84" width="29.12" height="29.12" rx="2.6" ry="2.6" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
 <circle cx="318.6" cy="1008.6" r="5.72" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
-<circle cx="594.2" cy="1008.6" r="5.72" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
+<circle cx="615" cy="1008.6" r="5.72" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
 <circle cx="318.6" cy="1502.6" r="5.72" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
-<circle cx="594.2" cy="1502.6" r="5.72" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
-<rect x="333.16" y="1448.78" width="119.6" height="41.6" rx="2.08" ry="2.08" fill="#12161d" stroke="#cc2b2b" stroke-width="0.6"/>
-<rect x="460.04" y="1448.78" width="119.6" height="41.6" rx="2.08" ry="2.08" fill="#12161d" stroke="#cc2b2b" stroke-width="0.6"/>
-<rect x="294.79" y="1086.77" width="29.42" height="119.6" rx="2.08" ry="2.08" fill="#12161d" stroke="#cc2b2b" stroke-width="0.6"/>
-<rect x="294.79" y="1232.03" width="29.42" height="119.6" rx="2.08" ry="2.08" fill="#12161d" stroke="#cc2b2b" stroke-width="0.6"/>
-<rect x="588.59" y="1086.77" width="29.42" height="119.6" rx="2.08" ry="2.08" fill="#12161d" stroke="#cc2b2b" stroke-width="0.6"/>
-<rect x="588.59" y="1232.03" width="29.42" height="119.6" rx="2.08" ry="2.08" fill="#12161d" stroke="#cc2b2b" stroke-width="0.6"/>
-<rect x="344.55" y="1015.52" width="223.7" height="335.76" rx="5.2" ry="5.2" fill="#ffffff" fill-opacity="0.5" stroke="#8f959d" stroke-width="0.4"/>
-<text x="456.4" y="1088.32" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#7d838b" text-anchor="middle" font-weight="400">display</text>
-<rect x="368" y="1024.2" width="176.8" height="494" rx="10.4" ry="10.4" fill="#2f6b3a" fill-opacity="0.45" stroke="#1f4a28" stroke-width="0.5" stroke-dasharray="1.6 1.2"/>
-<rect x="422.6" y="1024.46" width="28.6" height="18.2" rx="1.56" ry="1.56" fill="#f3e9c9" stroke="#8d887c" stroke-width="0.3" stroke-dasharray="none"/>
-<rect x="372" y="1099.34" width="23.92" height="24.44" rx="1.56" ry="1.56" fill="#f3e9c9" stroke="#8d887c" stroke-width="0.3" stroke-dasharray="none"/>
-<rect x="372" y="1169.28" width="23.92" height="37.44" rx="1.56" ry="1.56" fill="#f3e9c9" stroke="#8d887c" stroke-width="0.3" stroke-dasharray="none"/>
-<rect x="444.8" y="1315.82" width="23.92" height="21.84" rx="1.56" ry="1.56" fill="#f3e9c9" stroke="#8d887c" stroke-width="0.3" stroke-dasharray="0.8 0.6"/>
-<rect x="485" y="1284.2" width="36.4" height="20.8" rx="1.56" ry="1.56" fill="#f3e9c9" stroke="#8d887c" stroke-width="0.3" stroke-dasharray="none"/>
-<rect x="370.08" y="1387.94" width="41.6" height="54.6" rx="1.56" ry="1.56" fill="#f3e9c9" stroke="#8d887c" stroke-width="0.3" stroke-dasharray="none"/>
-<rect x="421.14" y="1416.8" width="34.11" height="50.96" rx="1.56" ry="1.56" fill="#f3e9c9" stroke="#8d887c" stroke-width="0.3" stroke-dasharray="none"/>
-<rect x="374.14" y="1474.21" width="55.33" height="48.98" rx="1.56" ry="1.56" fill="#f3e9c9" stroke="#8d887c" stroke-width="0.3" stroke-dasharray="none"/>
-<polyline points="436.9,1033.56 274.4,1042.4" fill="none" stroke="#7d848c" stroke-width="0.22"/>
-<circle cx="436.9" cy="1033.56" r="3.12" fill="#5b6068"/>
+<circle cx="615" cy="1502.6" r="5.72" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
+<rect x="343.56" y="1448.78" width="119.6" height="41.6" rx="2.08" ry="2.08" fill="#12161d" stroke="#cc2b2b" stroke-width="0.6"/>
+<rect x="470.44" y="1448.78" width="119.6" height="41.6" rx="2.08" ry="2.08" fill="#12161d" stroke="#cc2b2b" stroke-width="0.6"/>
+<rect x="299.99" y="1086.77" width="29.42" height="119.6" rx="2.08" ry="2.08" fill="#12161d" stroke="#cc2b2b" stroke-width="0.6"/>
+<rect x="299.99" y="1232.03" width="29.42" height="119.6" rx="2.08" ry="2.08" fill="#12161d" stroke="#cc2b2b" stroke-width="0.6"/>
+<rect x="604.19" y="1086.77" width="29.42" height="119.6" rx="2.08" ry="2.08" fill="#12161d" stroke="#cc2b2b" stroke-width="0.6"/>
+<rect x="604.19" y="1232.03" width="29.42" height="119.6" rx="2.08" ry="2.08" fill="#12161d" stroke="#cc2b2b" stroke-width="0.6"/>
+<rect x="354.95" y="1015.52" width="223.7" height="335.76" rx="5.2" ry="5.2" fill="#ffffff" fill-opacity="0.5" stroke="#8f959d" stroke-width="0.4"/>
+<text x="466.8" y="1088.32" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#7d838b" text-anchor="middle" font-weight="400">display</text>
+<rect x="378.4" y="1024.2" width="176.8" height="494" rx="10.4" ry="10.4" fill="#2f6b3a" fill-opacity="0.45" stroke="#1f4a28" stroke-width="0.5" stroke-dasharray="1.6 1.2"/>
+<rect x="433" y="1024.46" width="28.6" height="18.2" rx="1.56" ry="1.56" fill="#f3e9c9" stroke="#8d887c" stroke-width="0.3" stroke-dasharray="none"/>
+<rect x="382.4" y="1099.34" width="23.92" height="24.44" rx="1.56" ry="1.56" fill="#f3e9c9" stroke="#8d887c" stroke-width="0.3" stroke-dasharray="none"/>
+<rect x="382.4" y="1169.28" width="23.92" height="37.44" rx="1.56" ry="1.56" fill="#f3e9c9" stroke="#8d887c" stroke-width="0.3" stroke-dasharray="none"/>
+<rect x="455.2" y="1315.82" width="23.92" height="21.84" rx="1.56" ry="1.56" fill="#f3e9c9" stroke="#8d887c" stroke-width="0.3" stroke-dasharray="0.8 0.6"/>
+<rect x="495.4" y="1284.2" width="36.4" height="20.8" rx="1.56" ry="1.56" fill="#f3e9c9" stroke="#8d887c" stroke-width="0.3" stroke-dasharray="none"/>
+<rect x="380.48" y="1387.94" width="41.6" height="54.6" rx="1.56" ry="1.56" fill="#f3e9c9" stroke="#8d887c" stroke-width="0.3" stroke-dasharray="none"/>
+<rect x="431.54" y="1416.8" width="34.11" height="50.96" rx="1.56" ry="1.56" fill="#f3e9c9" stroke="#8d887c" stroke-width="0.3" stroke-dasharray="none"/>
+<rect x="384.54" y="1474.21" width="55.33" height="48.98" rx="1.56" ry="1.56" fill="#f3e9c9" stroke="#8d887c" stroke-width="0.3" stroke-dasharray="none"/>
+<polyline points="447.3,1033.56 274.4,1042.4" fill="none" stroke="#7d848c" stroke-width="0.22"/>
+<circle cx="447.3" cy="1033.56" r="3.12" fill="#5b6068"/>
 <text x="267.12" y="1048.64" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#2b2b2b" text-anchor="end" font-weight="700">E301 antena</text>
-<polyline points="383.96,1111.56 274.4,1115.2" fill="none" stroke="#7d848c" stroke-width="0.22"/>
-<circle cx="383.96" cy="1111.56" r="3.12" fill="#5b6068"/>
+<polyline points="394.36,1111.56 274.4,1115.2" fill="none" stroke="#7d848c" stroke-width="0.22"/>
+<circle cx="394.36" cy="1111.56" r="3.12" fill="#5b6068"/>
 <text x="267.12" y="1121.44" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#2b2b2b" text-anchor="end" font-weight="700">J402 luz da JDI</text>
-<polyline points="383.96,1188 274.4,1188" fill="none" stroke="#7d848c" stroke-width="0.22"/>
-<circle cx="383.96" cy="1188" r="3.12" fill="#5b6068"/>
+<polyline points="394.36,1188 274.4,1188" fill="none" stroke="#7d848c" stroke-width="0.22"/>
+<circle cx="394.36" cy="1188" r="3.12" fill="#5b6068"/>
 <text x="267.12" y="1194.24" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#2b2b2b" text-anchor="end" font-weight="700">J401 sinal da tela</text>
-<polyline points="390.88,1415.24 274.4,1396" fill="none" stroke="#7d848c" stroke-width="0.22"/>
-<circle cx="390.88" cy="1415.24" r="3.12" fill="#5b6068"/>
+<polyline points="401.28,1415.24 274.4,1396" fill="none" stroke="#7d848c" stroke-width="0.22"/>
+<circle cx="401.28" cy="1415.24" r="3.12" fill="#5b6068"/>
 <text x="267.12" y="1402.24" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#2b2b2b" text-anchor="end" font-weight="700">J103 painel (verso)</text>
-<polyline points="438.2,1442.28 274.4,1453.2" fill="none" stroke="#7d848c" stroke-width="0.22"/>
-<circle cx="438.2" cy="1442.28" r="3.12" fill="#5b6068"/>
+<polyline points="448.6,1442.28 274.4,1453.2" fill="none" stroke="#7d848c" stroke-width="0.22"/>
+<circle cx="448.6" cy="1442.28" r="3.12" fill="#5b6068"/>
 <text x="267.12" y="1459.44" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#2b2b2b" text-anchor="end" font-weight="700">J102 bateria</text>
-<polyline points="401.8,1498.7 274.4,1510.4" fill="none" stroke="#7d848c" stroke-width="0.22"/>
-<circle cx="401.8" cy="1498.7" r="3.12" fill="#5b6068"/>
+<polyline points="412.2,1498.7 274.4,1510.4" fill="none" stroke="#7d848c" stroke-width="0.22"/>
+<circle cx="412.2" cy="1498.7" r="3.12" fill="#5b6068"/>
 <text x="267.12" y="1516.64" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#2b2b2b" text-anchor="end" font-weight="700">J101 USB-C</text>
-<polyline points="503.2,1294.6 638.4,1250.4" fill="none" stroke="#7d848c" stroke-width="0.22"/>
-<circle cx="503.2" cy="1294.6" r="3.12" fill="#5b6068"/>
-<text x="645.68" y="1256.64" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#2b2b2b" text-anchor="start" font-weight="700">J201 gravação</text>
-<polyline points="456.76,1326.74 638.4,1323.2" fill="none" stroke="#7d848c" stroke-width="0.22"/>
-<circle cx="456.76" cy="1326.74" r="3.12" fill="#5b6068"/>
-<text x="645.68" y="1329.44" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#2b2b2b" text-anchor="start" font-weight="700">J403 luz Azumo</text>
-<text x="456.4" y="1588.4" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#6b7178" text-anchor="middle" font-weight="400">a placa por transparência, 34 × 95</text>
-<text x="456.4" y="1614.4" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#6b7178" text-anchor="middle" font-weight="400">na cavidade de 60 × 102; tracejado, o que a JDI não leva</text>
-<polyline points="269.2,1291.83 643.6,1291.83" fill="none" stroke="#cc2b2b" stroke-width="0.3" stroke-dasharray="2 1.5"/>
+<polyline points="513.6,1294.6 659.2,1250.4" fill="none" stroke="#7d848c" stroke-width="0.22"/>
+<circle cx="513.6" cy="1294.6" r="3.12" fill="#5b6068"/>
+<text x="666.48" y="1256.64" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#2b2b2b" text-anchor="start" font-weight="700">J201 gravação</text>
+<polyline points="467.16,1326.74 659.2,1323.2" fill="none" stroke="#7d848c" stroke-width="0.22"/>
+<circle cx="467.16" cy="1326.74" r="3.12" fill="#5b6068"/>
+<text x="666.48" y="1329.44" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#2b2b2b" text-anchor="start" font-weight="700">J403 luz Azumo</text>
+<text x="466.8" y="1588.4" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#6b7178" text-anchor="middle" font-weight="400">a placa por transparência, 34 × 95</text>
+<text x="466.8" y="1614.4" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#6b7178" text-anchor="middle" font-weight="400">na cavidade de 64 × 102; tracejado, o que a JDI não leva</text>
+<polyline points="269.2,1291.83 664.4,1291.83" fill="none" stroke="#cc2b2b" stroke-width="0.3" stroke-dasharray="2 1.5"/>
 <text x="264" y="1299.11" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="17" fill="#cc2b2b" text-anchor="end" font-weight="700">A</text>
-<text x="648.8" y="1299.11" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="17" fill="#cc2b2b" text-anchor="start" font-weight="700">A</text>
-<polyline points="392.96,959.2 392.96,1552" fill="none" stroke="#cc2b2b" stroke-width="0.3" stroke-dasharray="2 1.5"/>
-<text x="392.96" y="951.92" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="17" fill="#cc2b2b" text-anchor="middle" font-weight="700">B</text>
-<text x="392.96" y="1570.2" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="17" fill="#cc2b2b" text-anchor="middle" font-weight="700">B</text>
+<text x="669.6" y="1299.11" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="17" fill="#cc2b2b" text-anchor="start" font-weight="700">A</text>
+<polyline points="403.36,959.2 403.36,1552" fill="none" stroke="#cc2b2b" stroke-width="0.3" stroke-dasharray="2 1.5"/>
+<text x="403.36" y="951.92" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="17" fill="#cc2b2b" text-anchor="middle" font-weight="700">B</text>
+<text x="403.36" y="1570.2" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="17" fill="#cc2b2b" text-anchor="middle" font-weight="700">B</text>
 <text x="820" y="947.8" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="19" fill="#111111" text-anchor="start" font-weight="700">Corte A-A · pela largura</text>
 <text x="820" y="989.8" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#6b7178" text-anchor="start" font-weight="400">os dois chanfros de 45°, com um módulo em cada</text>
-<polyline points="883,1015 1294.6,1015 1357.6,1078 1357.6,1167.88 820,1167.88 820,1078 883,1015" fill="#eceef1" stroke="#aab0b8" stroke-width="0.35"/>
-<polyline points="820,1078 883,1015" fill="none" stroke="#aab0b8" stroke-width="0.45"/>
-<polyline points="1294.6,1015 1357.6,1078" fill="none" stroke="#aab0b8" stroke-width="0.45"/>
-<polyline points="827.74,1070.26 875.26,1022.74" fill="none" stroke="#12161d" stroke-width="1.6" stroke-linecap="round"/>
-<polyline points="1302.34,1022.74 1349.86,1070.26" fill="none" stroke="#12161d" stroke-width="1.6" stroke-linecap="round"/>
-<text x="845.2" y="1104.88" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#cc2b2b" text-anchor="middle" font-weight="700">PV104</text>
-<text x="1332.4" y="1104.88" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#cc2b2b" text-anchor="middle" font-weight="700">PV106</text>
-<rect x="908.12" y="1029.28" width="361.37" height="18.48" rx="1.68" ry="1.68" fill="#cdd2d8" stroke="#8f959d" stroke-width="0.25"/>
-<rect x="946" y="1072.96" width="285.6" height="6.72" rx="1.26" ry="1.26" fill="#2f6b3a" stroke="#1f4a28" stroke-width="0.25"/>
-<rect x="937.6" y="1093.96" width="302.4" height="58.8" rx="3.36" ry="3.36" fill="#8e99a6" stroke="#6f7a86" stroke-width="0.25"/>
-<polyline points="1360.96,1038.52 1376.08,1027.6" fill="none" stroke="#9aa0a8" stroke-width="0.2"/>
-<text x="1381.12" y="1032.64" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#3a3f47" text-anchor="start" font-weight="700">display · 2,2</text>
-<polyline points="1360.96,1060.36 1376.08,1057.84" fill="none" stroke="#9aa0a8" stroke-width="0.2"/>
-<text x="1381.12" y="1062.88" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" fill="#6b7178" text-anchor="start" font-weight="400">3 mm de teto</text>
-<polyline points="1360.96,1076.32 1376.08,1088.08" fill="none" stroke="#9aa0a8" stroke-width="0.2"/>
-<text x="1381.12" y="1093.12" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#3a3f47" text-anchor="start" font-weight="700">placa · 0,8</text>
-<polyline points="1360.96,1086.82 1376.08,1118.32" fill="none" stroke="#9aa0a8" stroke-width="0.2"/>
-<text x="1381.12" y="1123.36" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" fill="#6b7178" text-anchor="start" font-weight="400">1,7 mm até a célula</text>
-<polyline points="1360.96,1123.36 1376.08,1148.56" fill="none" stroke="#9aa0a8" stroke-width="0.2"/>
-<text x="1381.12" y="1153.6" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#3a3f47" text-anchor="start" font-weight="700">célula · 7</text>
+<polyline points="899.8,1015 1311.4,1015 1391.2,1094.8 1391.2,1167.88 820,1167.88 820,1094.8 899.8,1015" fill="#eceef1" stroke="#aab0b8" stroke-width="0.35"/>
+<polyline points="820,1094.8 899.8,1015" fill="none" stroke="#aab0b8" stroke-width="0.45"/>
+<polyline points="1311.4,1015 1391.2,1094.8" fill="none" stroke="#aab0b8" stroke-width="0.45"/>
+<polyline points="836.14,1078.66 883.66,1031.14" fill="none" stroke="#12161d" stroke-width="1.6" stroke-linecap="round"/>
+<polyline points="1327.54,1031.14 1375.06,1078.66" fill="none" stroke="#12161d" stroke-width="1.6" stroke-linecap="round"/>
+<text x="845.2" y="1121.68" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#cc2b2b" text-anchor="middle" font-weight="700">PV104</text>
+<text x="1366" y="1121.68" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#cc2b2b" text-anchor="middle" font-weight="700">PV106</text>
+<rect x="924.92" y="1029.28" width="361.37" height="18.48" rx="1.68" ry="1.68" fill="#cdd2d8" stroke="#8f959d" stroke-width="0.25"/>
+<rect x="962.8" y="1072.96" width="285.6" height="6.72" rx="1.26" ry="1.26" fill="#2f6b3a" stroke="#1f4a28" stroke-width="0.25"/>
+<rect x="895.6" y="1093.96" width="420" height="58.8" rx="3.36" ry="3.36" fill="#8e99a6" stroke="#6f7a86" stroke-width="0.25"/>
+<polyline points="1394.56,1038.52 1409.68,1027.6" fill="none" stroke="#9aa0a8" stroke-width="0.2"/>
+<text x="1414.72" y="1032.64" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#3a3f47" text-anchor="start" font-weight="700">display · 2,2</text>
+<polyline points="1394.56,1060.36 1409.68,1057.84" fill="none" stroke="#9aa0a8" stroke-width="0.2"/>
+<text x="1414.72" y="1062.88" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" fill="#6b7178" text-anchor="start" font-weight="400">3 mm de teto</text>
+<polyline points="1394.56,1076.32 1409.68,1088.08" fill="none" stroke="#9aa0a8" stroke-width="0.2"/>
+<text x="1414.72" y="1093.12" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#3a3f47" text-anchor="start" font-weight="700">placa · 0,8</text>
+<polyline points="1394.56,1086.82 1409.68,1118.32" fill="none" stroke="#9aa0a8" stroke-width="0.2"/>
+<text x="1414.72" y="1123.36" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" fill="#6b7178" text-anchor="start" font-weight="400">1,7 mm até a célula</text>
+<polyline points="1394.56,1123.36 1409.68,1148.56" fill="none" stroke="#9aa0a8" stroke-width="0.2"/>
+<text x="1414.72" y="1153.6" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#3a3f47" text-anchor="start" font-weight="700">célula · 7</text>
 <polyline points="788.08,1015 808.24,1015" fill="none" stroke="#6b7178" stroke-width="0.25"/>
 <polyline points="788.08,1167.88 808.24,1167.88" fill="none" stroke="#6b7178" stroke-width="0.25"/>
 <polyline points="798.16,1015 798.16,1167.88" fill="none" stroke="#6b7178" stroke-width="0.25"/>
 <text x="784.72" y="1091.44" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#6b7178" text-anchor="end" font-weight="400">18,2</text>
 <polyline points="820,1178.8 820,1198.96" fill="none" stroke="#6b7178" stroke-width="0.25"/>
-<polyline points="1357.6,1178.8 1357.6,1198.96" fill="none" stroke="#6b7178" stroke-width="0.25"/>
-<polyline points="820,1188.88 1357.6,1188.88" fill="none" stroke="#6b7178" stroke-width="0.25"/>
-<text x="1088.8" y="1173.76" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#6b7178" text-anchor="middle" font-weight="400">64</text>
+<polyline points="1391.2,1178.8 1391.2,1198.96" fill="none" stroke="#6b7178" stroke-width="0.25"/>
+<polyline points="820,1188.88 1391.2,1188.88" fill="none" stroke="#6b7178" stroke-width="0.25"/>
+<text x="1105.6" y="1173.76" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#6b7178" text-anchor="middle" font-weight="400">68</text>
 <text x="820" y="1252.8" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="19" fill="#111111" text-anchor="start" font-weight="700">Corte B-B · pelo comprimento</text>
 <text x="820" y="1286.4" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#6b7178" text-anchor="start" font-weight="400">a faceta com um módulo, a pilha inteira e o USB-C</text>
 <rect x="820" y="1320" width="890.4" height="152.88" rx="0" ry="0" fill="#eceef1" stroke="#aab0b8" stroke-width="0.35"/>
-<rect x="1544.92" y="1303.62" width="131.88" height="16.38" rx="0" ry="0" fill="#eceef1" stroke="#aab0b8" stroke-width="0.35"/>
+<rect x="1557.94" y="1291.02" width="105.84" height="28.98" rx="0" ry="0" fill="#eceef1" stroke="#aab0b8" stroke-width="0.35"/>
 <polyline points="1577.26,1316.64 1644.46,1316.64" fill="none" stroke="#12161d" stroke-width="1.6" stroke-linecap="round"/>
-<text x="1610.86" y="1295.22" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#cc2b2b" text-anchor="middle" font-weight="700">PV101</text>
+<text x="1610.86" y="1282.62" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#cc2b2b" text-anchor="middle" font-weight="700">PV101</text>
 <rect x="877.37" y="1334.28" width="542.39" height="18.48" rx="1.68" ry="1.68" fill="#cdd2d8" stroke="#8f959d" stroke-width="0.25"/>
 <rect x="891.4" y="1377.96" width="798" height="6.72" rx="1.26" ry="1.26" fill="#2f6b3a" stroke="#1f4a28" stroke-width="0.25"/>
-<rect x="974.56" y="1398.96" width="504" height="58.8" rx="3.36" ry="3.36" fill="#8e99a6" stroke="#6f7a86" stroke-width="0.25"/>
+<rect x="1004.8" y="1398.96" width="453.6" height="58.8" rx="3.36" ry="3.36" fill="#8e99a6" stroke="#6f7a86" stroke-width="0.25"/>
 <rect x="1618.34" y="1350.58" width="79.13" height="27.38" rx="2.52" ry="2.52" fill="#c3c8ce" stroke="#8f959d" stroke-width="0.25"/>
-<rect x="1693.6" y="1345.54" width="16.8" height="34.94" rx="0" ry="0" fill="#ffffff" stroke="#cc2b2b" stroke-width="0.3"/>
+<rect x="1693.6" y="1334.87" width="16.8" height="58.8" rx="0" ry="0" fill="#ffffff" stroke="#cc2b2b" stroke-width="0.3"/>
 <text x="1148.57" y="1348.56" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#3a3f47" text-anchor="middle" font-weight="700">display</text>
 <text x="1249.37" y="1372.92" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#3a3f47" text-anchor="middle" font-weight="700">placa · 95</text>
-<text x="1226.56" y="1435.92" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#f2f5f7" text-anchor="middle" font-weight="700">célula · 60</text>
+<text x="1231.6" y="1435.92" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#f2f5f7" text-anchor="middle" font-weight="700">célula · 54</text>
 <text x="1702" y="1494.72" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#cc2b2b" text-anchor="end" font-weight="700">USB-C</text>
 <polyline points="820,1509 820,1529.16" fill="none" stroke="#6b7178" stroke-width="0.25"/>
 <polyline points="1710.4,1509 1710.4,1529.16" fill="none" stroke="#6b7178" stroke-width="0.25"/>
@@ -244,28 +244,28 @@
 <text x="1304" y="1750" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="23" fill="#ffffff" text-anchor="middle" font-weight="700">2</text>
 <text x="1338" y="1750" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="23" fill="#111111" text-anchor="start" font-weight="700">Fixe os seis módulos na tampa</text>
 <text x="1338" y="1776" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#6b7178" text-anchor="start" font-weight="400">2 na faceta, abaixo das teclas, e 2 em cada chanfro</text>
-<rect x="1580" y="1830" width="230.4" height="381.6" rx="25.2" ry="25.2" fill="#eceef1" stroke="#aab0b8" stroke-width="0.5"/>
-<rect x="1580" y="1887.6" width="27" height="216" rx="0" ry="0" fill="#e0e3e8" stroke="#b6bcc4" stroke-width="0.35"/>
-<rect x="1783.4" y="1887.6" width="27" height="216" rx="0" ry="0" fill="#e0e3e8" stroke="#b6bcc4" stroke-width="0.35"/>
-<rect x="1594.4" y="2140.68" width="201.6" height="56.52" rx="5.76" ry="5.76" fill="#e0e3e8" stroke="#b6bcc4" stroke-width="0.35"/>
-<rect x="1635.91" y="1866.36" width="130.61" height="215.28" rx="2.16" ry="2.16" fill="none" stroke="#b6bcc4" stroke-width="0.35"/>
-<rect x="1636.88" y="2088.12" width="20.16" height="20.16" rx="1.8" ry="1.8" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
-<rect x="1685.12" y="2088.12" width="20.16" height="20.16" rx="1.8" ry="1.8" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
-<rect x="1733.36" y="2088.12" width="20.16" height="20.16" rx="1.8" ry="1.8" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
+<rect x="1580" y="1830" width="244.8" height="381.6" rx="25.2" ry="25.2" fill="#eceef1" stroke="#aab0b8" stroke-width="0.5"/>
+<rect x="1580" y="1887.6" width="34.2" height="216" rx="0" ry="0" fill="#e0e3e8" stroke="#b6bcc4" stroke-width="0.35"/>
+<rect x="1790.6" y="1887.6" width="34.2" height="216" rx="0" ry="0" fill="#e0e3e8" stroke="#b6bcc4" stroke-width="0.35"/>
+<rect x="1608.44" y="2146.26" width="187.92" height="45.36" rx="5.76" ry="5.76" fill="#e0e3e8" stroke="#b6bcc4" stroke-width="0.35"/>
+<rect x="1643.11" y="1866.36" width="130.61" height="215.28" rx="2.16" ry="2.16" fill="none" stroke="#b6bcc4" stroke-width="0.35"/>
+<rect x="1644.08" y="2088.12" width="20.16" height="20.16" rx="1.8" ry="1.8" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
+<rect x="1692.32" y="2088.12" width="20.16" height="20.16" rx="1.8" ry="1.8" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
+<rect x="1740.56" y="2088.12" width="20.16" height="20.16" rx="1.8" ry="1.8" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
 <circle cx="1599.8" cy="1849.8" r="3.96" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
-<circle cx="1790.6" cy="1849.8" r="3.96" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
+<circle cx="1805" cy="1849.8" r="3.96" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
 <circle cx="1599.8" cy="2191.8" r="3.96" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
-<circle cx="1790.6" cy="2191.8" r="3.96" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
-<rect x="1609.88" y="2154.54" width="82.8" height="28.8" rx="1.44" ry="1.44" fill="#12161d" stroke="#cc2b2b" stroke-width="0.6"/>
-<rect x="1697.72" y="2154.54" width="82.8" height="28.8" rx="1.44" ry="1.44" fill="#12161d" stroke="#cc2b2b" stroke-width="0.6"/>
-<rect x="1583.32" y="1903.92" width="20.36" height="82.8" rx="1.44" ry="1.44" fill="#12161d" stroke="#cc2b2b" stroke-width="0.6"/>
-<rect x="1583.32" y="2004.48" width="20.36" height="82.8" rx="1.44" ry="1.44" fill="#12161d" stroke="#cc2b2b" stroke-width="0.6"/>
-<rect x="1786.72" y="1903.92" width="20.36" height="82.8" rx="1.44" ry="1.44" fill="#12161d" stroke="#cc2b2b" stroke-width="0.6"/>
-<rect x="1786.72" y="2004.48" width="20.36" height="82.8" rx="1.44" ry="1.44" fill="#12161d" stroke="#cc2b2b" stroke-width="0.6"/>
+<circle cx="1805" cy="2191.8" r="3.96" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
+<rect x="1617.08" y="2154.54" width="82.8" height="28.8" rx="1.44" ry="1.44" fill="#12161d" stroke="#cc2b2b" stroke-width="0.6"/>
+<rect x="1704.92" y="2154.54" width="82.8" height="28.8" rx="1.44" ry="1.44" fill="#12161d" stroke="#cc2b2b" stroke-width="0.6"/>
+<rect x="1586.92" y="1903.92" width="20.36" height="82.8" rx="1.44" ry="1.44" fill="#12161d" stroke="#cc2b2b" stroke-width="0.6"/>
+<rect x="1586.92" y="2004.48" width="20.36" height="82.8" rx="1.44" ry="1.44" fill="#12161d" stroke="#cc2b2b" stroke-width="0.6"/>
+<rect x="1797.52" y="1903.92" width="20.36" height="82.8" rx="1.44" ry="1.44" fill="#12161d" stroke="#cc2b2b" stroke-width="0.6"/>
+<rect x="1797.52" y="2004.48" width="20.36" height="82.8" rx="1.44" ry="1.44" fill="#12161d" stroke="#cc2b2b" stroke-width="0.6"/>
 <text x="1562" y="1952.52" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="18" fill="#cc2b2b" text-anchor="end" font-weight="700">◀</text>
 <text x="1562" y="2053.08" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="18" fill="#cc2b2b" text-anchor="end" font-weight="700">◀</text>
-<text x="1828.4" y="1952.52" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="18" fill="#cc2b2b" text-anchor="start" font-weight="700">▶</text>
-<text x="1828.4" y="2053.08" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="18" fill="#cc2b2b" text-anchor="start" font-weight="700">▶</text>
+<text x="1842.8" y="1952.52" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="18" fill="#cc2b2b" text-anchor="start" font-weight="700">▶</text>
+<text x="1842.8" y="2053.08" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="18" fill="#cc2b2b" text-anchor="start" font-weight="700">▶</text>
 <text x="1569.2" y="2174.34" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#cc2b2b" text-anchor="end" font-weight="700">faceta ▶</text>
 <text x="1320" y="2230" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="17" fill="#3a3f47" text-anchor="start" font-weight="400">Cada módulo vai no seu bolso da tampa, sobre fita dupla-face,</text>
 <text x="1320" y="2256" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="17" fill="#3a3f47" text-anchor="start" font-weight="400">com os fios passando pelos furos do fundo do bolso. Uma</text>
@@ -361,7 +361,7 @@
 <circle cx="1652.96" cy="3487.6" r="6.48" fill="#d8dce1" stroke="#9aa0a8" stroke-width="0.3"/>
 <circle cx="1701.2" cy="3487.6" r="6.48" fill="#d8dce1" stroke="#9aa0a8" stroke-width="0.3"/>
 <circle cx="1749.44" cy="3487.6" r="6.48" fill="#d8dce1" stroke="#9aa0a8" stroke-width="0.3"/>
-<rect x="1474.4" y="3322" width="129.6" height="216" rx="7.2" ry="7.2" fill="#8e99a6" stroke="#6f7a86" stroke-width="0.4"/>
+<rect x="1474.4" y="3322" width="180" height="194.4" rx="7.2" ry="7.2" fill="#8e99a6" stroke="#6f7a86" stroke-width="0.4"/>
 <polyline points="1604,3539.44 1676.79,3539.44" fill="none" stroke="#6f7a86" stroke-width="1.2"/>
 <text x="1539.2" y="3314.8" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#3a3f47" text-anchor="middle" font-weight="700">célula LiPo</text>
 <text x="1320" y="3650" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="17" fill="#3a3f47" text-anchor="start" font-weight="400">J102 fica em (13,5; 80,4), em pé, com a boca para a</text>
@@ -376,55 +376,55 @@
 <text x="84" y="3880" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="23" fill="#ffffff" text-anchor="middle" font-weight="700">7</text>
 <text x="118" y="3880" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="23" fill="#111111" text-anchor="start" font-weight="700">Assente a placa na cavidade</text>
 <text x="118" y="3906" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#6b7178" text-anchor="start" font-weight="400">dois parafusos M2, em (3,2; 7) e (14,4; 91,7) da placa</text>
-<rect x="360" y="3960" width="230.4" height="381.6" rx="25.2" ry="25.2" fill="#eceef1" stroke="#aab0b8" stroke-width="0.5"/>
-<rect x="360" y="4017.6" width="27" height="216" rx="0" ry="0" fill="#e0e3e8" stroke="#b6bcc4" stroke-width="0.35"/>
-<rect x="563.4" y="4017.6" width="27" height="216" rx="0" ry="0" fill="#e0e3e8" stroke="#b6bcc4" stroke-width="0.35"/>
-<rect x="374.4" y="4270.68" width="201.6" height="56.52" rx="5.76" ry="5.76" fill="#e0e3e8" stroke="#b6bcc4" stroke-width="0.35"/>
-<rect x="415.91" y="3996.36" width="130.61" height="215.28" rx="2.16" ry="2.16" fill="none" stroke="#b6bcc4" stroke-width="0.35"/>
-<rect x="416.88" y="4218.12" width="20.16" height="20.16" rx="1.8" ry="1.8" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
-<rect x="465.12" y="4218.12" width="20.16" height="20.16" rx="1.8" ry="1.8" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
-<rect x="513.36" y="4218.12" width="20.16" height="20.16" rx="1.8" ry="1.8" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
+<rect x="360" y="3960" width="244.8" height="381.6" rx="25.2" ry="25.2" fill="#eceef1" stroke="#aab0b8" stroke-width="0.5"/>
+<rect x="360" y="4017.6" width="34.2" height="216" rx="0" ry="0" fill="#e0e3e8" stroke="#b6bcc4" stroke-width="0.35"/>
+<rect x="570.6" y="4017.6" width="34.2" height="216" rx="0" ry="0" fill="#e0e3e8" stroke="#b6bcc4" stroke-width="0.35"/>
+<rect x="388.44" y="4276.26" width="187.92" height="45.36" rx="5.76" ry="5.76" fill="#e0e3e8" stroke="#b6bcc4" stroke-width="0.35"/>
+<rect x="423.11" y="3996.36" width="130.61" height="215.28" rx="2.16" ry="2.16" fill="none" stroke="#b6bcc4" stroke-width="0.35"/>
+<rect x="424.08" y="4218.12" width="20.16" height="20.16" rx="1.8" ry="1.8" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
+<rect x="472.32" y="4218.12" width="20.16" height="20.16" rx="1.8" ry="1.8" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
+<rect x="520.56" y="4218.12" width="20.16" height="20.16" rx="1.8" ry="1.8" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
 <circle cx="379.8" cy="3979.8" r="3.96" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
-<circle cx="570.6" cy="3979.8" r="3.96" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
+<circle cx="585" cy="3979.8" r="3.96" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
 <circle cx="379.8" cy="4321.8" r="3.96" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
-<circle cx="570.6" cy="4321.8" r="3.96" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
-<rect x="367.2" y="3967.2" width="216" height="367.2" rx="18" ry="18" fill="none" stroke="#6b7178" stroke-width="0.3" stroke-dasharray="1.2 1.2"/>
-<rect x="414" y="3990.6" width="122.4" height="342" rx="7.2" ry="7.2" fill="#2f6b3a" stroke="#1f4a28" stroke-width="0.4"/>
-<circle cx="425.52" cy="4015.8" r="3.96" fill="#f5f6f8" stroke="#1f4a28" stroke-width="0.3"/>
-<circle cx="465.84" cy="4320.72" r="3.96" fill="#f5f6f8" stroke="#1f4a28" stroke-width="0.3"/>
-<rect x="475.2" y="4265.1" width="61.2" height="45" rx="2.16" ry="2.16" fill="#c9ced4" fill-opacity="0.55" stroke="#9aa0a8" stroke-width="0.3"/>
-<rect x="435.85" y="4026.6" width="36.72" height="38.16" rx="2.16" ry="2.16" fill="#c9ced4" fill-opacity="0.55" stroke="#9aa0a8" stroke-width="0.3"/>
-<rect x="451.8" y="3990.78" width="19.8" height="12.6" rx="1.44" ry="1.44" fill="#e9e4d7" stroke="#8d887c" stroke-width="0.3" stroke-dasharray="none"/>
-<rect x="416.77" y="4042.62" width="16.56" height="16.92" rx="1.44" ry="1.44" fill="#e9e4d7" stroke="#8d887c" stroke-width="0.3" stroke-dasharray="none"/>
-<rect x="416.77" y="4091.04" width="16.56" height="25.92" rx="1.44" ry="1.44" fill="#e9e4d7" stroke="#8d887c" stroke-width="0.3" stroke-dasharray="none"/>
-<rect x="495" y="4170.6" width="25.2" height="14.4" rx="1.44" ry="1.44" fill="#e9e4d7" stroke="#8d887c" stroke-width="0.3" stroke-dasharray="none"/>
-<rect x="450.79" y="4262.4" width="23.62" height="35.28" rx="1.44" ry="1.44" fill="#e9e4d7" stroke="#8d887c" stroke-width="0.3" stroke-dasharray="none"/>
-<rect x="418.25" y="4302.14" width="38.3" height="33.91" rx="1.44" ry="1.44" fill="#e9e4d7" stroke="#8d887c" stroke-width="0.3" stroke-dasharray="none"/>
-<circle cx="426.96" cy="4228.2" r="6.48" fill="#d8dce1" stroke="#9aa0a8" stroke-width="0.3"/>
-<circle cx="475.2" cy="4228.2" r="6.48" fill="#d8dce1" stroke="#9aa0a8" stroke-width="0.3"/>
-<circle cx="523.44" cy="4228.2" r="6.48" fill="#d8dce1" stroke="#9aa0a8" stroke-width="0.3"/>
-<rect x="415.8" y="3996" width="7.2" height="7.2" rx="1.08" ry="1.08" fill="#9aa0a8"/>
-<rect x="527.4" y="3996" width="7.2" height="7.2" rx="1.08" ry="1.08" fill="#9aa0a8"/>
-<rect x="527.4" y="4316.4" width="7.2" height="7.2" rx="1.08" ry="1.08" fill="#9aa0a8"/>
-<rect x="415.8" y="4293" width="7.2" height="7.2" rx="1.08" ry="1.08" fill="#9aa0a8"/>
+<circle cx="585" cy="4321.8" r="3.96" fill="#ffffff" stroke="#9aa0a8" stroke-width="0.3"/>
+<rect x="367.2" y="3967.2" width="230.4" height="367.2" rx="18" ry="18" fill="none" stroke="#6b7178" stroke-width="0.3" stroke-dasharray="1.2 1.2"/>
+<rect x="421.2" y="3990.6" width="122.4" height="342" rx="7.2" ry="7.2" fill="#2f6b3a" stroke="#1f4a28" stroke-width="0.4"/>
+<circle cx="432.72" cy="4015.8" r="3.96" fill="#f5f6f8" stroke="#1f4a28" stroke-width="0.3"/>
+<circle cx="473.04" cy="4320.72" r="3.96" fill="#f5f6f8" stroke="#1f4a28" stroke-width="0.3"/>
+<rect x="482.4" y="4265.1" width="61.2" height="45" rx="2.16" ry="2.16" fill="#c9ced4" fill-opacity="0.55" stroke="#9aa0a8" stroke-width="0.3"/>
+<rect x="443.05" y="4026.6" width="36.72" height="38.16" rx="2.16" ry="2.16" fill="#c9ced4" fill-opacity="0.55" stroke="#9aa0a8" stroke-width="0.3"/>
+<rect x="459" y="3990.78" width="19.8" height="12.6" rx="1.44" ry="1.44" fill="#e9e4d7" stroke="#8d887c" stroke-width="0.3" stroke-dasharray="none"/>
+<rect x="423.97" y="4042.62" width="16.56" height="16.92" rx="1.44" ry="1.44" fill="#e9e4d7" stroke="#8d887c" stroke-width="0.3" stroke-dasharray="none"/>
+<rect x="423.97" y="4091.04" width="16.56" height="25.92" rx="1.44" ry="1.44" fill="#e9e4d7" stroke="#8d887c" stroke-width="0.3" stroke-dasharray="none"/>
+<rect x="502.2" y="4170.6" width="25.2" height="14.4" rx="1.44" ry="1.44" fill="#e9e4d7" stroke="#8d887c" stroke-width="0.3" stroke-dasharray="none"/>
+<rect x="457.99" y="4262.4" width="23.62" height="35.28" rx="1.44" ry="1.44" fill="#e9e4d7" stroke="#8d887c" stroke-width="0.3" stroke-dasharray="none"/>
+<rect x="425.45" y="4302.14" width="38.3" height="33.91" rx="1.44" ry="1.44" fill="#e9e4d7" stroke="#8d887c" stroke-width="0.3" stroke-dasharray="none"/>
+<circle cx="434.16" cy="4228.2" r="6.48" fill="#d8dce1" stroke="#9aa0a8" stroke-width="0.3"/>
+<circle cx="482.4" cy="4228.2" r="6.48" fill="#d8dce1" stroke="#9aa0a8" stroke-width="0.3"/>
+<circle cx="530.64" cy="4228.2" r="6.48" fill="#d8dce1" stroke="#9aa0a8" stroke-width="0.3"/>
+<rect x="423" y="3996" width="7.2" height="7.2" rx="1.08" ry="1.08" fill="#9aa0a8"/>
+<rect x="534.6" y="3996" width="7.2" height="7.2" rx="1.08" ry="1.08" fill="#9aa0a8"/>
+<rect x="534.6" y="4316.4" width="7.2" height="7.2" rx="1.08" ry="1.08" fill="#9aa0a8"/>
+<rect x="423" y="4293" width="7.2" height="7.2" rx="1.08" ry="1.08" fill="#9aa0a8"/>
 <polyline points="367.2,3972.96 367.2,3981.6" fill="none" stroke="#6b7178" stroke-width="0.25"/>
-<polyline points="414,3972.96 414,3981.6" fill="none" stroke="#6b7178" stroke-width="0.25"/>
-<polyline points="367.2,3977.28 414,3977.28" fill="none" stroke="#6b7178" stroke-width="0.25"/>
-<text x="390.6" y="3970.8" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#6b7178" text-anchor="middle" font-weight="400">13</text>
-<polyline points="536.4,3972.96 536.4,3981.6" fill="none" stroke="#6b7178" stroke-width="0.25"/>
-<polyline points="583.2,3972.96 583.2,3981.6" fill="none" stroke="#6b7178" stroke-width="0.25"/>
-<polyline points="536.4,3977.28 583.2,3977.28" fill="none" stroke="#6b7178" stroke-width="0.25"/>
-<text x="559.8" y="3970.8" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#6b7178" text-anchor="middle" font-weight="400">13</text>
-<polyline points="582.48,3967.2 591.12,3967.2" fill="none" stroke="#6b7178" stroke-width="0.25"/>
-<polyline points="582.48,3990.6 591.12,3990.6" fill="none" stroke="#6b7178" stroke-width="0.25"/>
-<polyline points="586.8,3967.2 586.8,3990.6" fill="none" stroke="#6b7178" stroke-width="0.25"/>
-<text x="592.56" y="3978.9" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#6b7178" text-anchor="start" font-weight="400">6,5</text>
-<text x="100" y="4360" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="17" fill="#3a3f47" text-anchor="start" font-weight="400">A cavidade é 60 × 102 e a placa é 34 × 95: sobram 13 mm</text>
+<polyline points="421.2,3972.96 421.2,3981.6" fill="none" stroke="#6b7178" stroke-width="0.25"/>
+<polyline points="367.2,3977.28 421.2,3977.28" fill="none" stroke="#6b7178" stroke-width="0.25"/>
+<text x="394.2" y="3970.8" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#6b7178" text-anchor="middle" font-weight="400">15</text>
+<polyline points="543.6,3972.96 543.6,3981.6" fill="none" stroke="#6b7178" stroke-width="0.25"/>
+<polyline points="597.6,3972.96 597.6,3981.6" fill="none" stroke="#6b7178" stroke-width="0.25"/>
+<polyline points="543.6,3977.28 597.6,3977.28" fill="none" stroke="#6b7178" stroke-width="0.25"/>
+<text x="570.6" y="3970.8" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#6b7178" text-anchor="middle" font-weight="400">15</text>
+<polyline points="596.88,3967.2 605.52,3967.2" fill="none" stroke="#6b7178" stroke-width="0.25"/>
+<polyline points="596.88,3990.6 605.52,3990.6" fill="none" stroke="#6b7178" stroke-width="0.25"/>
+<polyline points="601.2,3967.2 601.2,3990.6" fill="none" stroke="#6b7178" stroke-width="0.25"/>
+<text x="606.96" y="3978.9" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" fill="#6b7178" text-anchor="start" font-weight="400">6,5</text>
+<text x="100" y="4360" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="17" fill="#3a3f47" text-anchor="start" font-weight="400">A cavidade é 64 × 102 e a placa é 34 × 95: sobram 15 mm</text>
 <text x="100" y="4386" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="17" fill="#3a3f47" text-anchor="start" font-weight="400">de cada lado, 6,5 em cima (o berço da antena externa) e 0,5</text>
-<text x="100" y="4412" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="17" fill="#3a3f47" text-anchor="start" font-weight="400">embaixo, para a boca do USB-C chegar ao entalhe da parede,</text>
-<text x="100" y="4438" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="17" fill="#3a3f47" text-anchor="start" font-weight="400">que tem uma porta por fora. Os dois parafusos M2 entram nas</text>
+<text x="100" y="4412" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="17" fill="#3a3f47" text-anchor="start" font-weight="400">embaixo, para a boca do USB-C chegar à abertura da parede,</text>
+<text x="100" y="4438" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="17" fill="#3a3f47" text-anchor="start" font-weight="400">fechada por um tampão de TPU. Dois M2 × 6 entram nas</text>
 <text x="100" y="4464" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="17" fill="#3a3f47" text-anchor="start" font-weight="400">bossas dos furos da placa; quatro pilares apoiam os cantos.</text>
-<text x="100" y="4490" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="17" fill="#3a3f47" text-anchor="start" font-weight="400">A tampa fecha com quatro M2 nos cantos.</text>
+<text x="100" y="4490" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="17" fill="#3a3f47" text-anchor="start" font-weight="400">A tampa fecha com quatro M2 × 8 nos cantos.</text>
 <rect x="1260" y="3830" width="1180" height="680" rx="14" fill="#f5f6f8" stroke="#d7dae0" stroke-width="1.5"/>
 <circle cx="1304" cy="3872" r="21" fill="#111111"/>
 <text x="1304" y="3880" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="23" fill="#ffffff" text-anchor="middle" font-weight="700">8</text>

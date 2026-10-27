@@ -10,8 +10,18 @@ Revisão completa de 2026-09-18: análise do legacy e do port, migração para o
 
 - **`hardware_gnssbike/caixa/caixa_cad.py`: a caixa montada em sólidos.**
   - **Como funciona:** repete o desenho do `make_caixa.py` com cada primitiva virando sólido do CadQuery e monta a placa com o corpo real de cada componente (um nó do GLB por referência, pelo `por_ref` novo do `make_3d.caixas_das_pecas()` e do `jumpers_da_montagem()`). Também entram a tela, a célula, as teclas, os módulos, a porta, os parafusos e os plugues encaixados, com as cotas montadas dos desenhos da JST.
-  - **O que mede:** a folga exata de cada par (OCCT `BRepExtrema`), o que se sobrepõe e os balanços de impressão por região.
-  - **O que achou (2026-10-26) e a caixa ainda não está pronta para imprimir:**
+  - **O que mede:** 12 regras, como o dry run do gabinete da BC-250:
+    - sólidos fechados e furos da placa nas bossas;
+    - a folga exata de cada par (OCCT `BRepExtrema`) e o que se sobrepõe;
+    - os módulos dos chanfros, os plugues encaixados (com as cotas montadas da JST), a capa de um cabo USB-C e a dobra das fitas da tela;
+    - quanto morde cada parafuso e o caminho da chave;
+    - a montagem na ordem, sem nada atravessar nada;
+    - as janelas de luz e a cola das vedações;
+    - os balanços de impressão por região, a mesa e STL estanques.
+
+    Separa o que é da caixa do que é da placa, e só grava os arquivos para imprimir (STL e STEP de cada peça impressa, DXF das peças cortadas) quando todas as regras da caixa passam. Com `--imagens`, a montagem passo a passo em 12 imagens, em `docs/img/hardware/montagem/` ([13](hardware_gnssbike/13-montagem-da-caixa.md)).
+  - **Documento novo:** [13 · Montagem da caixa](hardware_gnssbike/13-montagem-da-caixa.md), com a ordem de montagem, as peças, os materiais e o procedimento para fixar e vedar os painéis.
+  - **O que achou primeiro (2026-10-26), tudo corrigido no mesmo dia, menos o último, que é da placa:**
     - os bolsos dos módulos dos chanfros furam o pé do chanfro;
     - as orelhas da dobradiça da porta USB ficam soltas;
     - a tampa pede cerca de 3.000 mm² de suporte em qualquer orientação;
@@ -236,7 +246,17 @@ Revisão completa de 2026-09-18: análise do legacy e do port, migração para o
 
 ### Mudado
 
-- **A bateria é pronta, do AliExpress** (requisito do dono, 2026-10-26): LiPo 703660 (7 × 36 × 60 mm), 2000 mAh, com PCM, de preferência com 3 fios (NTC de 10 kΩ), no lugar do pack sob encomenda. O dono crimpa a SHR-06V-S-B no cabo dela pela pinagem do `J102`. O B do NTC vai no `thermistor-beta` do devicetree; sem NTC, `thermistor-ohms = <0>` faz o driver do NCS desligar a leitura de temperatura.
+- **A caixa cabe tudo e passa em todas as regras da medição em sólidos** (2026-10-26). O dono pediu a caixa com a tela JDI que comprou, a placa, a bateria 705050, os seis painéis, as teclas à prova d'água e as janelas do sensor de luz e do LED RGB, validada como o gabinete da BC-250. O que mudou:
+  - **Largura e chanfro:** a caixa foi de 64 para **68** mm de largura e o chanfro de 7,5 para 9,5 mm, com o módulo 1,3 mm acima do meio da rampa. O bolso de cada módulo dos chanfros furava o pé do chanfro: o canto ficava 1,38 mm abaixo dele, e o módulo apoiava na parede da concha.
+  - **Faceta:** virou peça à parte, colada na tampa plana com dois pinos de filamento. A tampa imprime de cabeça para baixo sem suporte, e os dois parafusos de canto que a faceta enterrava ficaram livres.
+  - **USB-C:** a porta de orelhas soltas deu lugar a uma abertura de 13 × 7 mm, do tamanho da capa de um cabo, fechada por um tampão de TPU. O plugue agora entra até o fim.
+  - **Célula:** três nervuras para a 705050, com a nervura do fundo sobre as laterais, porque encostada só na quina deixava uma aresta de quatro faces.
+  - **Parafusos e teclas:** M2 × 8 na tampa e M2 × 6 na placa; a tecla 0,05 mm mais curta.
+  - **Dry run de retângulos:** passou a medir o material sob o bolso, acima do pé do chanfro.
+  - **Arquivos:** o `make_caixa.py` só desenha o PDF e as vistas. Os STL e STEP para imprimir, e os DXF das peças cortadas, saem do `caixa_cad.py`.
+
+  Detalhes em [12, parte 11](hardware_gnssbike/12-revisao-da-caixa.md#as-correções-de-2026-10-26) e em [13](hardware_gnssbike/13-montagem-da-caixa.md).
+- **A bateria é pronta, do AliExpress** (requisito do dono, 2026-10-26): LiPo **705050** (7 × 50 × 50 mm), 2500 mAh, com PCM, no lugar do pack sob encomenda. A 703660 não cabia: com o PCM dobrado ela mede 61 a 64 mm, e entre as nervuras havia 60,5. O dono crimpa a SHR-06V-S-B no cabo dela pela pinagem do `J102`. Com 3 fios, o B do NTC vai no `thermistor-beta` do devicetree; com 2, um NTC avulso de 10 kΩ B3380 é colado nela; sem NTC, `thermistor-ohms = <0>` faz o driver do NCS desligar a leitura de temperatura.
 - **O que o dono já comprou sai dos pedidos** (`mpn.JA_COMPRADO`): a tela JDI (AliExpress, 2026-10-21) e o módulo ME54BS13 (2026-10-26) não entram no pedido da Mouser nem no da LCSC e da DigiKey, e os dois scripts os listam à parte. No pedido da Mouser de 2026-10-26, o TLV7031 (`U105`) foi para a LCSC: a Mouser zerou, com prazo de 140 dias. As planilhas do `mouser.py` passam para `fabricacao/mouser/`, porque as do `lcsc_digikey.py`, que são as da compra, têm os mesmos nomes.
 - **O dry run da placa mede as 32 regras** e não deixa nenhuma sem medida: RF2 (ponta de RF na borda), RF6 (terra sob o receptor), AL3 (nó de chaveamento) e AL4 (resistência em série no `VCC` do GNSS, pela rede de cobre resolvida) passam a ser medidas; a AL1 mede de borda a borda das ilhas e aplica ao módulo os 0,5 mm da ficha, que não aplicava; a AL2 usa o cobre de cada camada (15,2 µm por dentro) e o `3V0` a 200 mA, o máximo do BUCK2; e entram a US2 (comprimento do par USB) e a FA1 (via em ilha só com POFV no pedido). Os desvios que o dono aceitou com conferência de bancada (o corpo da tela e a fita da luz na RF9, o `C210` na AL1) aparecem como desvio, nem cumprida nem violada.
 - **A colocação e as regras da placa nova, pelo que o roteamento achou** (2026-10-19, [`cad/README`](hardware_gnssbike/cad/README.md#verificação)). A largura de cada trilho sai da corrente dele pela IPC-2221 (cobre de 35 µm, 10 °C): 0,25 mm para os de centenas de mA e para o `3V0`, largura de sinal para os de microampères, e os trilhos de carga (`VBUS`, `VSYS`, `VBAT`, `VBAT_SYS`, `VBAT_CELULA`) só nas faces de fora; o `VSYS` passa a 0,5 A e a `VBUSOUT` a 0,1 A no dry run, pelo que passa no pino ([02](hardware_gnssbike/02-calculos.md#corrente-por-trilho-e-largura-de-trilha)). O pad central do nPM1300 ganha as 9 vias térmicas do layout de referência da Nordic, e a `AL6` as cobra; as vias, cobertas de máscara, guardam só o isolamento elétrico das ilhas. Um corredor de sinais na borda esquerda fica livre de peças (decisão do dono); o ADP5091 se afasta 1,5 mm do nPM1300; o `RT101` segue o `U103` e sai de baixo do pad central do carregador; os indutores dos três conversores viram o pad de chaveamento para o pino `SW`, e cada chip leva o seu desacoplamento junto. Na `In2.Cu` o roteador prefere andar ao longo da placa.

@@ -27,12 +27,12 @@ Registro que saiu do [`CLAUDE.md`](../../CLAUDE.md) em 2026-10-16 (era a seção
   - **Pedido da JDI com a LCSC primeiro, sem frete:** US$ 165,12 para 2 placas; US$ 369,21 para 5, as planilhas que estão em `fabricacao/`. O dono compra na LCSC e na DigiKey: as planilhas do caminho da Mouser e as da Sharp foram para a Lixeira, e o `mouser.py` agora grava em `fabricacao/mouser/`.
   - **nPM1300:** zerou na LCSC e na JLCPCB.
   - **Módulo ME54BS13:** o dono comprou. Com a JDI, fica em `mpn.JA_COMPRADO`, fora dos pedidos.
-  - **Caixa montada em sólidos (`caixa/caixa_cad.py`, venv com CadQuery do dono):** a caixa **não está pronta para imprimir**.
-    - Os STL saíam espelhados (corrigido).
-    - Bloqueios que ficam: os bolsos dos módulos dos chanfros furam o pé do chanfro; as orelhas da dobradiça da porta USB estão soltas; a tampa sem face plana para a mesa; as nervuras para a 705050.
-    - Na placa: o plugue da bateria no `J102` apoia no `R606` e no `R114`.
-    - Decisões do dono em [12, parte 11](../../hardware_gnssbike/12-revisao-da-caixa.md#11--a-caixa-montada-em-sólidos).
-  - **Bateria, requisito do dono:** pronta, do AliExpress, 703660 (7 × 36 × 60 mm), 2000 mAh, com PCM, e não sob encomenda. O dono crimpa o SH do `J102` no cabo dela. O B do NTC dela vai no `thermistor-beta` (hoje 3380), ou `thermistor-ohms = <0>` se vier sem NTC.
+  - **Caixa montada em sólidos (`caixa/caixa_cad.py`, venv com CadQuery do dono):** **pronta para imprimir a primeira prova**.
+    - O dono pediu a caixa com a JDI, a placa, a 705050, os seis painéis, as teclas à prova d'água e as janelas de luz, validada como a da BC-250.
+    - Correções: os STL saíam espelhados; caixa de 68 com chanfro de 9,5 e o módulo 1,3 mm acima do meio da rampa (o bolso furava o pé do chanfro); faceta como peça à parte colada na tampa plana; tampão de TPU numa abertura de 13 × 7 no lugar da porta de orelhas soltas; nervuras da 705050; M2 × 8 e M2 × 6.
+    - Resultado: 14 regras em sólidos cumpridas e os STL, STEP e DXF para imprimir; 12/0/1 no dry run de retângulos; a montagem em 12 imagens ([13](../../hardware_gnssbike/13-montagem-da-caixa.md)).
+    - Pendentes: na placa, o plugue da bateria no `J102` apoia no `R606` e no `R114`; a dobra das fitas da tela, medida com a tela na mão; a junta da partição e as membranas dos furos, decisões do dono.
+  - **Bateria, requisito do dono:** pronta, do AliExpress, 705050 (7 × 50 × 50 mm), 2500 mAh, com PCM, e não sob encomenda. O dono crimpa o SH do `J102` no cabo dela. Com 3 fios, o B do NTC dela vai no `thermistor-beta` (hoje 3380); com 2, um NTC avulso de 10 kΩ B3380 colado nela.
 - **Em aberto da fase 6:** o teste com cabo (o `$QRY` foi respondido em 2026-09-23).
 - **Ordem proposta do que falta:**
 

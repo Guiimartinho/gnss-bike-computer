@@ -397,7 +397,7 @@ flowchart LR
 | Carga dupla | nPM1300 e ADP5091 (era o AEM10900) na mesma célula, em bancada: bloqueio pelo VBUSOUT, fim de carga, medição, temperatura, corrente de pico do painel ([15](15-avaliacao-componentes.md#bancada-antes-do-layout)) |
 | Display | a JDI saiu de venda: comprar todas as telas do lote, mais duas de reserva (decisão D1); medir a dobra das fitas com a tela na mão; com o Azumo, a polaridade do LED por teste de diodo e conferir com a Azumo o que o código 11103-06 entrega ([19](19-lista-de-compras.md#antes-de-fechar-o-pedido)) |
 | Antena GNSS de parede | fornecedor de antena sob medida para a segunda versão |
-| Bateria | pronta, do AliExpress: 703660 com proteção, de preferência com NTC (3 fios); o B do NTC vai no devicetree |
+| Bateria | pronta, do AliExpress: 705050 (2500 mAh) com proteção e NTC (3 fios, ou um NTC avulso colado nela); o B do NTC vai no devicetree |
 | Mecânica | caixa, janela dos painéis, vedação, fixação da placa e dos painéis |
 | Estoque | resolvido na [lista de compras](19-lista-de-compras.md#trocas) (BMI270 e, desde 2026-09-24, MMC5603NJ); a lista inteira é conferida de novo no dia do pedido, e faltam códigos da LCSC em 48 resistores |
 | Colhedor solar | o AEM10900 saiu em 2026-09-24; o ADP5091 tem código na LCSC (C579259), com preço e estoque não conferidos ([19](19-lista-de-compras.md#energia)) |

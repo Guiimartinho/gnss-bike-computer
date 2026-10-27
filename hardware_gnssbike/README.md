@@ -78,8 +78,10 @@ fontes, cada um na sua pasta (2026-09-26):
 | [09 · Dry-run da placa](09-dry-run-da-pcb.md) | as regras das fichas e da IPC-2221 medidas no arquivo de CAD, com o que passa, o que falha e o que ninguém mediu |
 | [10 · Dry-run de 2026-09-26](10-dry-run-2026-09-26.md) | placa roteada, esquemático, mecânica e contas, em três análises independentes: o que foi corrigido no dia e o que fica para o dono |
 | [11 · Revisão do esquemático](11-revisao-do-esquematico.md) | a revisão de 2026-10-18 antes da fábrica: 6 bloqueios, 2 peças fora de venda ou em fim de vida, 15 graves, a correção de cada um e as decisões do dono |
+| [12 · Revisão da caixa](12-revisao-da-caixa.md) | a caixa parte por parte (2026-10-18), e montada em sólidos de CAD com cada componente no tamanho real (2026-10-26): o que estava errado e o que mudou |
+| [13 · Montagem da caixa](13-montagem-da-caixa.md) | a ordem de montagem com uma imagem 3D por passo, as peças e os materiais, e como fixar e vedar os painéis solares |
 | [CAD](cad/README.md) | como o esquemático e a placa são gerados, e como se confere cada etapa |
-| [Caixa](caixa/README.md) | a proposta de caixa em volta da placa: o gerador, o dry run de 13 regras, o PDF e os STL |
+| [Caixa](caixa/README.md) | a proposta de caixa em volta da placa: o gerador, o dry run de 13 regras, a medição em sólidos com 12 regras, o PDF, e os STL e STEP para imprimir |
 
 ## O aparelho em blocos
 
@@ -222,7 +224,8 @@ E quatro contas estavam erradas, com a pior no calor: dentro da caixa não é
 e não vira química na célula** — 1,89 W, que põem a caixa em **45,1 °C** a
 25 °C de ambiente (44,7 na caixa do conceito, de 192 cm²; a proposta de
 62 × 106 × 17 tem 189; a de 64 × 106 × 18,2, de 2026-10-19, tem 198 cm² e
-dá 44,1), empate com o corte do JEITA **antes de qualquer sol**.
+dá 44,1; a de 68 × 106 × 18,2, de 2026-10-26, tem 207 cm² e dá 43,2), quase
+no corte do JEITA **antes de qualquer sol**.
 
 ### O que os dry-runs deixaram para trás
 
@@ -275,7 +278,8 @@ esquemático não está pronto para virar layout**.
 - [ ] **Calor do carregador na caixa vedada** — 1,50 W no pior caso põem a junção perto de 73 °C e a caixa inteira de 8 a 16 °C acima do ambiente; o corte por temperatura da célula pode disparar antes do fim da carga, e ao sol isso fica pior ([02](02-calculos.md#calor-do-carregador), [calor da caixa](02-calculos.md#calor-da-caixa-inteira)).
 - [ ] **Isolação entre a antena do GNSS e a do rádio** — o S21, não só a geometria ([04](04-pcb-e-caixa.md#as-duas-antenas)).
 - [ ] **A luz do Azumo** — o `R410` de 39,2 Ω dá 13 mA com a tensão direta de 2,8 V e 8 mA com 3,0 V, as duas pontas do desenho; a polaridade fica em jumpers (`JP402` e `JP403`, ou `JP404` e `JP405`) porque o desenho T7 e a folha de 2020 se contradizem: teste de diodo antes de montar ([06](06-conectores-e-pontos-de-teste.md#j403--luz-do-azumo-no-verso)). Com a JDI, a luz tem um resistor de 150 Ω por catodo.
-- [ ] **A dobra das fitas das telas** — o alcance calculado de cada fita até a boca do conector tem cerca de 0,6 mm de folga; medir com a tela na mão ([11](11-revisao-do-esquematico.md#as-duas-telas-na-mesma-placa)).
+- [ ] **A dobra das fitas das telas** — o alcance de cada fita até a boca do conector vai de 0,18 mm a menos a cerca de 0,6 mm de folga, conforme a altura em que a fita sai do vidro; medir com a tela na mão ([11](11-revisao-do-esquematico.md#as-duas-telas-na-mesma-placa), [12, parte 11](12-revisao-da-caixa.md#as-correções-de-2026-10-26)).
+- [ ] **O plugue da bateria no `J102`** — encaixado, o SH sai 2,0 mm da boca e apoia no `R606` e no `R114` (0402): mover os dois para 2,2 mm da boca, ou girar o `J102` ([12, parte 11](12-revisao-da-caixa.md#11--a-caixa-montada-em-sólidos)).
 
 ### O que falta definir
 
