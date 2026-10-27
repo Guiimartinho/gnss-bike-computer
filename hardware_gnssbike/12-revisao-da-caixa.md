@@ -24,7 +24,7 @@ dono decidir.
 | 8 · Buzzer e barômetro | **furos abertos** | nada ainda | membrana de ePTFE adesiva por dentro de cada furo (recomendado) |
 | 9 · Antenas | certa na caixa; o `RF9` da placa continua violado, como registrado | nada | nenhum novo |
 | 10 · Fechamento | **sem vedação na linha de partição** | nada ainda | junta em canaleta e 6 parafusos (recomendado), ou tampa colada com silicone |
-| 12 · Altura, formato e encaixe Garmin (2026-10-27) | **conceito para aprovar** | o lado de fora em sólidos (`conceito.py`): face a 17,15 mm, chanfro contínuo de pé nivelado, raios, partição num plano só, faceta de 0,9 e o macho Garmin; nylon MJF ou SLS num serviço | a aprovação do conceito; as seis medidas de um suporte de guidão real; qual serviço |
+| 12 · Altura, formato e encaixe Garmin (2026-10-27) | **conceito aprovado; o gerador ainda é o de hoje** | o lado de fora em sólidos (`conceito.py`), aprovado pelo dono: face a 17,15 mm, chanfro contínuo de pé nivelado, raios, partição num plano só, faceta de 0,9 e o macho Garmin; nylon MJF ou SLS num serviço | o redesenho no gerador; as seis medidas de um suporte de guidão real; qual serviço |
 | 11 · A caixa montada (2026-10-26 e 2026-10-27) | **pronta para a primeira prova**; 19 regras em sólidos cumpridas, com a ordem de montagem, os ajustes no pior caso, o chicote dos painéis e a vedação da caixa fechada | STL no sistema certo; caixa de 68 com chanfro de 9,5; faceta à parte; tampão de TPU no USB-C; nervuras da 705050; M2 × 8 e M2 × 6; bolso só da JDI, com abas; placa 0,7 mm à esquerda e tela 0,7 à direita; a tela liga na placa antes da tampa, sobre quatro espumas; as pontas dos chanfros fechadas; os parafusos da tampa por baixo | o `J102` na montagem da placa, que já foi fabricada; a junta da partição, os furos do fundo e a vedação dos parafusos; o encaixe do suporte da bicicleta, no fundo |
 
 ## 1 · Painéis solares
@@ -617,12 +617,12 @@ refazer as 16 regras.
 |---|---|---|
 | onde imprimir | um serviço com MJF ou SLS de nylon: o macho e o raio saem sem suporte, e o nylon aguenta as abas. As folgas são refeitas com a tolerância publicada do serviço | **nylon MJF ou SLS num serviço**; falta dizer qual |
 | a altura | baixar para cerca de 17,2 mm, com o lábio de 0,8 e a fita de 0,15 | **cerca de 17,2 mm** |
-| o formato | a proposta acima, com uma imagem do conceito para aprovar antes do desenho completo | **arredondar tudo**, com o conceito antes |
+| o formato | a proposta acima, com uma imagem do conceito para aprovar antes do desenho completo | **arredondar tudo**; o conceito foi aprovado no mesmo dia |
 | o encaixe | as seis medidas de um suporte de guidão real; depois, a peça de prova com três folgas | pendente: as medidas |
 
 A ordem do redesenho:
-1. a imagem do conceito, para o dono aprovar o formato ([feita em
-   2026-10-27](#o-conceito));
+1. a imagem do conceito, para o dono aprovar o formato ([feita e
+   aprovada em 2026-10-27](#o-conceito));
 2. a tolerância publicada do serviço escolhido, que passa a ser a base da
    regra CC14; as folgas e as regras de impressão (CC10) mudam de FDM para
    pó;
@@ -635,7 +635,7 @@ A ordem do redesenho:
 ### O conceito
 
 O primeiro passo do redesenho, feito em 2026-10-27 para o dono aprovar o
-formato. O [`conceito.py`](caixa/conceito.py) desenha o lado de fora da caixa
+formato, e **aprovado por ele no mesmo dia**. O [`conceito.py`](caixa/conceito.py) desenha o lado de fora da caixa
 em sólidos de CadQuery, sobre as cotas da caixa de hoje e da placa fabricada,
 e o mostra ao lado da caixa atual no mesmo ângulo. **É só o lado de fora:** o
 gerador, as 16 regras e a animação ainda são os da caixa de hoje.

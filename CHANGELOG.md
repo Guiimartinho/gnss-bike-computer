@@ -8,7 +8,7 @@ Revisão completa de 2026-09-18: análise do legacy e do port, migração para o
 
 ### Adicionado
 
-- **O conceito da caixa arredondada** ([12, o conceito](hardware_gnssbike/12-revisao-da-caixa.md#o-conceito)), o primeiro passo do redesenho decidido pelo dono, para ele aprovar o formato antes do desenho completo. O `conceito.py` desenha só o lado de fora, em sólidos de CadQuery, sobre as cotas da caixa de hoje e da placa fabricada, e o mostra ao lado da caixa atual no mesmo ângulo, de lado e por baixo.
+- **O conceito da caixa arredondada** ([12, o conceito](hardware_gnssbike/12-revisao-da-caixa.md#o-conceito)), o primeiro passo do redesenho decidido pelo dono, para ele aprovar o formato antes do desenho completo. O `conceito.py` desenha só o lado de fora, em sólidos de CadQuery, sobre as cotas da caixa de hoje e da placa fabricada, e o mostra ao lado da caixa atual no mesmo ângulo, de lado e por baixo. O dono aprovou o formato no mesmo dia.
   - **A forma:** face a 17,15 mm (hoje 18,2) e faceta até 18,05 (hoje 21,65); um chanfro contínuo em volta do topo, regrado de um pé nivelado a 7,15 mm até a face, com 10 mm a 45° nos módulos; raios de 1,0, 1,2 e 2,0; cantos de raio 10.
   - **A construção:** a linha de partição num plano só, a faceta como platô de 0,9 mm da própria tampa, o tampão do USB-C rente à face e o macho Garmin no fundo, com as cotas do chadkirby até medir um suporte real.
   - **Medido:** os sólidos saem válidos; o fundo dos bolsos da faceta fica 0,33 mm acima do `J101`; as coberturas dos chanfros param 0,46 mm antes do raio. O gerador, as regras e a animação ainda são os da caixa de hoje.
