@@ -92,4 +92,4 @@ Resultado de 2026-10-26:
 | USB-C | abertura de 13 × 7 mm na parede de baixo, do tamanho da capa de um cabo, para o plugue entrar até o fim; fechada por um tampão de TPU com aba e puxador, 0,25 mm de aperto por lado |
 | Antena GNSS externa | berço com duas nervuras e lábio contra a parede de cima, para uma patch de 12 × 12 × 4 em pé (opção) |
 | Tampa | plana em cima e sem furo de parafuso desde 2026-10-27: os quatro M2 × 8 entram por baixo, pelos cantos do fundo (rebaixo de 5 × 1,8 para a cabeça, furo de 2,4), e mordem 7,0 mm em bossas que descem da tampa, de furo cego; a bossa para 0,3 acima do fundo, e o aperto vai para a linha de partição. Uma tampa de 1,6 mm fecha cada ponta dos chanfros |
-| Suporte da bicicleta | o encaixe Garmin de 1/4 de volta faz parte da caixa, no fundo, sem adaptador (decisão do dono, 2026-10-27); **ainda não desenhado** |
+| Suporte da bicicleta | o encaixe Garmin de 1/4 de volta faz parte da caixa, no fundo, sem adaptador (decisão do dono, 2026-10-27); **ainda não desenhado**: a análise, com a altura e o formato, está na [parte 12 da revisão](../12-revisao-da-caixa.md#12--altura-formato-e-o-encaixe-garmin) |

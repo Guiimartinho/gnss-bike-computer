@@ -8,6 +8,7 @@ Revisão completa de 2026-09-18: análise do legacy e do port, migração para o
 
 ### Adicionado
 
+- **A análise de altura, formato e encaixe Garmin da caixa** ([12, parte 12](hardware_gnssbike/12-revisao-da-caixa.md#12--altura-formato-e-o-encaixe-garmin)), pedida pelo dono. Mexendo só na caixa, ela baixa de 18,2 para cerca de 17,2 mm: os limites são o `U301`, a 0,24 mm da tela, e a célula. As cotas do encaixe não batem entre as fontes abertas, então ele parte da medida de um suporte real. O processo de impressão decide como o macho entra na caixa. Nada desenhado ainda.
 - **A caixa fecha de verdade, e os parafusos da tampa entram por baixo** ([12, terceira passada](hardware_gnssbike/12-revisao-da-caixa.md#a-terceira-passada-os-cantos-a-vedação-e-os-parafusos)). O dono viu na animação os quatro cantos abertos com a tampa fechada, e perguntou se os parafusos não deviam entrar por baixo, por causa da chuva.
   - **Os cantos:** a parede longa da concha ficava baixa de y 16 a 99, e cada ponta de chanfro deixava aberto um triângulo de cerca de 6 × 6 mm. A parede vai agora em três trechos, uma tampa de 1,6 mm fecha cada ponta do chanfro e a aba da tampa corre pelos lados longos.
   - **A regra CC16** enche de voxels de 0,2 mm as peças que fecham a caixa e confere que o ar de fora não chega ao miolo. Ela achou também os furos dos pinos da faceta abrindo a tampa: agora são cegos, e os pinos têm 1,75 × 1,85 mm.

@@ -8,7 +8,7 @@ desenha, o que o dry run ([`caixa/dry_run_caixa.py`](caixa/dry_run_caixa.py))
 mede, o que foi conferido com a ficha da peça, o que mudou e o que fica para o
 dono decidir.
 
-**Nesta página:** [Resumo](#resumo) · [1 · Painéis solares](#1--painéis-solares) · [2 · Teclas, membrana e LEDs](#2--teclas-membrana-e-leds) · [3 · Sensor de luz](#3--sensor-de-luz) · [4 · USB-C](#4--usb-c) · [5 · Tela e janela](#5--tela-e-janela) · [6 · Célula](#6--célula) · [7 · Placa na caixa](#7--placa-na-caixa) · [8 · Buzzer e barômetro](#8--buzzer-e-barômetro) · [9 · Antenas](#9--antenas) · [10 · Fechamento](#10--fechamento) · [11 · A caixa montada em sólidos](#11--a-caixa-montada-em-sólidos)
+**Nesta página:** [Resumo](#resumo) · [1 · Painéis solares](#1--painéis-solares) · [2 · Teclas, membrana e LEDs](#2--teclas-membrana-e-leds) · [3 · Sensor de luz](#3--sensor-de-luz) · [4 · USB-C](#4--usb-c) · [5 · Tela e janela](#5--tela-e-janela) · [6 · Célula](#6--célula) · [7 · Placa na caixa](#7--placa-na-caixa) · [8 · Buzzer e barômetro](#8--buzzer-e-barômetro) · [9 · Antenas](#9--antenas) · [10 · Fechamento](#10--fechamento) · [11 · A caixa montada em sólidos](#11--a-caixa-montada-em-sólidos) · [12 · Altura, formato e o encaixe Garmin](#12--altura-formato-e-o-encaixe-garmin)
 
 ## Resumo
 
@@ -24,6 +24,7 @@ dono decidir.
 | 8 · Buzzer e barômetro | **furos abertos** | nada ainda | membrana de ePTFE adesiva por dentro de cada furo (recomendado) |
 | 9 · Antenas | certa na caixa; o `RF9` da placa continua violado, como registrado | nada | nenhum novo |
 | 10 · Fechamento | **sem vedação na linha de partição** | nada ainda | junta em canaleta e 6 parafusos (recomendado), ou tampa colada com silicone |
+| 12 · Altura, formato e encaixe Garmin (2026-10-27) | **análise; nada desenhado** | nada ainda | onde imprimir; baixar para cerca de 17,2 mm; o formato arredondado; as medidas de um suporte de guidão real |
 | 11 · A caixa montada (2026-10-26 e 2026-10-27) | **pronta para a primeira prova**; 19 regras em sólidos cumpridas, com a ordem de montagem, os ajustes no pior caso, o chicote dos painéis e a vedação da caixa fechada | STL no sistema certo; caixa de 68 com chanfro de 9,5; faceta à parte; tampão de TPU no USB-C; nervuras da 705050; M2 × 8 e M2 × 6; bolso só da JDI, com abas; placa 0,7 mm à esquerda e tela 0,7 à direita; a tela liga na placa antes da tampa, sobre quatro espumas; as pontas dos chanfros fechadas; os parafusos da tampa por baixo | o `J102` na montagem da placa, que já foi fabricada; a junta da partição, os furos do fundo e a vedação dos parafusos; o encaixe do suporte da bicicleta, no fundo |
 
 ## 1 · Painéis solares
@@ -509,8 +510,113 @@ Ficam:
     anel de vedação sob a cabeça.
 - **O encaixe do suporte da bicicleta:** em 2026-10-27 o dono decidiu que o
   encaixe Garmin de 1/4 de volta faz parte da caixa, no fundo, sem
-  adaptador. Ele ainda não está desenhado.
+  adaptador. Ele ainda não está desenhado ([12](#12--altura-formato-e-o-encaixe-garmin)).
 
 A ordem de montagem, com a animação, uma imagem 3D por passo e o procedimento para fixar
 e vedar os painéis, está em [13](13-montagem-da-caixa.md).
+
+## 12 · Altura, formato e o encaixe Garmin
+
+Em 2026-10-27, com a caixa fechada, o dono pediu três coisas:
+- o encaixe da bicicleta como parte da caixa, no fundo, e não um adaptador
+  colado;
+- ver quanto a caixa baixa mexendo só nela;
+- um formato mais arredondado, no estilo dos Garmin.
+
+Esta parte é a análise. **Nada disso está desenhado ainda.**
+
+### A altura
+
+Os 18,2 mm da caixa, de baixo para cima, com as peças medidas no modelo 3D
+da placa:
+
+| Camada | mm | Quem define |
+|---|---|---|
+| fundo | 1,5 | a caixa |
+| fita da célula, de espuma | 0,5 | a caixa |
+| célula 705050 | 7,4 | o máximo admitido na compra (7,0 nominal) |
+| folga até o `RT101` | 0,7 | a margem para a célula inchar |
+| `RT101`, o NTC da face de trás, e a placa | 0,4 + 0,8 | a placa |
+| `U301` (MAX-F10S) e a folga até a tela | 2,76 + 0,24 | a placa |
+| tela JDI | 2,2 | a tela |
+| fita da janela | 0,2 | a fita |
+| tampa | 1,5 | a caixa |
+
+Os limites são da placa: o `U301` fica a 0,24 mm da tela, e sobre a célula
+só passa o `RT101`. Mexendo só na caixa, sai cerca de 1 mm:
+- **a tampa vira um lábio de 0,8 mm sobre a borda do vidro**, no lugar da
+  placa de 1,5: −0,7. A tela fica quase rente à face, como nos Garmin. As
+  teclas encurtam o mesmo tanto, e os chanfros ficam 0,7 mais baixos: a
+  regra CC4 confere se os módulos ainda cabem na rampa;
+- **a fita da célula** passa de espuma de 0,5 para acrílica de 0,15: −0,35;
+- **total: cerca de 17,2 mm.** O Edge 530 tem 50 × 82 × 20 mm, pelo iFixit.
+
+Reduzir a folga sobre a célula não é recomendado, porque é a margem para ela
+inchar com o uso. O fundo também não afina, porque é ele que leva o encaixe.
+
+### O encaixe Garmin
+
+A Garmin não publica as cotas do encaixe de 1/4 de volta, e as duas fontes
+abertas não batem:
+
+| Fonte | O macho, do lado do aparelho |
+|---|---|
+| [`outer.scad` de chadkirby](https://github.com/chadkirby/quarter-turn-mount), um suporte de guidão em OpenSCAD com o macho de referência | corpo de Ø 24,9 × 3,0 e duas abas de 1,5 × 11 mm, com Ø 28,6 de ponta a ponta. A fêmea tem lábio de 1,25 com furo de Ø 26 sobre uma cavidade de Ø 30 |
+| [Kapy CAD](https://kapycad.com/en/learn/standards/garmin-quarter-turn), medido numa unidade | 20 a 24 mm de ponta a ponta; abas de 1 a 1,5 mm |
+
+Por isso o encaixe parte da medida de um suporte de guidão real, com
+paquímetro, e de uma peça de prova impressa com três folgas antes da caixa.
+As medidas da fêmea:
+1. o diâmetro do furo do lábio, por onde passa o corpo do macho;
+2. a espessura do lábio;
+3. o diâmetro da cavidade debaixo do lábio, onde as abas giram;
+4. a largura de cada entrada das abas;
+5. a profundidade, do topo do lábio ao fundo da cavidade;
+6. o diâmetro do topo do suporte, onde o fundo da caixa encosta.
+
+O processo de impressão decide como o macho entra na caixa:
+
+```mermaid
+flowchart TD
+    Q{"onde a caixa é impressa?"} -->|"serviço, MJF ou SLS de nylon"| M["o macho sai inteiro na concha, sem suporte;<br/>raio em qualquer aresta;<br/>folgas refeitas para o processo"]
+    Q -->|"FDM"| F["a concha sai com o fundo na mesa,<br/>e o macho saliente ergue o fundo 3 mm"]
+    F --> F1["suporte sob o fundo todo:<br/>o verso sai áspero"]
+    F --> F2["frente inteira e tampa de trás com o macho:<br/>redesenho grande"]
+```
+
+A construção dos Garmin, com a frente inteira e uma tampa de trás que leva o
+encaixe, tira de cima a junta que pega a chuva. Em FDM, porém, a tampa de
+trás não pode ter ao mesmo tempo o macho por fora e bossas e nervuras por
+dentro. Além disso, um dos furos da placa fica debaixo da tela, onde nenhuma
+bossa da frente chega.
+
+### O formato
+
+O que deixa a caixa quadrada hoje:
+- o poço de 1,5 mm em volta da tela;
+- os chanfros que terminam em triângulo nas pontas;
+- a faceta saliente debaixo das teclas;
+- as arestas vivas em cima e embaixo.
+
+A proposta mantém os painéis planos:
+- um chanfro contínuo em volta do topo, que passa pelas pontas e pelos cantos
+  sem quina, com os módulos nos trechos retos dos lados;
+- raio nas arestas. Em FDM, na face que fica na mesa, o raio vira chanfro de
+  45° com raio, porque o raio puro ali não imprime;
+- a tela quase rente, com o mesmo lábio de 0,8 da altura;
+- a faceta rente à tampa;
+- o raio dos cantos de 7 para 10 mm.
+
+O gerador hoje só tem caixas, prismas, extrusões e cilindros. Arredondar
+pede primitivas novas nas duas versões dele, a malha e a de CadQuery, e
+refazer as 16 regras.
+
+### Decisões do dono
+
+| Decisão | Recomendação |
+|---|---|
+| onde imprimir | um serviço com MJF ou SLS de nylon: o macho e o raio saem sem suporte, e o nylon aguenta as abas. As folgas são refeitas com a tolerância publicada do serviço |
+| a altura | baixar para cerca de 17,2 mm, com o lábio de 0,8 e a fita de 0,15 |
+| o formato | a proposta acima, com uma imagem do conceito para aprovar antes do desenho completo |
+| o encaixe | as seis medidas de um suporte de guidão real; depois, a peça de prova com três folgas |
 
