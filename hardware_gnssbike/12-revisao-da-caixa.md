@@ -402,8 +402,8 @@ cumpridas, 0 violadas, 1 não medida.
 
 ### A segunda passada, com a placa fabricada
 
-No mesmo dia o dono mandou a placa para a fábrica, comprou as peças e pediu
-certeza nas medidas antes de imprimir. A segunda passada mediu o que a
+No mesmo dia o dono mandou a placa para a fábrica e pediu certeza nas
+medidas antes de imprimir. A segunda passada mediu o que a
 primeira supunha:
 - **As fitas da tela:** com o reforço rígido da ponta e o jogo de cada peça.
 - **A ordem de montagem:** com cada peça no caminho até o lugar dela.
