@@ -44,6 +44,7 @@ Registro que saiu do [`CLAUDE.md`](../../CLAUDE.md) em 2026-10-16 (era a seção
   - **A placa fabricada chegou.** O pedido da LCSC e da DigiKey está por fazer, nas planilhas de 2026-10-26 para 5 placas com a JDI (`fabricacao/lcsc-jdi.xlsx`, 58 linhas, US$ 252,05, e `fabricacao/digikey-jdi.xlsx`, 10 linhas, US$ 117,17), com estoque e preço a conferir no dia.
   - **Compradas no AliExpress:** o módulo ME54BS13 e a tela, que já chegou. O anúncio da tela não tem marca e se diz compatível com a LPM027M128B e a LPM027M128C; a que chegou é a **C**, com as duas fitas (10 vias do sinal e 5 da luz), conferida pelo dono no mesmo dia. A luz só se testa na placa, pelo `J402`.
   - **Pedido do dono:** uma nova revisão do esquemático e da placa.
+  - **O lado de fora da caixa em 11 itens** ([12, parte 13](../../hardware_gnssbike/12-revisao-da-caixa.md#13--o-lado-de-fora-em-11-itens)): lente, teclas, LEDs, sensor, painéis, USB-C, respiros, junta, parafusos, encaixe Garmin e material, cada um com uma recomendação, **à espera das decisões do dono**. Os itens 1, 2 e 5 mudam a geometria e vêm antes do redesenho; o primeiro pedido de impressão é de prova, com cupons.
 - **Em aberto da fase 6:** o teste com cabo (o `$QRY` foi respondido em 2026-09-23).
 - **Ordem proposta do que falta:**
 

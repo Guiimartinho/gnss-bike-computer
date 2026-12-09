@@ -8,6 +8,16 @@ Revisão completa de 2026-09-18: análise do legacy e do port, migração para o
 
 ### Adicionado
 
+- **A análise do lado de fora da caixa em 11 itens** ([12, parte 13](hardware_gnssbike/12-revisao-da-caixa.md#13--o-lado-de-fora-em-11-itens)), pedida pelo dono em 2026-12-09, com a placa e a tela na mão. Cada item traz o que está desenhado, o que três pesquisas na web acharam e uma recomendação; **nada foi decidido, desenhado nem testado**.
+  - **A medida que amarra tudo:** a tela termina a 0,45 mm dos furos das teclas, a faixa onde uma lente rente à face e um teclado prensado por dentro precisariam de borda.
+  - **As recomendações:**
+    - lente de vidro temperado de 0,7 mm com antirreflexo, sobre o lábio, com a face perto de 18 mm;
+    - teclado de silicone preto prensado por dentro, com as janelas dos LEDs (e talvez a do sensor) em silicone transparente;
+    - só os dois painéis da faceta, com a caixa de 56 a 60 mm;
+    - tampão de silicone e membranas de ePTFE;
+    - junta macho e fêmea com batente, por dentro das bossas dos parafusos;
+    - cupons do encaixe Garmin;
+    - MJF em PA11 na JLC3DP, com um primeiro pedido de prova.
 - **O conceito da caixa arredondada** ([12, o conceito](hardware_gnssbike/12-revisao-da-caixa.md#o-conceito)), o primeiro passo do redesenho decidido pelo dono, para ele aprovar o formato antes do desenho completo. O `conceito.py` desenha só o lado de fora, em sólidos de CadQuery, sobre as cotas da caixa de hoje e da placa fabricada, e o mostra ao lado da caixa atual no mesmo ângulo, de lado e por baixo. O dono aprovou o formato no mesmo dia.
   - **A forma:** face a 17,15 mm (hoje 18,2) e faceta até 18,05 (hoje 21,65); um chanfro contínuo em volta do topo, regrado de um pé nivelado a 7,15 mm até a face, com 10 mm a 45° nos módulos; raios de 1,0, 1,2 e 2,0; cantos de raio 10.
   - **A construção:** a linha de partição num plano só, a faceta como platô de 0,9 mm da própria tampa, o tampão do USB-C rente à face e o macho Garmin no fundo, com as cotas do chadkirby até medir um suporte real.
@@ -161,6 +171,7 @@ Revisão completa de 2026-09-18: análise do legacy e do port, migração para o
 
 ### Corrigido
 
+- **A tabela do encaixe Garmin dava a Kapy como medida de uma unidade, com 20 a 24 mm de ponta a ponta** ([12, o encaixe](hardware_gnssbike/12-revisao-da-caixa.md#o-encaixe-garmin)). A página lida em 2026-12-09 só repete o chadkirby e o gazhay, que ficam a 0,6 mm um do outro nas pontas; o gazhay entrou na tabela.
 - **O registro dizia que as peças da placa nova foram compradas em 2026-10-26.** O dono corrigiu em 2026-12-09: a placa fabricada chegou, e ele só comprou o módulo ME54BS13 e a tela, no AliExpress. O pedido da LCSC e da DigiKey está por fazer. O anúncio da tela vale para a B e a C, e a que chegou é a LPM027M128C, com as duas fitas ([`estado.md`](.claude/contexto/estado.md), [`CLAUDE.md`](CLAUDE.md#3-estado-em-resumo), [12, parte 11](hardware_gnssbike/12-revisao-da-caixa.md#a-segunda-passada-com-a-placa-fabricada)).
 - **A caixa com a placa já fabricada: a tela JDI, as fitas dela, a ordem de montagem e cada ajuste no pior caso** ([12, parte 11](hardware_gnssbike/12-revisao-da-caixa.md#a-segunda-passada-com-a-placa-fabricada)).
   - **O bolso da tela deixava a JDI solta.** Era a união dos contornos da JDI, da Sharp e do Azumo: 2,8 mm de jogo de través e 1,9 ao longo. Nessa folga a fita podia não alcançar ou entrar torta.

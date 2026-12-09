@@ -8,7 +8,7 @@ desenha, o que o dry run ([`caixa/dry_run_caixa.py`](caixa/dry_run_caixa.py))
 mede, o que foi conferido com a ficha da peça, o que mudou e o que fica para o
 dono decidir.
 
-**Nesta página:** [Resumo](#resumo) · [1 · Painéis solares](#1--painéis-solares) · [2 · Teclas, membrana e LEDs](#2--teclas-membrana-e-leds) · [3 · Sensor de luz](#3--sensor-de-luz) · [4 · USB-C](#4--usb-c) · [5 · Tela e janela](#5--tela-e-janela) · [6 · Célula](#6--célula) · [7 · Placa na caixa](#7--placa-na-caixa) · [8 · Buzzer e barômetro](#8--buzzer-e-barômetro) · [9 · Antenas](#9--antenas) · [10 · Fechamento](#10--fechamento) · [11 · A caixa montada em sólidos](#11--a-caixa-montada-em-sólidos) · [12 · Altura, formato e o encaixe Garmin](#12--altura-formato-e-o-encaixe-garmin)
+**Nesta página:** [Resumo](#resumo) · [1 · Painéis solares](#1--painéis-solares) · [2 · Teclas, membrana e LEDs](#2--teclas-membrana-e-leds) · [3 · Sensor de luz](#3--sensor-de-luz) · [4 · USB-C](#4--usb-c) · [5 · Tela e janela](#5--tela-e-janela) · [6 · Célula](#6--célula) · [7 · Placa na caixa](#7--placa-na-caixa) · [8 · Buzzer e barômetro](#8--buzzer-e-barômetro) · [9 · Antenas](#9--antenas) · [10 · Fechamento](#10--fechamento) · [11 · A caixa montada em sólidos](#11--a-caixa-montada-em-sólidos) · [12 · Altura, formato e o encaixe Garmin](#12--altura-formato-e-o-encaixe-garmin) · [13 · O lado de fora, em 11 itens](#13--o-lado-de-fora-em-11-itens)
 
 ## Resumo
 
@@ -26,6 +26,7 @@ dono decidir.
 | 10 · Fechamento | **sem vedação na linha de partição** | nada ainda | junta em canaleta e 6 parafusos (recomendado), ou tampa colada com silicone |
 | 12 · Altura, formato e encaixe Garmin (2026-10-27) | **conceito aprovado; o gerador ainda é o de hoje** | o lado de fora em sólidos (`conceito.py`), aprovado pelo dono: face a 17,15 mm, chanfro contínuo de pé nivelado, raios, partição num plano só, faceta de 0,9 e o macho Garmin; nylon MJF ou SLS num serviço | o redesenho no gerador; as seis medidas de um suporte de guidão real; qual serviço |
 | 11 · A caixa montada (2026-10-26 e 2026-10-27) | **pronta para a primeira prova**; 19 regras em sólidos cumpridas, com a ordem de montagem, os ajustes no pior caso, o chicote dos painéis e a vedação da caixa fechada | STL no sistema certo; caixa de 68 com chanfro de 9,5; faceta à parte; tampão de TPU no USB-C; nervuras da 705050; M2 × 8 e M2 × 6; bolso só da JDI, com abas; placa 0,7 mm à esquerda e tela 0,7 à direita; a tela liga na placa antes da tampa, sobre quatro espumas; as pontas dos chanfros fechadas; os parafusos da tampa por baixo | o `J102` na montagem da placa, que já foi fabricada; a junta da partição, os furos do fundo e a vedação dos parafusos; o encaixe do suporte da bicicleta, no fundo |
+| 13 · O lado de fora, em 11 itens (2026-12-09) | **análise; nada decidido nem desenhado** | nada no gerador; a tabela do encaixe da parte 12 corrigida | lente, teclas e LEDs de silicone, sensor, painéis, USB-C, respiros, junta, parafusos, encaixe e material: as [11 recomendações](#as-decisões-dos-11-itens) |
 
 ## 1 · Painéis solares
 
@@ -556,13 +557,15 @@ inchar com o uso. O fundo também não afina, porque é ele que leva o encaixe.
 
 ### O encaixe Garmin
 
-A Garmin não publica as cotas do encaixe de 1/4 de volta, e as duas fontes
-abertas não batem:
+A Garmin não publica as cotas do encaixe de 1/4 de volta. As duas fontes
+abertas com cotas ficam a 0,6 mm uma da outra nas pontas, e a terceira
+repete as duas:
 
 | Fonte | O macho, do lado do aparelho |
 |---|---|
 | [`outer.scad` de chadkirby](https://github.com/chadkirby/quarter-turn-mount), um suporte de guidão em OpenSCAD com o macho de referência | corpo de Ø 24,9 × 3,0 e duas abas de 1,5 × 11 mm, com Ø 28,6 de ponta a ponta. A fêmea tem lábio de 1,25 com furo de Ø 26 sobre uma cavidade de Ø 30 |
-| [Kapy CAD](https://kapycad.com/en/learn/standards/garmin-quarter-turn), medido numa unidade | 20 a 24 mm de ponta a ponta; abas de 1 a 1,5 mm |
+| [`QuarterTurn.scad` de gazhay](https://github.com/gazhay/quickturnScad) | corpo de Ø 25, pontas a Ø 28 e abas de 1,75 mm num arco de 40°. A fêmea tem abertura de Ø 26,5 sobre uma cavidade de Ø 31,5 |
+| [Kapy CAD](https://kapycad.com/en/learn/standards/garmin-quarter-turn) | repete as duas: pontas de Ø 28,0 a 28,6, abas de 1,5 a 1,75, abertura de Ø 26 a 26,5 e lábio de 1,25 a 2. Até 2026-12-09 esta linha dava a Kapy como "medido numa unidade, 20 a 24 mm de ponta a ponta"; a página lida nesse dia não traz medida de unidade (o 20 é a distância dos furos M3 do berço, e o 24,9 a 25, o diâmetro do corpo) |
 
 Por isso o encaixe parte da medida de um suporte de guidão real, com
 paquímetro, e de uma peça de prova impressa com três folgas antes da caixa.
@@ -681,4 +684,448 @@ A conferir quando o gerador for refeito (passo 3):
   (CC4);
 - as 16 regras, com a tolerância do serviço no lugar da de FDM;
 - o macho, com as seis medidas e a peça de prova.
+
+## 13 · O lado de fora, em 11 itens
+
+Em 2026-12-09, com a placa fabricada e a tela na mão, o dono perguntou três
+coisas: se a tela quebra, se a caixa com os painéis está boa, e se as teclas
+e a luz dos LEDs podem ficar numa parte flexível, sem furo, contra a chuva. A
+conversa virou uma lista de 11 itens, todos fora da placa. A análise junta:
+- as medidas do gerador em andamento, que já desenha a caixa do
+  [conceito](#o-conceito), com a face a 17,15 mm;
+- três pesquisas na web, de preferência em fontes primárias, com o endereço
+  de cada número;
+- contas próprias, marcadas como estimativa.
+
+**Nada desta parte está decidido, desenhado ou testado.** Cada item termina
+numa recomendação, e a decisão é do dono ([as decisões](#as-decisões-dos-11-itens)).
+
+### A faixa entre a tela e a faceta
+
+A placa põe as chaves logo abaixo da tela e o sensor de luz logo abaixo da
+primeira chave. No gerador, com y crescendo da ponta de cima para a do USB-C:
+
+| O que | y (mm) |
+|---|---|
+| fim do contorno da tela | 71,25 |
+| fim do bolso da tela | 71,60 |
+| furos das teclas, de 5,6 mm (chaves em y = 74,5, no passo de 13,4) | 71,70 a 77,30 |
+| janelas dos LEDs, na linha das chaves | 73,25 a 75,75 |
+| janela do sensor, sob a primeira tecla, com o rebaixo do disco | 80,40 a 85,40 |
+| começo da faceta dos painéis | 87,85 |
+
+**A tela termina a 0,45 mm dos furos das teclas.** A membrana de hoje não
+sente isso, porque cola por cima da tampa, numa borda de 2,2 mm. Por dentro,
+porém, não há borda. Um teclado prensado por dentro precisa de uma faixa de
+vedação entre a tela e as teclas, e uma lente rente à face, de uma faixa de
+cola em volta da tela. As duas caem nesses 0,45 mm, e por isso os itens 1, 2
+e 5 se decidem juntos.
+
+```mermaid
+flowchart LR
+    I1["1 · lente"] ---|"a faixa de 0,45 mm"| I2["2 · teclas"]
+    I1 ---|"lente rente à face:<br/>a borda que os módulos ocupam"| I5["5 · painéis"]
+    I2 --> I3["3 · LEDs"]
+    I2 --> I4["4 · sensor"]
+    I5 ---|"caixa estreita:<br/>menos lugar para a junta"| I8["8 · junta"]
+    I7["7 · respiros"] ---|"a caixa vedada respira"| I8
+    I8 --> I9["9 · parafusos"]
+    I11["11 · material"] --> I8
+    I11 --> I10["10 · encaixe Garmin"]
+    I11 --> I6["6 · USB-C"]
+```
+
+### Item 1 · Lente sobre a tela
+
+**Hoje.** O vidro da JDI fica colado sob o lábio de 0,8 mm por um anel de
+fita de 0,2, com a janela aberta. A frente do aparelho é o polarizador, de
+dureza 2H, e a ficha da tela pede cuidado com risco e com choque. A
+LPM027M128C saiu de linha, e o dono tem uma.
+
+**O que os outros usam.** Vidro quimicamente temperado: Gorilla Glass 3 no
+Forerunner 255 ([Garmin](https://www.garmin.com.sg/products/wearables/forerunner-255-slate-grey/)),
+Gorilla Glass DX no fēnix 6X Pro ([Corning](https://www.corning.com/gorillaglass/worldwide/en/products-with-gorilla-glass/wearables/garmin/fenix-6x-pro.html))
+e Gorilla Glass no Wahoo ROAM v2 ([Wahoo](https://support.wahoofitness.com/hc/en-us/articles/7872367410962)).
+Nenhum publica a espessura. Tudo indica vidro laminado na tela: no ROAM, ele
+quase não sai sem quebrar a tela ([bike-magazin](https://www.bike-magazin.de/en/bike-computer/wahoo-elemnt-roam-repair-your-bike-sat-nav-yourself-less-easy-but-doable/)),
+e no Edge 530 os dois se trocam juntos ([iFixit](https://www.ifixit.com/Guide/Garmin+Edge+530+LCD+Screen+Display+Replacement/148399)).
+
+**A leitura ao sol.** Cada face de vidro sem antirreflexo reflete cerca de
+4 %; com antirreflexo, menos de 0,5 % ([Newport](https://www.newport.com/n/broadband-multilayer-antireflection-coatings)).
+A pesquisa estimou o contraste com o céu refletido na linha de visão pela
+fórmula da [Planar](https://www.planar.com/media/98794/planar-optical-bonding-achieving-greater-legibility.pdf),
+com o contraste de 40:1 da LPM027M128B tirado de uma fonte secundária:
+
+| Montagem | Contraste estimado |
+|---|---|
+| polarizador nu, como hoje | cerca de 5:1 |
+| lente sem antirreflexo, com vão de ar | cerca de 2,4:1 |
+| lente com antirreflexo nas duas faces, com vão de ar | cerca de 4,4:1 |
+| lente laminada com adesivo óptico, com antirreflexo | cerca de 17:1 |
+
+- **O antirreflexo é obrigatório:** é ele que faz a lente com vão de ar quase
+  não piorar a leitura.
+- **Laminar em casa não compensa:** colar duas peças rígidas pede autoclave
+  ([patente](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/8920592)),
+  as bolhas podem voltar ([Rotlex](https://rotlex.com/loca-vs-oca/)), e um
+  erro perde a única tela.
+- **O vão de ar não faz anéis de Newton:** eles só aparecem com o vão perto
+  de 1 µm, e a lente nunca pode encostar na tela.
+- **Vidro, e não policarbonato:** pelas contas da pesquisa, o vidro de 0,7 mm
+  aguenta cerca de 1,6 vez a carga do de 0,55 e é 2,1 vezes mais rígido. O
+  policarbonato de 1,0 mm dobra cerca de 10 vezes mais que esse vidro, risca
+  e amarela sem estabilizante.
+- **O vidro não barra o UVA:** o Gorilla Glass 3 passa mais de 91,5 % em
+  380 nm ([ficha](https://www.orientdisplay.com/pdf/Corning-Gorilla-Glass-3.pdf)).
+  O filme do polarizador já traz o absorvedor.
+
+**A altura.** A tela não desce, porque o `U301` fica 0,24 mm abaixo dela
+([a altura](#a-altura)). Sobre as cotas do gerador:
+
+| Montagem | Face | Vão até a tela | O que pede |
+|---|---|---|---|
+| **A · lente sobre o lábio** | cerca de 18,0 mm, ou 18,2 com a lente 0,2 abaixo da borda | cerca de 1,1 mm | só a tampa. A lente, de cerca de 39 × 63 mm, cola num rebaixo da face, sobre o lábio. A fita da janela deixa de ser a vedação, e a tela pode ficar presa entre as espumas e o lábio, sem cola |
+| B · lente no lugar do lábio | cerca de 17,05 mm, ou 17,25 com a lente 0,2 abaixo da borda | 0,2 mm | uma lente de cerca de 45 × 66 mm e uma faixa de cola de 1,2 mm em volta da tela inteira. Dos lados, ela só cabe sem os módulos do chanfro (item 5), ou a caixa cresce uns 3 mm. Do lado das teclas, elas se afastam de 1,2 a 1,4 mm do centro das chaves (item 2). Do lado esquerdo, a faixa passa sobre a saída das duas fitas da tela (regra CC13) |
+
+**Compra.** Não há preço publicado para 5 a 20 peças de vidro sob medida. As
+fábricas cobram o gabarito de corte, a tela de serigrafia e o preparo do
+antirreflexo sem dizer quanto ([Saida](https://www.saidaglass.com/news/what-is-nre-cost-for-customize-glass-and-what-includes)).
+O vidro se corta antes da têmpera ([Valley Design](https://valleydesign.com/gorilla-glass/)):
+recortar uma janela pronta deixa a borda com a resistência de vidro comum. Na
+AliExpress há películas de vidro sob medida e vidros de reposição do ROAM e
+da DURA, todos sem medida no anúncio.
+
+**Uma pista de tela de reserva.** O ROAM v1 tem tela de 2,7", 240 × 400 e 8
+cores ([Wahoo](https://support.wahoofitness.com/hc/en-us/articles/115000485450)),
+como a C. A da DURA não serve: tem 64 cores e toque ([BikeRadar](https://www.bikeradar.com/reviews/training/gps-computers/coros-dura-review)).
+A AliExpress vende a tela do ROAM v1 com o vidro colado ([anúncio](https://pt.aliexpress.com/item/1005012309216245.html),
+R$ 317,53 em 2026-12-09). Se for a mesma JDI, com as mesmas fitas, é uma
+reserva já protegida. **Não conferido:** falta a foto das fitas ou o código
+da tela.
+
+**Recomendação.** Vidro aluminossilicato quimicamente temperado de
+**0,7 mm**, cortado e chanfrado antes da têmpera, com antirreflexo nas duas
+faces, camada antidigital por fora e serigrafia preta na borda, por dentro,
+na **montagem A**:
+- ela não depende dos painéis;
+- deixa as teclas quase no centro das chaves e a tela sem cola;
+- custa cerca de 0,85 mm de altura, e a face fica perto dos 18,2 de antes
+  do conceito.
+
+A montagem B só vale se o dono quiser manter os 17,2 mm e aceitar o que ela
+pede. A compra é uma cotação de 20 peças com duas ou três fábricas, como
+pedido de amostra, com o DXF. Na primeira prova impressa, uma película de
+vidro sob medida serve de lente de teste.
+
+### Item 2 · Teclas
+
+**Hoje.** Uma tecla rígida sobre cada chave TS-1088R (260 gf, curso de
+0,2 ± 0,1 mm), num furo de 5,6 mm, sob uma membrana de filme de 0,2 a 0,3 mm
+colada num rebaixo de 0,4. Para a pilha de ± 0,24 mm nunca apertar a chave
+sozinha, a tecla para 0,4 mm abaixo da membrana, o que dá curso morto sob o
+dedo ([parte 2](#o-que-foi-conferido)). A tecla fica rente à face, ruim de
+achar com luva, e quem veda é a cola.
+
+**A proposta.** Um teclado de silicone de uma peça só, com as três teclas
+salientes, preso por dentro. A aba em volta das teclas fica prensada entre a
+tampa e um quadro impresso parafusado na tampa, com um cordão de vedação na
+aba. O que os fabricantes pedem:
+- membrana de cerca de 0,5 mm e paredes de apoio de cerca de 1 mm
+  ([Mekoprint](https://images.nuernbergmesse.de/files/5dcad853-60f0-a4a9-ba73-f7867645ef38.pdf)),
+  em silicone de 40 a 80 Shore A ([Diamond](https://www.diamondhmi.co.uk/wp-content/uploads/2025/10/Rubber-keypad-design-guide-2025.pdf));
+- 0,3 mm ou mais entre a tecla e a borda do furo ([JWT](https://www.jwtrubber.com/news/silicone-keypad-design-rules-and-recommendations));
+  num teclado vedado, os canais de ar ficam entre as teclas e não saem pela
+  borda ([N&H](https://www.nh-technology.de/download/Design-Guide-Silicone-Rubber-Keypad.pdf));
+- a aba comprimida contra a caixa, o que chega a IP67 ([Mekoprint](https://images.nuernbergmesse.de/files/5dcad853-60f0-a4a9-ba73-f7867645ef38.pdf)).
+
+O que muda no uso:
+- **Sem curso morto.** A membrana de silicone faz de 20 a 80 g, contra os
+  260 da chave, e o êmbolo pode encostar na chave: uma pilha alta só levanta
+  a tecla, sem apertar a chave. O toque fica em cerca de 280 a 340 g (conta
+  da pesquisa).
+- **Tecla saliente,** que se acha com luva.
+- **Sem cola** na vedação das teclas.
+
+**O ponto difícil.** O cordão do lado da tela precisa de cerca de 1,3 mm de
+aba entre o bolso da tela e o furo, e hoje há 0,1. Com teclas de cerca de
+3,5 mm de altura, largas de lado para a luva, e o centro delas 0,5 mm abaixo
+do centro da chave, o furo começa em y = 72,95 e sobram 1,35 mm. O êmbolo
+continua sobre a chave. Na montagem B da lente, o deslocamento sobe para 1,2
+a 1,4 mm. **Só o desenho confirma** se o quadro passa pelas peças da placa
+nessa faixa.
+
+**Como fazer de 5 a 10.** Moldar em casa:
+- **o molde,** impresso em resina (SLA), com pós-cura UV de 6 h em todas as
+  faces, para a resina não inibir a cura do silicone ([Smooth-On](https://smooth-on.com/assets/pdf/Molding%20UV%20Cured%20Resin%20Best%20Practices%20Guide.pdf));
+- **o silicone,** de platina, de 40 Shore A, como o Sorta-Clear 40 (60 min
+  para trabalhar, desgaseificado, [Smooth-On](https://www.smooth-on.com/products/sorta-clear-40/)).
+
+Os serviços de vacuum casting moldam PU, não silicone ([PCBWay](https://www.pcbway.com/rapid-prototyping/3d-printing/3d-printing-VC.html)).
+Imprimir direto em silicone existe ([Formlabs Silicone 40A](https://formlabs.com/store/materials/silicone-40a-resin/)),
+mas falta achar um serviço que o ofereça.
+
+**Recomendação.** Teclado de silicone preto, prensado por dentro, com teclas
+salientes de cerca de 3,5 mm de altura, deslocadas 0,5 mm. A membrana colada
+de hoje fica de plano B, se moldar não for viável.
+
+### Item 3 · LEDs
+
+**Hoje.** Janelas de 1,5 mm (`D103` e `D104`) e de 2,5 mm (`D601`) na tampa,
+entre as teclas, sob a membrana translúcida.
+
+**Com o teclado.** Um silicone translúcido inteiro conduz a luz por dentro
+dele: as teclas brilham em volta, e um LED acende a janela do outro (`D103` e
+`D104` ficam a 3,5 mm um do outro). Os fabricantes resolvem com tinta opaca
+por cima e janelas abertas a laser ([N&H](https://www.nh-technology.de/download/Design-Guide-Silicone-Rubber-Keypad.pdf))
+e com blocos opacos de 1 mm entre os LEDs ([Mekoprint](https://images.nuernbergmesse.de/files/5dcad853-60f0-a4a9-ba73-f7867645ef38.pdf)).
+
+**Recomendação.** O teclado em silicone **preto**, com as três janelas em
+silicone transparente, vazado em duas etapas: primeiro as janelas, depois o
+preto em volta, que cola nelas. O quadro impresso por baixo leva um canal por
+LED, que conduz a luz e separa um LED do outro. A luz passa sem furo, como o
+dono pediu.
+
+### Item 4 · Sensor de luz
+
+**Hoje.** Uma abertura de 3,0 mm com um disco transparente de 0,5 colado num
+rebaixo de 5,0 × 0,6, fora da membrana, porque a membrana translúcida levaria
+a luz dos LEDs ao sensor ([parte 3](#3--sensor-de-luz)). O campo de visão é de
+cerca de ± 13°. A TI pede ± 35° ou mais e desaconselha guia de luz
+([TI](https://ti.com/document-viewer/OPT3001/datasheet/optical-interface-sbos6814640));
+para decidir a luz da tela, o campo estreito serve.
+
+**Com o teclado preto,** o motivo da parte 3 some, porque o silicone preto
+não conduz luz. A janela do sensor pode virar uma quarta janela transparente
+no teclado, e a última colagem da frente sai. Para isso o teclado se estende
+até o sensor, a cerca de 2 mm da faceta.
+
+**Recomendação.** A janela do sensor no teclado, se o desenho couber com
+0,9 mm até a faceta; senão, o disco de hoje, em vidro ou em PC com camada
+dura.
+
+### Item 5 · Painéis solares
+
+**Hoje.** Seis módulos KXOB25-05X3F, cada um sob uma cobertura colada: dois
+na faceta, abaixo das teclas, e dois em cada chanfro de 45°. Os 12 fios
+passam por fendas na tampa até o `J103`. Os módulos do chanfro é que dão os
+68 mm de largura: o canto de cima do bolso deles pede o vidro a 12,3 mm da
+parede de fora.
+
+**Quanto rendem.** Com os seis, um pedal de sol devolve de 23 a 46 min por
+hora no consumo típico de cerca de 58 mW, e o modo econômico se sustenta
+sozinho no sol ([13](../docs/13-placa-nova.md)). Sem sol, a célula 705050 de
+2500 mAh dá cerca de 143 h. Os dois da faceta ficam deitados. Com o sol a 50°
+de altura e o rumo da bicicleta variando, um módulo a 45° recebe em média
+cos 45°, cerca de 71 %, do que recebe um deitado (conta minha, sem a luz
+difusa): os dois da faceta dão cerca de 40 % do conjunto.
+
+| Opção | Largura | Coberturas coladas | Fendas de fio | Devolvido por hora de pedal de sol |
+|---|---|---|---|---|
+| A · os seis, como hoje | 68 mm | 6 | 12 | 23 a 46 min |
+| **B · só os dois da faceta** | cerca de 56 a 60 mm | 2 | 4 | cerca de 9 a 19 min (estimativa); o modo econômico deixa de se sustentar no sol |
+| C · sem painel | cerca de 56 a 60 mm | 0 | 0 | nada |
+
+A largura de B e C sai da célula de 50 mm e de onde passa a junta (item 8).
+
+**Recomendação.** B. A caixa fica de 8 a 12 mm mais estreita e perde quatro
+coberturas coladas, oito fendas e oito fios do chicote; fica cerca de 40 % do
+sol. Sem os módulos, o chanfro não precisa mais de 10 mm, e o formato
+aprovado muda: pede uma imagem nova do conceito para o dono aprovar.
+
+### Item 6 · USB-C
+
+**Hoje.** O `J101` (HRO TYPE-C-31-M-12) não veda. No conceito, um tampão de
+TPU entra na abertura com 0,25 mm de interferência, rente à face inclinada,
+com uma covinha para a unha ([parte 4](#4--usb-c), [o conceito](#o-conceito)).
+
+**A pesquisa.** Como a água passa por dentro do receptáculo, quem veda é o
+tampão contra a caixa. Uma vedação radial pede de 18 a 32 % de aperto numa
+parede lisa ([Apple Rubber](https://www.applerubber.com/src/pdf/table-a-static.pdf)),
+e o MJF sai com rugosidade de 10 a 25 µm ([Protolabs](https://protolabs.com/media/2u3dih2x/pa12-black-en-11_14_24.pdf)).
+A tampa do Garmin Edge 1040 abria com a vibração até a Garmin mandar uma que
+encaixa melhor ([fórum da Garmin](https://forums.garmin.com/sports-fitness/cycling/f/edge-1040-series/301782/weather-cap-charge-door-continues-to-open/1666497)).
+
+**Recomendação.** Tampão de silicone de 40 Shore A, moldado como o teclado,
+com dois anéis de aperto radial e uma aba de retenção; a parede da abertura
+lixada; e uma alça presa por uma cabeça em T num bolso cego, com rebaixo, no
+fundo, sem furo passante.
+
+### Item 7 · Respiros do buzzer e do barômetro
+
+**Hoje.** Três furos de 1,2 mm sob o buzzer e um de 1,5 mm sob o barômetro,
+abertos para dentro da caixa ([parte 8](#8--buzzer-e-barômetro)).
+
+**Por que a caixa precisa respirar.** Uma caixa fechada a 50 °C que a chuva
+esfria a 15 °C fica cerca de 110 mbar abaixo da pressão de fora (288/323 de
+1013 mbar), o mesmo que 1,1 m de coluna d'água: ela puxa água pela pior
+vedação. A membrana de ePTFE passa ar e vapor e segura a água, o que iguala a
+pressão e reduz a condensação ([Gore](https://www.gore.com/solutions-condensation-management)).
+
+- **Buzzer:** respiro acústico. A Gore dá perda, a 1 kHz, abaixo de 0,1 dB
+  nos de IP64 e de 0,4 a 1,4 dB nos de IP67 e IP68 ([Gore](https://www.gore.com/products/gore-acoustic-vents)).
+  A perda na frequência do buzzer se mede.
+- **Barômetro:** respiro de pressão, de vazão alta. Com cerca de 50 ml de ar
+  dentro, um respiro da classe VE8 (282 ml/min a 70 mbar) iguala a pressão em
+  cerca de 0,7 s, e um da classe VE7 (25 ml/min), em cerca de 8 s
+  ([ficha da Gore](https://www.gore.com/sites/default/files/resources/pdf/2026-11/gore-ptv-adhesive-series-datasheet-en.pdf)):
+  numa descida de 1 m/s, 8 m de atraso na altitude. A Bosch pede o gel do
+  BMP585 protegido por tela ou canal, e sem luz direta ([Bosch](https://www.bosch-sensortec.com/media/boschsensortec/downloads/handling_soldering_mounting_instructions/bst-bmp585-hs001.pdf)).
+- **Onde comprar:**
+  - os acústicos (GAW) e os de pressão (PE) da Gore, só pela Gore;
+  - o adesivo VE80308, de 3,3 × 7,6 mm, na RS (código 283-6170);
+  - a pesquisa não achou Gore na DigiKey nem na Mouser;
+  - a AliExpress tem adesivos de ePTFE que dizem IP68 sem dizer o ensaio.
+
+**Recomendação.** As duas membranas por dentro, como a parte 8 já pedia:
+acústica de IP67 no buzzer e de pressão de vazão alta no barômetro. Na prova,
+membranas da AliExpress, com imersão, o som medido e a altitude comparada; na
+versão final, Gore. Os furos de 1,2 mm do buzzer passam a 1,5, o mínimo da
+JLC3DP (item 11).
+
+### Item 8 · Junta da linha de partição
+
+**Hoje.** O conceito tem a partição num plano só, a 5,65 mm, e nada
+desenhado nela. A [parte 10](#10--fechamento) recomendava, para a caixa de
+FDM, um cordão de silicone de 1,0 mm comprimido 25 % numa canaleta de
+1,2 × 0,8, e seis parafusos.
+
+**O que muda em pó.** Um anel de vedação de face pede canaleta com 19 a 33 %
+de aperto e assento de 0,4 a 0,8 µm ([Apple Rubber](https://www.applerubber.com/src/pdf/table-a-static.pdf),
+[Marco](https://www.marcorubber.com/o-ring-groove-design-face-seal.htm)).
+Num cordão de 1,5 mm, o aperto é de 0,34 a 0,45 mm, da ordem da tolerância
+do MJF (item 11), e a peça sai com 10 a 25 µm; o de 1,0 mm fica ainda mais
+justo. Duas juntas toleram mais:
+
+| Junta | Compressão | Fonte |
+|---|---|---|
+| espuma de silicone de células fechadas, cortada em anel, de cerca de 1,6 mm | 25 a 35 %, com menos de 10 psi a 25 % | [Rogers](https://rogerscorp.com/blog/2025/the-mechanics-of-enclosure-seal-design-gap-spacing-cfd-and-compressibility) |
+| cordão de silicone formado no lugar, curado na canaleta | 15 a 45 %, ocupando 60 a 75 % da canaleta | [Henkel](https://dm.henkel-dam.com/is/content/henkel/brochure-worldwide-sealing-guidelines-cured-in-place-gaskets-print-en) |
+
+As duas vão num macho e fêmea: um ressalto de uma peça entra na canaleta da
+outra e comprime a junta até o batente, nylon contra nylon. Quem fixa o aperto
+é o batente, e não o torque dos parafusos nem a rigidez da tampa. É o desenho
+da Hammond 1554C, de 120 × 65 × 40 mm, com quatro parafusos e IP66
+([Hammond](https://media.onlinecomponents.com/productfiles/mf-ham/1958993627795749c-1554.pdf)).
+
+**Onde a canaleta cabe.** Ela pede cerca de 1 mm de parede de cada lado
+([Materialise](https://www.materialise.com/en/industrial/3d-printing-materials/pa12-mjf)),
+e a parede da caixa tem 2,0: na linha de partição, a parede engrossa para
+dentro, até cerca de 4 a 4,5 mm. Na caixa de 68 há cerca de 7 mm entre a
+parede e a célula. Numa caixa estreita (item 5), a célula de 50 mm fica
+rente à parede, e há dois caminhos:
+- a caixa fica com cerca de 60 mm, com a junta na altura da célula;
+- a partição sobe para cima da célula, e a caixa fica com cerca de 56 mm. A
+  partição passa então pela abertura do USB-C, que começa em z = 9,08, e
+  pede um degrau nessa ponta.
+
+**Recomendação.** Macho e fêmea com batente e espuma de silicone de células
+fechadas cortada em anel; o cordão formado no lugar fica de alternativa. Um
+cupom de junta, uma caixinha impressa com o mesmo perfil, vai no primeiro
+pedido, para o teste de imersão antes da caixa.
+
+### Item 9 · Parafusos
+
+**Hoje.** Quatro M2 nos cantos, a 6,5 mm das bordas, que entram por baixo,
+pelo fundo, em bossas que descem da tampa. O furo de cada um atravessa o
+fundo e precisa de vedação ([a terceira passada](#a-terceira-passada-os-cantos-a-vedação-e-os-parafusos)).
+
+**A pesquisa.** Numa junta que depende do aperto dos parafusos, a Henkel os
+quer a cerca de 7 a 10 mm um do outro, para um M2 ([Henkel](https://dm.henkel-dam.com/is/content/henkel/brochure-worldwide-sealing-guidelines-cured-in-place-gaskets-print-en)).
+Com quatro a cerca de 93 mm, quem segura o aperto é o batente do item 8.
+Para os furos, o melhor é a junta passar por dentro de cada bossa: a bossa
+fica do lado de fora da vedação, e o furo não precisa de nada. A alternativa
+é um parafuso com anel sob a cabeça, como o Seelskrew M2 ([APM](https://apmhexseal.com/?p=1308)),
+que pede assento liso.
+
+**Recomendação.** A junta por dentro das quatro bossas, sem vedação nos
+parafusos. Dois parafusos a mais, no meio dos lados longos, só se o cupom ou
+a primeira caixa vazarem ali; na caixa estreita, eles disputam lugar com a
+célula.
+
+### Item 10 · Encaixe Garmin
+
+**Hoje.** O macho do conceito usa as cotas do chadkirby, até medir um
+suporte real ([o encaixe](#o-encaixe-garmin)).
+
+**A pesquisa.** A Garmin não publica o desenho. As duas fontes abertas com
+cotas ficam a 0,6 mm uma da outra nas pontas, e a página da Kapy repete as
+duas (a tabela de [o encaixe](#o-encaixe-garmin) foi corrigida nesse ponto).
+Um suporte de nylon impresso não mostrou desgaste depois de alguns meses
+([road.cc](https://road.cc/content/review/140422-raceware-direct-garmin-1000-mount)).
+A HP sugere 0,4 mm de folga entre peças ([HP](https://www.hp.com/us-en/printers/3d-printers/learning-center/how-to-design-3d-print-model.html)),
+e a espessura da aba, se ficar no eixo Z da máquina, varia de ± 0,34 a
+± 0,42 mm na HP 5600 ([HP](https://h20195.www2.hp.com/v2/getpdf.aspx/4AA8-5029ENW.pdf)).
+
+**Recomendação.** As seis medidas de um suporte real, como já previsto, e
+cupons do macho no primeiro pedido:
+- pontas de Ø 28,0, 28,3 e 28,6 mm;
+- abas de 1,4, 1,5, 1,6 e 1,75 mm;
+- em PA11 e em PA12, na mesma orientação da caixa.
+
+O teste é em dois ou três suportes (o original e cópias), com imersão e
+queda.
+
+### Item 11 · Material e serviço
+
+**Hoje.** Decidido em 2026-10-27: nylon MJF ou SLS num serviço; falta qual.
+
+| Na HP MJF | PA12 | PA11 |
+|---|---|---|
+| tração | 54 MPa | 54 MPa |
+| alongamento na ruptura, XY / Z | 18 / 10 % | 40 / 25 % |
+| impacto Izod com entalhe, XY / Z | 4,5 / 4,4 kJ/m² | 7,0 / 4,5 kJ/m² |
+| tolerância de 50 a 80 mm, XY / Z | ± 0,30 / ± 0,60 mm | ± 0,44 / ± 1,18 mm |
+| ficha | [PA12](https://h20195.www2.hp.com/v2/getpdf.aspx/4AA8-5029ENW.pdf) | [PA11](https://h20195.www2.hp.com/v2/getpdf.aspx/4AA8-5027ENW.pdf) |
+
+- **Água:** a HP diz que o PA12 veda sem pós-processo, e num ensaio uma
+  parede de 0,7 mm segurou 0,4 MPa ([estudo](https://pmc.ncbi.nlm.nih.gov/articles/PMC6120015/)).
+  Com 1,5 a 2,0 mm sobra parede; o risco está nas juntas.
+- **Sol:** em 750 h de xenônio, o PA12 MJF tingido caiu de 44,9 para
+  31,4 MPa e de 12,9 para 2,5 % de alongamento, e desbotou
+  ([MDPI](https://www.mdpi.com/1996-1944/18/19/4478)). Não há ensaio de UV
+  do PA11 em pó. As abas do encaixe ficam na sombra; um verniz com
+  absorvedor de UV na face é hipótese a medir.
+- **JLC3DP:** PA12 e PA11 da HP, em preto ou cinza; ± 0,3 mm até 100 mm;
+  parede acima de 1,0 mm e furo de 1,5 mm ou mais ([JLC3DP](https://jlc3dp.com/capabilities/3d-printing-service/multi-jet-fusion)).
+  A JLC3DP é do grupo da JLCPCB, cuja placa já chegou ao Brasil. Quatro
+  pontos da caixa ficam fora dessas regras ou no limite:
+  - o lábio de 0,8 sobre a tela;
+  - os 0,4 mm de tampa sob o rebaixo da membrana, na ponta da tela;
+  - os furos de 1,2 do buzzer;
+  - as janelas de 1,5 dos LEDs.
+- **Custo** (conta da pesquisa sobre os STL de hoje, 26,4 cm³): cerca de
+  US$ 8 por conjunto em PA11, sem tingimento, frete e impostos. Fora do
+  Remessa Conforme, o imposto de importação é de 60 %, mais ICMS de 17 a 20 %
+  ([Receita Federal](https://www.gov.br/receitafederal/pt-br/assuntos/aduana-e-comercio-exterior/manuais/remessas-postal-e-expressa/preciso-pagar-impostos-nas-compras-internacionais/quanto-pagarei-de-imposto)).
+
+**Recomendação.** MJF em PA11 tingido de preto, sem alisamento a vapor, na
+JLC3DP: as abas do encaixe e as quedas pedem o alongamento do PA11, e a junta
+do item 8 aceita a tolerância maior. O primeiro pedido é de prova: dois
+conjuntos, os cupons do encaixe em PA11 e PA12, o cupom da junta e o molde
+do teclado. Os 5 a 10 conjuntos vêm depois dos testes. O alisamento a vapor
+(Craftcloud, Xometry ou Shapeways) só entra se o cupom vazar.
+
+### As decisões dos 11 itens
+
+| Item | Recomendação | Decidido |
+|---|---|---|
+| 1 · lente | vidro temperado de 0,7 mm com antirreflexo e borda preta, sobre o lábio (montagem A, face perto de 18 mm) | pendente |
+| 2 · teclas | teclado de silicone preto prensado por dentro, teclas salientes de cerca de 3,5 mm de altura deslocadas 0,5 mm | pendente |
+| 3 · LEDs | janelas de silicone transparente no teclado preto | pendente |
+| 4 · sensor | janela no teclado, se couber; senão, o disco | pendente |
+| 5 · painéis | só os dois da faceta | pendente |
+| 6 · USB-C | tampão de silicone com alça presa em T | pendente |
+| 7 · respiros | ePTFE: acústico no buzzer, de pressão de vazão alta no barômetro | pendente |
+| 8 · junta | macho e fêmea com batente e espuma de silicone | pendente |
+| 9 · parafusos | junta por dentro das bossas, sem vedação neles | pendente |
+| 10 · encaixe Garmin | as seis medidas de um suporte real e os cupons | pendente: as medidas |
+| 11 · material | MJF PA11 preto na JLC3DP, com um primeiro pedido de prova | pendente |
+
+A [ordem do redesenho](#decisões-do-dono) da parte 12 ganha dois passos na
+frente:
+1. as decisões dos itens 1, 2 e 5, que mudam a geometria;
+2. o primeiro pedido de prova, com os cupons.
+
+O passo 2 de lá, a tolerância do serviço, parte da JLC3DP se o dono
+confirmar o item 11.
 
