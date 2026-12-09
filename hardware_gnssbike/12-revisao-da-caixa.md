@@ -26,7 +26,7 @@ dono decidir.
 | 10 · Fechamento | **sem vedação na linha de partição** | nada ainda | junta em canaleta e 6 parafusos (recomendado), ou tampa colada com silicone |
 | 12 · Altura, formato e encaixe Garmin (2026-10-27) | **conceito aprovado; o gerador ainda é o de hoje** | o lado de fora em sólidos (`conceito.py`), aprovado pelo dono: face a 17,15 mm, chanfro contínuo de pé nivelado, raios, partição num plano só, faceta de 0,9 e o macho Garmin; nylon MJF ou SLS num serviço | o redesenho no gerador; as seis medidas de um suporte de guidão real; qual serviço |
 | 11 · A caixa montada (2026-10-26 e 2026-10-27) | **pronta para a primeira prova**; 19 regras em sólidos cumpridas, com a ordem de montagem, os ajustes no pior caso, o chicote dos painéis e a vedação da caixa fechada | STL no sistema certo; caixa de 68 com chanfro de 9,5; faceta à parte; tampão de TPU no USB-C; nervuras da 705050; M2 × 8 e M2 × 6; bolso só da JDI, com abas; placa 0,7 mm à esquerda e tela 0,7 à direita; a tela liga na placa antes da tampa, sobre quatro espumas; as pontas dos chanfros fechadas; os parafusos da tampa por baixo | o `J102` na montagem da placa, que já foi fabricada; a junta da partição, os furos do fundo e a vedação dos parafusos; o encaixe do suporte da bicicleta, no fundo |
-| 13 · O lado de fora, em 11 itens (2026-12-09) | **análise; nada decidido nem desenhado** | nada no gerador; a tabela do encaixe da parte 12 corrigida | lente, teclas e LEDs de silicone, sensor, painéis, USB-C, respiros, junta, parafusos, encaixe e material: as [11 recomendações](#as-decisões-dos-11-itens) |
+| 13 · O lado de fora, em 11 itens (2026-12-09) | **decidida pelo dono no mesmo dia; nada desenhado** | nada no gerador; a tabela do encaixe da parte 12 corrigida | os cupons do primeiro pedido e depois o redesenho com as [11 decisões](#as-decisões-dos-11-itens) |
 
 ## 1 · Painéis solares
 
@@ -697,8 +697,10 @@ conversa virou uma lista de 11 itens, todos fora da placa. A análise junta:
   de cada número;
 - contas próprias, marcadas como estimativa.
 
-**Nada desta parte está decidido, desenhado ou testado.** Cada item termina
-numa recomendação, e a decisão é do dono ([as decisões](#as-decisões-dos-11-itens)).
+Cada item termina numa recomendação. **O dono aprovou as recomendações no
+mesmo dia, com duas mudanças:** o teclado e o tampão saem impressos em TPU
+de várias cores, e o encaixe se acerta no suporte dele, com cupons
+([as decisões](#as-decisões-dos-11-itens)). Nada está desenhado nem testado.
 
 ### A faixa entre a tela e a faceta
 
@@ -1107,25 +1109,63 @@ do teclado. Os 5 a 10 conjuntos vêm depois dos testes. O alisamento a vapor
 
 ### As decisões dos 11 itens
 
-| Item | Recomendação | Decidido |
+Decididas pelo dono em 2026-12-09, depois da análise.
+
+| Item | Recomendação | Decidido em 2026-12-09 |
 |---|---|---|
-| 1 · lente | vidro temperado de 0,7 mm com antirreflexo e borda preta, sobre o lábio (montagem A, face perto de 18 mm) | pendente |
-| 2 · teclas | teclado de silicone preto prensado por dentro, teclas salientes de cerca de 3,5 mm de altura deslocadas 0,5 mm | pendente |
-| 3 · LEDs | janelas de silicone transparente no teclado preto | pendente |
-| 4 · sensor | janela no teclado, se couber; senão, o disco | pendente |
-| 5 · painéis | só os dois da faceta | pendente |
-| 6 · USB-C | tampão de silicone com alça presa em T | pendente |
-| 7 · respiros | ePTFE: acústico no buzzer, de pressão de vazão alta no barômetro | pendente |
-| 8 · junta | macho e fêmea com batente e espuma de silicone | pendente |
-| 9 · parafusos | junta por dentro das bossas, sem vedação neles | pendente |
-| 10 · encaixe Garmin | as seis medidas de um suporte real e os cupons | pendente: as medidas |
-| 11 · material | MJF PA11 preto na JLC3DP, com um primeiro pedido de prova | pendente |
+| 1 · lente | vidro temperado de 0,7 mm com antirreflexo e borda preta, sobre o lábio (montagem A, face perto de 18 mm) | **como recomendado** |
+| 2 · teclas | teclado de silicone preto prensado por dentro, teclas salientes de cerca de 3,5 mm de altura deslocadas 0,5 mm | **prensado por dentro, mas impresso em TPU de várias cores, numa peça só** |
+| 3 · LEDs | janelas de silicone transparente no teclado preto | **janelas de TPU translúcido, impressas com o teclado** |
+| 4 · sensor | janela no teclado, se couber; senão, o disco | **como recomendado, em TPU translúcido** |
+| 5 · painéis | só os dois da faceta | **como recomendado** |
+| 6 · USB-C | tampão de silicone com alça presa em T | **tampão impresso em TPU, com a alça presa em T** |
+| 7 · respiros | ePTFE: acústico no buzzer, de pressão de vazão alta no barômetro | **como recomendado** |
+| 8 · junta | macho e fêmea com batente e espuma de silicone | **como recomendado** |
+| 9 · parafusos | junta por dentro das bossas, sem vedação neles | **como recomendado** |
+| 10 · encaixe Garmin | as seis medidas de um suporte real e os cupons | **os cupons, provados no suporte do dono, sem paquímetro** |
+| 11 · material | MJF PA11 preto na JLC3DP, com um primeiro pedido de prova | **o fornecedor é do dono; o material e o pedido de prova, como recomendado** |
 
-A [ordem do redesenho](#decisões-do-dono) da parte 12 ganha dois passos na
-frente:
-1. as decisões dos itens 1, 2 e 5, que mudam a geometria;
-2. o primeiro pedido de prova, com os cupons.
+### O teclado em TPU impresso
 
-O passo 2 de lá, a tolerância do serviço, parte da JLC3DP se o dono
-confirmar o item 11.
+O dono prefere não moldar silicone. O teclado sai de uma impressora de vários
+filamentos, com o corpo preto e as janelas translúcidas na mesma peça, e o
+tampão do USB-C também sai em TPU. Isso muda três pontos do desenho:
+- **Vedação contra toque.** TPU impresso com uma ou duas camadas fica poroso
+  ([parte 2](#2--teclas-membrana-e-leds)), e os TPUs de impressão, de cerca de
+  85A a 95A, são de 8 a 25 vezes mais rígidos que o silicone de 40A (pela
+  relação de Gent entre dureza Shore e módulo). A membrana em volta de cada
+  tecla fica entre os dois: grossa, ela veda mas endurece o toque; fina, ela
+  dobra fácil mas pode vazar. Do lado da tela, ela só tem 1,35 mm para ser
+  larga. Uma impressão de prova do teclado sozinho, com teste de imersão e o
+  toque medido, acha o ponto antes da caixa.
+- **Luz:** o TPU translúcido impresso sai leitoso. Nos LEDs isso ajuda, porque
+  a janela acende inteira; no sensor, a leitura em lux muda e pede um fator
+  de calibração no firmware.
+- **Impressora:** dois TPUs na mesma peça pedem uma impressora que troque de
+  bico ou de ferramenta; quem imprime confirma.
+
+### O STEP do encaixe
+
+O dono lembrou de um STEP do encaixe. No projeto e nas pastas dele não há
+nenhum: a busca de 2026-12-09 passou pelo disco F: inteiro e pelas pastas do
+usuário, e não terminou em D: e E:. Na web, um modelo do Thingiverse, o
+"Garmin Quarter Turn Mount Plate", traz um STEP medido com paquímetro em dois
+Edge usados, segundo o [STLFinder](https://www.stlfinder.com/model/garmin-quarter-turn-mount-plate-HIC0Ap4Y/1311493),
+mas a página dele não abriu daqui. Sem paquímetro, quem decide é o cupom: o
+macho que entra e trava firme no suporte do dono.
+
+### A ordem agora
+
+1. O primeiro pedido de prova:
+   - o macho Garmin em 12 tamanhos (pontas de Ø 28,0, 28,3 e 28,6 mm e abas
+     de 1,4, 1,5, 1,6 e 1,75 mm), em PA11 e em PA12;
+   - a caixinha da junta, com o perfil macho e fêmea;
+   - o teclado de TPU sozinho, em várias cores.
+2. O redesenho no gerador com as 11 decisões, a partir do gerador em
+   andamento, que ainda tem os seis painéis. A largura cai de 68 para 56 a
+   60 mm, e a face sobe para perto de 18 mm com a lente, no lugar dos 17,2
+   da [parte 12](#decisões-do-dono).
+3. As regras, a animação e os documentos, como nos passos 2 a 5 da ordem da
+   parte 12. A tolerância parte das fichas da HP até o fornecedor do dono
+   dar a dele.
 

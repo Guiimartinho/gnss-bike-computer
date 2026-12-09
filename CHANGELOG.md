@@ -8,16 +8,16 @@ Revisão completa de 2026-09-18: análise do legacy e do port, migração para o
 
 ### Adicionado
 
-- **A análise do lado de fora da caixa em 11 itens** ([12, parte 13](hardware_gnssbike/12-revisao-da-caixa.md#13--o-lado-de-fora-em-11-itens)), pedida pelo dono em 2026-12-09, com a placa e a tela na mão. Cada item traz o que está desenhado, o que três pesquisas na web acharam e uma recomendação; **nada foi decidido, desenhado nem testado**.
+- **A análise do lado de fora da caixa em 11 itens** ([12, parte 13](hardware_gnssbike/12-revisao-da-caixa.md#13--o-lado-de-fora-em-11-itens)), pedida pelo dono em 2026-12-09, com a placa e a tela na mão. Cada item traz o que está desenhado, o que três pesquisas na web acharam e uma recomendação. **O dono aprovou as recomendações no mesmo dia**, com o teclado e o tampão impressos em TPU de várias cores e o encaixe acertado por cupons no suporte dele; nada foi desenhado nem testado.
   - **A medida que amarra tudo:** a tela termina a 0,45 mm dos furos das teclas, a faixa onde uma lente rente à face e um teclado prensado por dentro precisariam de borda.
-  - **As recomendações:**
+  - **As decisões:**
     - lente de vidro temperado de 0,7 mm com antirreflexo, sobre o lábio, com a face perto de 18 mm;
-    - teclado de silicone preto prensado por dentro, com as janelas dos LEDs (e talvez a do sensor) em silicone transparente;
+    - teclado preto prensado por dentro, impresso em TPU de várias cores numa peça só, com as janelas dos LEDs e a do sensor translúcidas;
     - só os dois painéis da faceta, com a caixa de 56 a 60 mm;
-    - tampão de silicone e membranas de ePTFE;
+    - tampão de TPU e membranas de ePTFE;
     - junta macho e fêmea com batente, por dentro das bossas dos parafusos;
-    - cupons do encaixe Garmin;
-    - MJF em PA11 na JLC3DP, com um primeiro pedido de prova.
+    - cupons do encaixe Garmin, provados no suporte do dono;
+    - MJF em PA11 no fornecedor do dono, com um primeiro pedido de prova.
 - **O conceito da caixa arredondada** ([12, o conceito](hardware_gnssbike/12-revisao-da-caixa.md#o-conceito)), o primeiro passo do redesenho decidido pelo dono, para ele aprovar o formato antes do desenho completo. O `conceito.py` desenha só o lado de fora, em sólidos de CadQuery, sobre as cotas da caixa de hoje e da placa fabricada, e o mostra ao lado da caixa atual no mesmo ângulo, de lado e por baixo. O dono aprovou o formato no mesmo dia.
   - **A forma:** face a 17,15 mm (hoje 18,2) e faceta até 18,05 (hoje 21,65); um chanfro contínuo em volta do topo, regrado de um pé nivelado a 7,15 mm até a face, com 10 mm a 45° nos módulos; raios de 1,0, 1,2 e 2,0; cantos de raio 10.
   - **A construção:** a linha de partição num plano só, a faceta como platô de 0,9 mm da própria tampa, o tampão do USB-C rente à face e o macho Garmin no fundo, com as cotas do chadkirby até medir um suporte real.
