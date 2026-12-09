@@ -161,7 +161,7 @@ Revisão completa de 2026-09-18: análise do legacy e do port, migração para o
 
 ### Corrigido
 
-- **O registro dizia que as peças da placa nova foram compradas em 2026-10-26.** O dono corrigiu em 2026-12-09: a placa fabricada chegou, e ele só comprou o módulo ME54BS13 e a tela, no AliExpress. O pedido da LCSC e da DigiKey está por fazer. Falta conferir na peça se a tela que chegou é a LPM027M128C, porque o anúncio vale para a B e a C ([`estado.md`](.claude/contexto/estado.md), [`CLAUDE.md`](CLAUDE.md#3-estado-em-resumo), [12, parte 11](hardware_gnssbike/12-revisao-da-caixa.md#a-segunda-passada-com-a-placa-fabricada)).
+- **O registro dizia que as peças da placa nova foram compradas em 2026-10-26.** O dono corrigiu em 2026-12-09: a placa fabricada chegou, e ele só comprou o módulo ME54BS13 e a tela, no AliExpress. O pedido da LCSC e da DigiKey está por fazer. O anúncio da tela vale para a B e a C, e a que chegou é a LPM027M128C, com as duas fitas ([`estado.md`](.claude/contexto/estado.md), [`CLAUDE.md`](CLAUDE.md#3-estado-em-resumo), [12, parte 11](hardware_gnssbike/12-revisao-da-caixa.md#a-segunda-passada-com-a-placa-fabricada)).
 - **A caixa com a placa já fabricada: a tela JDI, as fitas dela, a ordem de montagem e cada ajuste no pior caso** ([12, parte 11](hardware_gnssbike/12-revisao-da-caixa.md#a-segunda-passada-com-a-placa-fabricada)).
   - **O bolso da tela deixava a JDI solta.** Era a união dos contornos da JDI, da Sharp e do Azumo: 2,8 mm de jogo de través e 1,9 ao longo. Nessa folga a fita podia não alcançar ou entrar torta.
     - **Correção:** bolso só da JDI, que o dono comprou. Abas de 1,7 mm sob a tampa, a 0,35 do vidro, com entrada a 45° e fora das fitas e das teclas; a face do chanfro direito fecha o quarto lado.

@@ -42,7 +42,7 @@ Registro que saiu do [`CLAUDE.md`](../../CLAUDE.md) em 2026-10-16 (era a seção
   - **Bateria, requisito do dono:** pronta, do AliExpress, 705050 (7 × 50 × 50 mm), 2500 mAh, com PCM, e não sob encomenda. O dono crimpa o SH do `J102` no cabo dela. Com 3 fios, o B do NTC dela vai no `thermistor-beta` (hoje 3380); com 2, um NTC avulso de 10 kΩ B3380 colado nela.
 - **Registrado em 2026-12-09 (nada montado):**
   - **A placa fabricada chegou.** O pedido da LCSC e da DigiKey está por fazer, nas planilhas de 2026-10-26 para 5 placas com a JDI (`fabricacao/lcsc-jdi.xlsx`, 58 linhas, US$ 252,05, e `fabricacao/digikey-jdi.xlsx`, 10 linhas, US$ 117,17), com estoque e preço a conferir no dia.
-  - **Compradas no AliExpress:** o módulo ME54BS13 e a tela, que já chegou. O anúncio da tela não tem marca e se diz compatível com a LPM027M128B e a LPM027M128C, então falta conferir na peça qual veio: a C tem duas fitas (10 vias do sinal e 5 da luz) e 2,2 mm de espessura; a B, uma fita e 1,39 mm.
+  - **Compradas no AliExpress:** o módulo ME54BS13 e a tela, que já chegou. O anúncio da tela não tem marca e se diz compatível com a LPM027M128B e a LPM027M128C; a que chegou é a **C**, com as duas fitas (10 vias do sinal e 5 da luz), conferida pelo dono no mesmo dia. A luz só se testa na placa, pelo `J402`.
   - **Pedido do dono:** uma nova revisão do esquemático e da placa.
 - **Em aberto da fase 6:** o teste com cabo (o `$QRY` foi respondido em 2026-09-23).
 - **Ordem proposta do que falta:**
