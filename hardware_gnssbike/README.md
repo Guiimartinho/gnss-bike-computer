@@ -4,9 +4,9 @@
 
 **Placa `gnssbike`, nRF54LM20A no módulo MinewSemi ME54BS13**
 
-![Estado](https://img.shields.io/badge/estado-esquem%C3%A1tico%2C%20placa%20e%20caixa%20em%20CAD-EF6C00)
+![Estado](https://img.shields.io/badge/estado-placa%20fabricada%2C%20caixa%20em%20CAD-EF6C00)
 ![Placa](https://img.shields.io/badge/placa-34%20%C3%97%2095%20mm%20%C2%B7%204%20camadas-0082FC)
-![Caixa](https://img.shields.io/badge/caixa-64%20%C3%97%20106%20%C3%97%2018%2C2%20mm-0082FC)
+![Caixa](https://img.shields.io/badge/caixa-60%2C2%20%C3%97%20111%20%C3%97%2018%20mm-0082FC)
 ![MCU](https://img.shields.io/badge/MCU-nRF54LM20A-00A9CE)
 ![DRC](https://img.shields.io/badge/DRC-0%20erros-2E7D32)
 ![Regras](https://img.shields.io/badge/regras%20de%20ficha-35%20cumpridas%2C%200%20violadas-2E7D32)
@@ -16,6 +16,15 @@
 </div>
 
 ![A placa vista em ângulo, com o USB-C na borda de cima, o módulo de rádio à esquerda e o receptor GNSS à direita](../docs/img/hardware/gnssbike-3d-angulo.png)
+
+| | | |
+|---|---|---|
+| ![A caixa de 2026-12-10 vista de frente: a lente sobre a tela, as três teclas com as janelas dos LEDs entre elas, a janela do sensor de luz e a faceta com os dois módulos solares](../docs/img/hardware/gnssbike-3d-caixa-frente.png) | ![A caixa aberta, sem a tampa: na concha, a tela deitada sobre a placa, as três teclas, o módulo de rádio e o USB-C com o tampão](../docs/img/hardware/gnssbike-3d-caixa-aberta.png) | ![A caixa em vista explodida: a tampa, com a lente, as teclas e a faceta, erguida sobre a concha com a placa e o tampão do USB-C](../docs/img/hardware/gnssbike-3d-caixa-explodida.png) |
+| *De frente: 60,2 × 111 × 18 mm desde 2026-12-10* | *Aberta: a tela deitada sobre a placa, na concha* | *Explodida: a tampa sobre a concha* |
+
+![A montagem da caixa animada, em 31 passos: na bancada, a tampa recebe os dois módulos solares, a lente, o teclado e o chicote; na concha entram a célula, a placa e a tela; a tampa vira por cima e os parafusos fecham a caixa](../docs/img/hardware/montagem/montagem.gif)
+
+*A caixa de 2026-12-10 ([caixa](caixa/README.md)) e a montagem dela, em 31 passos gerados do CAD ([13](13-montagem-da-caixa.md)).*
 
 O hardware completo do aparelho: cada folha do esquemático, cada ligação, a
 conta que justifica cada valor — e a placa, com as peças postas, o cobre
@@ -28,18 +37,31 @@ com nome, os passivos com valor, e o mapa de pinos do
 componente.
 
 > [!WARNING]
-> **Nada disto foi montado, medido ou fabricado.** A placa existe como
-> arquivo de CAD — 166 peças, 118 redes, 2.683 segmentos, 769 vias, **todas
-> as ligações roteadas** (0 itens desconectados e 0 erros no DRC completo,
-> [CAD](cad/README.md#o-acabamento-uma-ligação-de-cada-vez), 2026-10-19) e
-> as regras das fichas medidas, 35 cumpridas, nenhuma violada e 2 com desvio aceito
-> ([09](09-dry-run-da-pcb.md))
-> —, e a caixa existe como proposta medida por um dry run próprio (12
-> regras cumpridas, 0 violadas e 1 ainda sem medida, [caixa](caixa/README.md));
-> mas nenhuma foi feita e nenhum componente passou por bancada. A revisão do esquemático de 2026-10-18 ([11](11-revisao-do-esquematico.md)) achou 6 bloqueios, e as correções entraram no gerador no mesmo dia; a placa ainda não vai para a fábrica: o roteamento fechou em 2026-10-19, o dry run não viola regra nenhuma e os arquivos da JLCPCB já saem do `make_fab.py`, mas faltam escolhas e confirmações da lista abaixo (o módulo e o espelhamento do mapa de pads dele, o domínio de tensão dos pinos do nPM1300, o conector SWD, a pinagem da bateria com o fabricante do pack), e a dobra das fitas das telas e a polaridade do LED do Azumo só se confirmam com as peças na mão. Este aviso já disse "0 ligações sem trilha" com 47 em aberto:
-> o DRC rodava só com erros, e os não roteados são aviso. Todo valor
-> abaixo vem de ficha ou de conta feita aqui, e está marcado como tal. O
-> que depende de decisão, de ficha por ler ou de medida está na lista de
+> **A placa foi fabricada, mas nada foi montado nem medido.** As placas
+> nuas da JLCPCB chegaram (registrado em 2026-12-09), e das peças o dono só
+> comprou o módulo ME54BS13 e a tela JDI LPM027M128C. O CAD tem 166 peças,
+> 118 redes, 2.683 segmentos e 769 vias, **todas as ligações roteadas** (0
+> itens desconectados e 0 erros no DRC completo,
+> [CAD](cad/README.md#o-acabamento-uma-ligação-de-cada-vez), 2026-10-19), e
+> as regras das fichas medidas: 35 cumpridas, nenhuma violada e 2 com
+> desvio aceito ([09](09-dry-run-da-pcb.md)). A caixa existe como proposta
+> medida por um dry run próprio (12 regras cumpridas, 0 violadas e 1 ainda
+> sem medida) e pelas regras em sólidos (19 cumpridas; só a do plugue do
+> `J102` violada, na placa; [caixa](caixa/README.md)); nada foi impresso, e
+> nenhum componente passou por bancada. A revisão do esquemático de
+> 2026-10-18 ([11](11-revisao-do-esquematico.md)) achou 6 bloqueios,
+> corrigidos no gerador antes da fábrica. A revisão da placa fabricada, de
+> 2026-12-09 ([14](14-revisao-da-placa.md)), não achou bloqueio e achou 7
+> graves, com o que fazer antes do pedido das peças, na montagem e no
+> firmware. O mapa de pads do módulo só se prova com ele na mão, num teste
+> de continuidade ([14](14-revisao-da-placa.md#m1--o-mapa-de-pads-do-me54bs13)),
+> e a dobra das fitas das telas e a polaridade do LED do Azumo, com as
+> peças. Seguem por confirmar o domínio de tensão dos pinos do nPM1300, o
+> conector SWD, o cabo e o NTC da bateria pronta do AliExpress. Este aviso
+> já disse "0 ligações sem trilha" com 47 em aberto: o DRC rodava só com
+> erros, e os não roteados são aviso. Todo valor abaixo vem de ficha ou de
+> conta feita aqui, e está marcado como tal. O que depende de decisão, de
+> ficha por ler ou de medida está na lista de
 > [Antes de mandar fabricar](#antes-de-mandar-fabricar).
 
 ## O CAD e o que sai dele
@@ -59,9 +81,12 @@ fontes, cada um na sua pasta (2026-09-26):
 | [`caixa/`](caixa/README.md) | [`gnssbike-caixa.pdf`](caixa/gnssbike-caixa.pdf) e os `caixa-*.stl` | a proposta de caixa, medida pelo `dry_run_caixa.py`, e as peças para a primeira prova impressa |
 | [`docs/img/hardware/`](../docs/img/hardware/) | `gnssbike-3d-frente.png`, `-tras.png`, `-angulo.png` | a placa vista de cima, de baixo e em ângulo, como sai na montagem da JDI (sem as peças que ela não leva, como o `J202`) |
 | | `gnssbike-3d-montagem.png` | a pilha: display, placa e célula |
-| | `gnssbike-3d-caixa-aberta.png`, `-frente.png`, `-explodida.png` | a caixa com a placa, a célula e o display dentro |
-| [`docs/img/`](../docs/img/) | [`manual-de-montagem.svg`](../docs/img/manual-de-montagem.svg) | o **manual de montagem**: as peças em escala, o aparelho montado com dois cortes e os oito passos, com as medidas lidas da caixa e da placa |
-| | [`chicote-solar.svg`](../docs/img/chicote-solar.svg) | como ligar os seis módulos solares na placa, com a caixa e o `J103` lidos dos arquivos |
+| | `gnssbike-3d-caixa-aberta.png`, `-frente.png`, `-explodida.png` | a caixa de 2026-12-10, aberta, de frente e explodida, com a placa e a tela dentro, pelo [`caixa_cad.py`](caixa/caixa_cad.py) |
+| | `gnssbike-3d-cupons.png` | as peças de prova do primeiro pedido, pelo [`cupons.py`](caixa/cupons.py) ([12](12-revisao-da-caixa.md#o-primeiro-pedido-as-peças-de-prova)) |
+| | `gnssbike-3d-caixa-conceito.png` | a caixa de 2026-10-27 ao lado do conceito arredondado que o dono aprovou ([12](12-revisao-da-caixa.md#o-conceito)) |
+| [`docs/img/hardware/montagem/`](../docs/img/hardware/montagem/) | `montagem.gif`, `passo-01.png` a `passo-31.png` | a **montagem da caixa** animada e o fim de cada passo, pelo [`animacao.py`](caixa/animacao.py) ([13](13-montagem-da-caixa.md)) |
+| [`docs/img/`](../docs/img/) | [`manual-de-montagem.svg`](../docs/img/manual-de-montagem.svg) | o **manual de montagem**: as peças em escala, o aparelho montado com dois cortes e os oito passos, com as medidas lidas da caixa e da placa. É da caixa de 2026-10-26: o gerador não roda com a de 2026-12-10, e a montagem de hoje, em 31 passos gerados do CAD, está no [13](13-montagem-da-caixa.md) |
+| | [`chicote-solar.svg`](../docs/img/chicote-solar.svg) | como ligar os seis módulos solares na placa, com a caixa e o `J103` lidos dos arquivos. É da caixa de 2026-10-26: a de hoje leva só os dois módulos da faceta, e o chicote dela está no [13](13-montagem-da-caixa.md#o-chicote-dos-painéis) |
 
 ## Índice
 
@@ -78,8 +103,11 @@ fontes, cada um na sua pasta (2026-09-26):
 | [09 · Dry-run da placa](09-dry-run-da-pcb.md) | as regras das fichas e da IPC-2221 medidas no arquivo de CAD, com o que passa, o que falha e o que ninguém mediu |
 | [10 · Dry-run de 2026-09-26](10-dry-run-2026-09-26.md) | placa roteada, esquemático, mecânica e contas, em três análises independentes: o que foi corrigido no dia e o que fica para o dono |
 | [11 · Revisão do esquemático](11-revisao-do-esquematico.md) | a revisão de 2026-10-18 antes da fábrica: 6 bloqueios, 2 peças fora de venda ou em fim de vida, 15 graves, a correção de cada um e as decisões do dono |
+| [12 · Revisão da caixa](12-revisao-da-caixa.md) | a caixa parte por parte (2026-10-18), e montada em sólidos de CAD com cada componente no tamanho real (2026-10-26): o que estava errado e o que mudou |
+| [13 · Montagem da caixa](13-montagem-da-caixa.md) | a ordem de montagem com uma imagem 3D por passo, as peças e os materiais, e como fixar e vedar os painéis solares |
+| [14 · Revisão da placa fabricada](14-revisao-da-placa.md) | a revisão de 2026-12-09 sobre a placa que a JLCPCB fabricou: nenhum bloqueio, 7 graves, e o que fazer antes do pedido das peças, na montagem e no firmware |
 | [CAD](cad/README.md) | como o esquemático e a placa são gerados, e como se confere cada etapa |
-| [Caixa](caixa/README.md) | a proposta de caixa em volta da placa: o gerador, o dry run de 13 regras, o PDF e os STL |
+| [Caixa](caixa/README.md) | a proposta de caixa em volta da placa: o gerador, o dry run de 13 regras, a medição em sólidos com 12 regras, o PDF, e os STL e STEP para imprimir |
 
 ## O aparelho em blocos
 
@@ -222,7 +250,10 @@ E quatro contas estavam erradas, com a pior no calor: dentro da caixa não é
 e não vira química na célula** — 1,89 W, que põem a caixa em **45,1 °C** a
 25 °C de ambiente (44,7 na caixa do conceito, de 192 cm²; a proposta de
 62 × 106 × 17 tem 189; a de 64 × 106 × 18,2, de 2026-10-19, tem 198 cm² e
-dá 44,1), empate com o corte do JEITA **antes de qualquer sol**.
+dá 44,1; a de 68 × 106 × 18,2, de 2026-10-26, tem 207 cm² e dá 43,2; a de
+60,2 × 111 × 18, de 2026-12-10, arredondada, tem 181 cm² de envoltória e dá
+45,9: [02](02-calculos.md#calor-da-caixa-inteira)), no corte do JEITA ou
+acima dele **antes de qualquer sol**.
 
 ### O que os dry-runs deixaram para trás
 
@@ -260,7 +291,7 @@ esquemático não está pronto para virar layout**.
 - [ ] **Brown-out e `VSYSPOF` do nPM1300** — a partida suave já está levantada (cerca de 1,2 ms, 360 µs/V), estes dois não ([07](07-sequencias-e-protecao.md)).
 - [x] **Pinagem do cabo Tag-Connect TC2030-CTX-NL** — conferida em 2026-09-25 na ficha oficial `TC2030-CTX_1.pdf`: o `nRESET` fica no contato **3** e o `SWO` no **6**. O projeto tinha o reset no 6 e **foi corrigido** ([06](06-conectores-e-pontos-de-teste.md#j201--depuração-swd)).
 - [x] **Pad de cada GPIO do módulo** — **levantado**, da ficha ME54BS13 V1.0.0 (p. 6 a 9): os 80 pads estão transcritos em [`cad/parts.py`](cad/parts.py) (`PADS_ME54BS13`), e os 31 pinos desta placa, mais os dois reservados, saem todos neles ([01](01-esquematico.md#folha-2--mcu)).
-- [ ] **Espelhamento do mapa de pads do ME54BS13** — a V1.0.0 e a V0.5.0 discordam de qual lado é qual. Conferir **num módulo real** que os `GND` `D0`, `E0` e `F0` ficam do lado do `VDD` (pad 19) antes de mandar fabricar.
+- [ ] **Espelhamento do mapa de pads do ME54BS13** — a V1.0.0 e a V0.5.0 discordam de qual lado é qual. Conferir **num módulo real** que os `GND` `D0`, `E0` e `F0` ficam do lado do `VDD` (pad 19) antes de mandar fabricar. A placa foi fabricada sem essa prova: o teste de continuidade com o módulo comprado está na [14](14-revisao-da-placa.md#m1--o-mapa-de-pads-do-me54bs13) e decide antes do pedido das peças.
 - [ ] **Certificação do ME54BS13** — a ficha V0.5.0 não traz nenhuma e a V1.0.0 não foi lida quanto a isso. O módulo que este esquemático descrevia antes, o Fanstel BM20C, trazia FCC, ISED, TELEC e conformidade europeia; **esse aval não vale para o ME54BS13 até alguém ler a ficha**.
 - [ ] **Tolerância do cristal de 32,768 kHz do módulo** — o ANT+ pede ±50 ppm e essa tolerância **não está levantada para o ME54BS13**. Perguntar à MinewSemi, e medir o LFCLK contra o 1 PPS do receptor no protótipo.
 - [ ] **Um termistor para o corte térmico, não dois** — o `RT101` da placa é o do comparador; a via 4 do `J102` (`TH_MON`) fica sem montar. Em paralelo dão 5 kΩ e o comparador corta a carga solar com cada NTC a 25,7 °C ([01](01-esquematico.md#folha-1--energia)).
@@ -275,7 +306,8 @@ esquemático não está pronto para virar layout**.
 - [ ] **Calor do carregador na caixa vedada** — 1,50 W no pior caso põem a junção perto de 73 °C e a caixa inteira de 8 a 16 °C acima do ambiente; o corte por temperatura da célula pode disparar antes do fim da carga, e ao sol isso fica pior ([02](02-calculos.md#calor-do-carregador), [calor da caixa](02-calculos.md#calor-da-caixa-inteira)).
 - [ ] **Isolação entre a antena do GNSS e a do rádio** — o S21, não só a geometria ([04](04-pcb-e-caixa.md#as-duas-antenas)).
 - [ ] **A luz do Azumo** — o `R410` de 39,2 Ω dá 13 mA com a tensão direta de 2,8 V e 8 mA com 3,0 V, as duas pontas do desenho; a polaridade fica em jumpers (`JP402` e `JP403`, ou `JP404` e `JP405`) porque o desenho T7 e a folha de 2020 se contradizem: teste de diodo antes de montar ([06](06-conectores-e-pontos-de-teste.md#j403--luz-do-azumo-no-verso)). Com a JDI, a luz tem um resistor de 150 Ω por catodo.
-- [ ] **A dobra das fitas das telas** — o alcance calculado de cada fita até a boca do conector tem cerca de 0,6 mm de folga; medir com a tela na mão ([11](11-revisao-do-esquematico.md#as-duas-telas-na-mesma-placa)).
+- [x] **A dobra das fitas da JDI** — desde 2026-10-26 a caixa põe a placa 0,7 mm à esquerda e a tela 0,7 à direita, com bolso só da JDI: dobrada em C, cada fita alcança saindo do vidro em qualquer altura até 2,2 mm, com a fita mais curta, o reforço mais longo e o jogo da tampa, da placa e do conector ([12, parte 11](12-revisao-da-caixa.md#a-segunda-passada-com-a-placa-fabricada)).
+- [ ] **O plugue da bateria no `J102`** — encaixado, o SH sai 2,0 mm da boca e apoia no `R606` e no `R114` (0402). A placa já foi fabricada, e a saída é na montagem. O `R114` só liga a via 2 do `J103`, vazia desde que a caixa leva só os dois painéis da faceta (2026-12-09): pode ficar de fora. Para o `R606`: soldar o cabo da bateria direto nas ilhas do `J102` (recomendado), ou deixar o `R606` de fora com um fio fino da ilha da chave à rede `KEY_R` ([13](13-montagem-da-caixa.md#o-que-ainda-falta)).
 
 ### O que falta definir
 
@@ -286,7 +318,7 @@ esquemático não está pronto para virar layout**.
 - [x] **Redesenhar a área da antena de chip pela figura 5-1 da Unictron** — feito em 2026-10-19: o `C305` e o `C306` deitados na borda, nas pontas do recorte, cada um no fim da faixa de 0,35 mm que vem do pino de terra da antena, com a outra ponta no terra de fora do recorte, e os valores no pino que a figura 8-1 manda ([11](11-revisao-do-esquematico.md#correções-aplicadas)). A sintonia é de bancada.
 - [x] **Terminar o roteamento** — fechado em 2026-10-19: o `route.py` faz a placa base e o `acabar.py` fecha o resto, uma ligação de cada vez; o DRC completo dá 0 itens desconectados e 0 erros, sem trilha nem via solta ([CAD](cad/README.md#o-acabamento-uma-ligação-de-cada-vez)).
 - [ ] **Códigos da LCSC que faltam** — 48 resistores, seis jumpers de 0 Ω, os LEDs de carga, os conectores `J102` e `J103` e as chaves do LED RGB não têm código no gerador, e o conector SWD `J202` não foi escolhido ([05](05-materiais.md#o-que-ainda-não-tem-código-de-compra)).
-- [ ] **Pinagem do conector da bateria, com o fabricante do pack** — o cobre segue a proposta de [06](06-conectores-e-pontos-de-teste.md#j102--bateria) desde 2026-09-26 (1 e 6 `VBAT+`, 2 e 5 `GND`, 3 `NTC_BAT`, 4 reservada); até então tinha 1, 4 e 6 com os outros soltos, e um cabo feito como o documento pedia punha o positivo no `GND`. Falta o fabricante do pack confirmar.
+- [ ] **Cabo da bateria pronta** — a bateria é de prateleira, do AliExpress (requisito do dono, 2026-10-26), e o dono crimpa a SHR-06V-S-B no cabo dela. O cobre segue a proposta de [06](06-conectores-e-pontos-de-teste.md#j102--bateria) desde 2026-09-26 (1 e 6 `VBAT+`, 2 e 5 `GND`, 3 `NTC_BAT`, 4 reservada); até então tinha 1, 4 e 6 com os outros soltos, e um cabo feito como o documento pedia punha o positivo no `GND`. Falta conferir os fios da bateria que chegar e pôr o B do NTC dela no `thermistor-beta` do devicetree (`thermistor-ohms = <0>` se vier sem NTC).
 - [ ] **Ordem das quatro vias do chicote do painel** — a tabela de [J103](06-conectores-e-pontos-de-teste.md#j103--painel-solar) segue a ordem dos pinos do footprint; confirmar o contato 1 na marca da carcaça `ZHR-4` antes de crimpar.
 
 ## Verificação
@@ -297,7 +329,7 @@ python tools/docs/links_check.py       # links e âncoras
 python tools/fw/board_check.py         # o mapa de pinos do firmware
 python hardware_gnssbike/net_check.py  # a lista de nós contra o devicetree
 python tools/docs/solar_harness_drawing.py  # o desenho do chicote solar
-python tools/docs/assembly_manual.py        # o manual de montagem
+python tools/docs/assembly_manual.py        # o manual de montagem (caixa de 2026-10-26; falha com a de hoje)
 ```
 
 O `net_check.py` é deste esquemático: lê a [lista de nós](03-netlist.md) e

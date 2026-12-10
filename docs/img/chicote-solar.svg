@@ -4,29 +4,29 @@
 <text x="40" y="84" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="17" fill="#6b7178" text-anchor="start" font-weight="400">GNSS Bike Computer · placa gnssbike · conector J103 · desenho em escala, medidas em mm · nada montado nem medido</text>
 <rect x="40" y="112" width="500" height="1156" rx="14" fill="#f5f6f8" stroke="#d7dae0" stroke-width="1.5"/>
 <text x="62" y="148" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="24" fill="#111" text-anchor="start" font-weight="700">A · Onde fica cada módulo</text>
-<text x="62" y="172" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#6b7178" text-anchor="start" font-weight="400">a caixa vista de frente, 64 × 106 mm</text>
-<rect x="117.2" y="262" width="345.6" height="572.4" rx="37.8" ry="37.8" fill="#eceef1" stroke="#aab0b8" stroke-width="0.5"/>
-<rect x="117.2" y="348.4" width="40.5" height="324" rx="0" ry="0" fill="#e0e3e8" stroke="#b6bcc4" stroke-width="0.35"/>
-<rect x="422.3" y="348.4" width="40.5" height="324" rx="0" ry="0" fill="#e0e3e8" stroke="#b6bcc4" stroke-width="0.35"/>
+<text x="62" y="172" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#6b7178" text-anchor="start" font-weight="400">a caixa vista de frente, 68 × 106 mm</text>
+<rect x="106.4" y="262" width="367.2" height="572.4" rx="37.8" ry="37.8" fill="#eceef1" stroke="#aab0b8" stroke-width="0.5"/>
+<rect x="106.4" y="348.4" width="51.3" height="324" rx="0" ry="0" fill="#e0e3e8" stroke="#b6bcc4" stroke-width="0.35"/>
+<rect x="422.3" y="348.4" width="51.3" height="324" rx="0" ry="0" fill="#e0e3e8" stroke="#b6bcc4" stroke-width="0.35"/>
 <rect x="173.85" y="298.88" width="232.31" height="348.68" rx="6.48" ry="6.48" fill="#d3d7dc" stroke="#aab0b8" stroke-width="0.35"/>
 <text x="290" y="473.22" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#868c94" text-anchor="middle" font-weight="400">display</text>
-<rect x="138.8" y="728.02" width="302.4" height="84.78" rx="8.64" ry="8.64" fill="#e0e3e8" stroke="#b6bcc4" stroke-width="0.35"/>
+<rect x="149.06" y="736.39" width="281.88" height="68.04" rx="8.64" ry="8.64" fill="#e0e3e8" stroke="#b6bcc4" stroke-width="0.35"/>
 <rect x="162.02" y="748.81" width="124.2" height="43.2" rx="2.7" ry="2.7" fill="#12161d" stroke="#cc2b2b" stroke-width="0.8"/>
 <text x="224.12" y="740.17" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#cc2b2b" text-anchor="middle" font-weight="700">PV101</text>
 <rect x="293.78" y="748.81" width="124.2" height="43.2" rx="2.7" ry="2.7" fill="#12161d" stroke="#cc2b2b" stroke-width="0.8"/>
 <text x="355.88" y="740.17" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#cc2b2b" text-anchor="middle" font-weight="700">PV102</text>
-<rect x="122.18" y="372.88" width="30.55" height="124.2" rx="2.7" ry="2.7" fill="#12161d" stroke="#e08020" stroke-width="0.8"/>
-<polyline points="118.94,434.98 90.2,434.98" fill="none" stroke="#e08020" stroke-width="0.35"/>
-<text x="84.8" y="442.54" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#e08020" text-anchor="end" font-weight="700">PV103</text>
-<rect x="122.18" y="523.72" width="30.55" height="124.2" rx="2.7" ry="2.7" fill="#12161d" stroke="#e08020" stroke-width="0.8"/>
-<polyline points="118.94,585.82 90.2,585.82" fill="none" stroke="#e08020" stroke-width="0.35"/>
-<text x="84.8" y="593.38" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#e08020" text-anchor="end" font-weight="700">PV104</text>
-<rect x="427.28" y="372.88" width="30.55" height="124.2" rx="2.7" ry="2.7" fill="#12161d" stroke="#9b3fa8" stroke-width="0.8"/>
-<polyline points="461.06,434.98 489.8,434.98" fill="none" stroke="#9b3fa8" stroke-width="0.35"/>
-<text x="495.2" y="442.54" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#9b3fa8" text-anchor="start" font-weight="700">PV105</text>
-<rect x="427.28" y="523.72" width="30.55" height="124.2" rx="2.7" ry="2.7" fill="#12161d" stroke="#9b3fa8" stroke-width="0.8"/>
-<polyline points="461.06,585.82 489.8,585.82" fill="none" stroke="#9b3fa8" stroke-width="0.35"/>
-<text x="495.2" y="593.38" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#9b3fa8" text-anchor="start" font-weight="700">PV106</text>
+<rect x="116.78" y="372.88" width="30.55" height="124.2" rx="2.7" ry="2.7" fill="#12161d" stroke="#e08020" stroke-width="0.8"/>
+<polyline points="113.54,434.98 79.4,434.98" fill="none" stroke="#e08020" stroke-width="0.35"/>
+<text x="74" y="442.54" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#e08020" text-anchor="end" font-weight="700">PV103</text>
+<rect x="116.78" y="523.72" width="30.55" height="124.2" rx="2.7" ry="2.7" fill="#12161d" stroke="#e08020" stroke-width="0.8"/>
+<polyline points="113.54,585.82 79.4,585.82" fill="none" stroke="#e08020" stroke-width="0.35"/>
+<text x="74" y="593.38" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#e08020" text-anchor="end" font-weight="700">PV104</text>
+<rect x="432.68" y="372.88" width="30.55" height="124.2" rx="2.7" ry="2.7" fill="#12161d" stroke="#9b3fa8" stroke-width="0.8"/>
+<polyline points="466.46,434.98 500.6,434.98" fill="none" stroke="#9b3fa8" stroke-width="0.35"/>
+<text x="506" y="442.54" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#9b3fa8" text-anchor="start" font-weight="700">PV105</text>
+<rect x="432.68" y="523.72" width="30.55" height="124.2" rx="2.7" ry="2.7" fill="#12161d" stroke="#9b3fa8" stroke-width="0.8"/>
+<polyline points="466.46,585.82 500.6,585.82" fill="none" stroke="#9b3fa8" stroke-width="0.35"/>
+<text x="506" y="593.38" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" fill="#9b3fa8" text-anchor="start" font-weight="700">PV106</text>
 <rect x="70" y="979" width="34" height="7" rx="3.5" fill="#cc2b2b"/>
 <text x="116" y="992" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="17" fill="#3a3f47" text-anchor="start" font-weight="400">faceta, abaixo das teclas → <tspan font-weight='700'>PV_A</tspan></text>
 <rect x="70" y="1013" width="34" height="7" rx="3.5" fill="#e08020"/>

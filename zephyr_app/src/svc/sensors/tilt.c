@@ -77,6 +77,16 @@ bool tilt_compute(const struct tilt_window *w, struct tilt_out *out)
     return true;
 }
 
+void tilt_axes_map(const uint8_t axes[3], const uint8_t flip[3], const float raw[3], float body[3])
+{
+    for (uint8_t i = 0U; i < 3U; i++) {
+        uint8_t k = axes[i];
+        float v = ((k >= 1U) && (k <= 3U)) ? raw[k - 1U] : 0.0f;
+
+        body[i] = (flip[i] != 0U) ? -v : v;
+    }
+}
+
 float tilt_heading_deg(float pitch_deg, float roll_deg, float mx, float my, float mz)
 {
     float roll = roll_deg * DEG_TO_RAD;

@@ -14,12 +14,13 @@ vem marcado como **ficha** ou **desenho**.
 **Nesta página:** [O contorno](#o-contorno) · [Orçamento de área](#orçamento-de-área) · [Camadas](#camadas) · [Posicionamento](#posicionamento) · [Zonas proibidas](#zonas-proibidas) · [As duas antenas](#as-duas-antenas) · [Montagem](#montagem) · [O que só a bancada decide](#o-que-só-a-bancada-decide)
 
 > [!WARNING]
-> **Não existe placa física e nada foi fabricado nem medido.** Não há
-> gerber, não há pilha de camadas de fabricante e ninguém encostou uma ponta
-> de prova em nada. O que **passou a existir** desde 2026-09-23 é o projeto
-> em KiCad, em [`cad/`](cad/): as 116 peças posicionadas, os planos de terra e
-> parte das trilhas, com a verificação de regras do KiCad e o
-> [dry-run das regras das fichas](09-dry-run-da-pcb.md).
+> **A placa foi fabricada, mas nada foi montado nem medido.** As placas
+> nuas da JLCPCB chegaram (registrado em 2026-12-09), e ninguém encostou
+> uma ponta de prova em nada. O projeto em KiCad, em [`cad/`](cad/), existe
+> desde 2026-09-23 e foi roteado por inteiro em 2026-10-19, com a
+> verificação de regras do KiCad e o
+> [dry-run das regras das fichas](09-dry-run-da-pcb.md); a
+> [revisão da placa fabricada](14-revisao-da-placa.md) conferiu o cobre.
 >
 > Esta página continua sendo **a planta**: os retângulos de zona daqui são o
 > que o layout deve respeitar, e onde a placa de `cad/` diverge deles, a
@@ -44,7 +45,7 @@ vem marcado como **ficha** ou **desenho**.
 >
 > A caixa do conceito continuava sendo a de 62 × 104 (o desenho dela foi
 > retirado em 2026-09-26; a proposta medida, em [`caixa/`](caixa/README.md),
-> tem 64 × 106 × 18,2 desde 2026-10-19), e **isso não é pendência da placa**: a caixa
+> tem 60,2 × 111 × 18 desde 2026-12-10), e **isso não é pendência da placa**: a caixa
 > tem o tamanho que o display, a bateria e a mão pedem, e a placa encolher não
 > muda nenhum dos três.
 
@@ -62,7 +63,7 @@ vem marcado como **ficha** ou **desenho**.
 |---|---|---|
 | PCB | **34 × 95 mm**, espessura de 0,8 mm | derivado das regras em [`cad/make_dxf.py`](cad/make_dxf.py) (`W`, `H`); os 5 mm além dos 90 de 2026-09-24 são das teclas no passo de 13,4 (abaixo) |
 | Raio de canto da placa | **3 mm no desenho, 4 mm em [14](../docs/14-hardware-placa-nova.md#placa-de-circuito-impresso)** | as duas fontes discordam, ver abaixo |
-| Caixa | conceito: 62 × 104 × 19 mm, mais 3 mm do engate de quarto de volta; proposta de 2026-09-26: 62 × 106 × 17; 63 × 106 × 18,2 em 2026-10-18, pela JDI de 2,2 mm e pela união das duas telas; desde 2026-10-19, **64 × 106 × 18,2**, pelos bolsos dos módulos solares na tolerância da ficha ([12](12-revisao-da-caixa.md#1--painéis-solares)) ([abaixo](#a-placa-de-hoje-dentro-da-caixa-do-conceito)) | o desenho do conceito (`tools/docs/case_drawing.py`, retirado em 2026-09-26); [`caixa/make_caixa.py`](caixa/make_caixa.py) (`W_C, H_C, T_C`) |
+| Caixa | conceito: 62 × 104 × 19 mm, mais 3 mm do engate de quarto de volta; proposta de 2026-09-26: 62 × 106 × 17; 63 × 106 × 18,2 em 2026-10-18, pela JDI de 2,2 mm e pela união das duas telas; 64 × 106 × 18,2 em 2026-10-19, pelos bolsos dos módulos solares na tolerância da ficha ([12](12-revisao-da-caixa.md#1--painéis-solares)); 68 × 106 × 18,2 em 2026-10-26, com o chanfro de 9,5, para cada bolso caber no chanfro com 0,5 mm de material em volta ([12](12-revisao-da-caixa.md#11--a-caixa-montada-em-sólidos)); desde 2026-12-10, **60,2 × 111 × 18**, arredondada, com a área ativa da tela no centro, só os dois módulos da faceta e as 11 decisões do lado de fora ([12](12-revisao-da-caixa.md#o-redesenho-no-gerador-2026-12-10)) ([abaixo](#a-placa-de-hoje-dentro-da-caixa-do-conceito)) | o desenho do conceito (`tools/docs/case_drawing.py`, retirado em 2026-09-26); [`caixa/make_caixa.py`](caixa/make_caixa.py) (`W_C, H_C, T_C`) |
 | Raio de canto da caixa | 7 mm | idem (`R`) |
 | Placa da V3, para comparar | 52,35 × 77,47 mm | [13](../docs/13-placa-nova.md#o-que-cabe-numa-caixa-pequena) |
 
@@ -362,11 +363,22 @@ na faixa de baixo ou na borda, fora da sombra da célula.
 
 ### A ordem de montagem
 
+![A montagem da caixa animada, em 31 passos: na bancada, a tampa recebe os dois módulos solares, a lente, o teclado e o chicote; na concha entram a célula, a placa e a tela; a tampa vira por cima e os parafusos fecham a caixa](../docs/img/hardware/montagem/montagem.gif)
+
+A montagem de hoje é a da caixa de 2026-12-10, em 31 passos gerados do
+CAD, com uma imagem por passo, as peças e os materiais no
+[13](13-montagem-da-caixa.md). O manual abaixo é o da caixa anterior.
+
 ![Manual de montagem: as peças em escala, o aparelho montado com dois cortes e os oito passos, do chicote solar ao fechamento do aparelho](../docs/img/manual-de-montagem.svg)
 
+> [!NOTE]
+> **O manual é da caixa de 2026-10-26**, com os módulos nos chanfros e as
+> teclas sob a membrana. O gerador não roda com a caixa de 2026-12-10: ele
+> ainda lê o `CHANFRO_Y`, que saiu do `make_caixa.py`.
+
 O manual sai de [`tools/docs/assembly_manual.py`](../tools/docs/assembly_manual.py)
-e **todas as peças estão em escala**: a caixa de 64 × 106 × 18,2, a placa de
-34 × 95, o display de 40,08 × 61,8, a célula de 36 × 60, os módulos de
+e **todas as peças estão em escala**: a caixa de 68 × 106 × 18,2, a placa de
+34 × 95, o display de 40,08 × 61,8, a célula 705050 de 50 × 54 com o PCM, os módulos de
 23 × 8 e cada conector na posição que ocupa no arquivo da placa. Desde
 2026-10-20 as medidas são **lidas, não copiadas**: a caixa, os bolsos dos
 módulos e a pilha saem da `Caixa` do `make_caixa.py`, e os conectores, as
@@ -880,6 +892,14 @@ com e sem os resistores.
 
 ### A placa de hoje dentro da caixa do conceito
 
+> [!NOTE]
+> **Esta seção é a proposta de 2026-09-26, no `make_caixa.py`.** Desde
+> 2026-12-10 a caixa tem 60,2 × 111 × 18 mm e as 11 decisões do dono sobre
+> o lado de fora
+> ([12, o redesenho](12-revisao-da-caixa.md#o-redesenho-no-gerador-2026-12-10));
+> as vistas 3D citadas abaixo já mostram essa caixa e saem do
+> [`caixa/caixa_cad.py`](caixa/caixa_cad.py).
+
 O dono pediu, em 2026-09-26, para ver a caixa com a placa dentro; e depois,
 o interior dela: lugar para colar a célula, teclas que batam com as chaves da
 placa, os cortes para colar os painéis e algo transparente por cima deles
@@ -987,7 +1007,7 @@ montagem, que não existe.**
 | **Isolação entre as duas antenas** | a conta dá 67,2 mm, 0,55 λ em 2,44 GHz, 20 mm menos do que com o módulo antigo; a isolação real depende do plano, da caixa e das correntes de retorno. Medir o S21 antes de ligar o rádio na potência cheia | [As duas antenas](#as-duas-antenas), [15](../docs/15-avaliacao-componentes.md#bancada-antes-do-layout) |
 | **Harmônico de 8 MHz da flash** | 0,58 MHz do centro de L1; só o `UBX-MON-SPAN` com a flash trabalhando diz se aparece | [As duas antenas](#as-duas-antenas) |
 | **Alcance do rádio** | a linha de **20 mm** da tabela de isolação (ficha **7.2**) é cumprida na placa de [`cad/`](cad/), mas a de **25 mm do display não é e não pode ser** — 11,3 mm medidos; a bolsa da bateria fica a 4 mm da zona proibida; e se a MinewSemi tem regra de metal externo ninguém a leu | [Zonas proibidas](#zonas-proibidas), [09](09-dry-run-da-pcb.md) |
-| **Área do FPC do display** | os **3,4 × 10 mm** da tabela de zonas vinham do Hirose FH28, sem folha de desenho. Desde 2026-10-18 os três conectores do display são Molex 503480 (`J401`, `J402` e `J403`), com o land do desenho SD-503480-001 na posição do contorno; o CAD põe o `J401` e o `J402` com a boca em x = 1,27 mm e o `J403` no verso. O que fica para a bancada é a **dobra das fitas** até a boca: o alcance calculado tem cerca de 0,6 mm de folga, e só a tela na mão confirma | [06](06-conectores-e-pontos-de-teste.md#j401--display), [11](11-revisao-do-esquematico.md#as-duas-telas-na-mesma-placa) |
+| **Área do FPC do display** | os **3,4 × 10 mm** da tabela de zonas vinham do Hirose FH28, sem folha de desenho. Desde 2026-10-18 os três conectores do display são Molex 503480 (`J401`, `J402` e `J403`), com o land do desenho SD-503480-001 na posição do contorno; o CAD põe o `J401` e o `J402` com a boca em x = 1,27 mm e o `J403` no verso. A **dobra das fitas** até a boca está conferida desde 2026-10-26: com a placa 0,7 mm à esquerda e a tela 0,7 à direita na caixa, cada fita alcança saindo do vidro em qualquer altura até 2,2 mm ([12, parte 11](12-revisao-da-caixa.md#a-segunda-passada-com-a-placa-fabricada)) | [06](06-conectores-e-pontos-de-teste.md#j401--display), [11](11-revisao-do-esquematico.md#as-duas-telas-na-mesma-placa) |
 | **Folga entre placa e caixa** | 3,5 mm no desenho contra os 2,5 mm que [14](../docs/14-hardware-placa-nova.md#placa-de-circuito-impresso) descreve | [O contorno](#o-contorno) |
 | **Raio de canto da placa** | 3 mm no desenho do conceito (`cad/make_dxf.RADIUS_DRAWING`) contra os 4 mm de [14](../docs/14-hardware-placa-nova.md#placa-de-circuito-impresso); as duas fontes discordam e nenhuma foi confirmada | [O contorno](#o-contorno) |
 | **Face de cada peça e ordem do forno** | a conta põe o ME54BS13 na frente; o arquivo de montagem não existe | [Montagem](#montagem) |

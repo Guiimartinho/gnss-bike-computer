@@ -191,7 +191,8 @@ python hardware_gnssbike/cad/dry_run_pcb.py               # 6. as regras das fic
 python hardware_gnssbike/cad/aplicar_modelos.py           # um modelo 3D novo na placa roteada, sem mexer no cobre
 python hardware_gnssbike/cad/impedancia.py                # a impedancia das linhas na pilha do fabricante
 python hardware_gnssbike/cad/make_fab.py                  # Gerber, furacao, BOM e CPL da JLCPCB em ../fabricacao/
-python hardware_gnssbike/cad/mouser.py jdi 2              # o pedido na Mouser e as planilhas da LCSC e da DigiKey (chave em .claude/local/)
+python hardware_gnssbike/cad/lcsc_digikey.py jdi 5 lcsc   # o pedido na LCSC e na DigiKey, o que se compra, em ../fabricacao/ (credenciais em .claude/local/)
+python hardware_gnssbike/cad/mouser.py jdi 2              # o pedido na Mouser, para comparar, em ../fabricacao/mouser/ (chave em .claude/local/)
 ```
 
 O `route.py` é um labirinto A\* numa grade de 0,15 mm: faz bem o que pede

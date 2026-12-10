@@ -102,14 +102,15 @@ def montagem_padrao() -> frozenset[str]:
     return frozenset(MF.SEM_PECA | MF.VARIANTES["jdi"]["sem_peca"])
 
 
-def jumpers_da_montagem() -> tuple[np.ndarray, np.ndarray]:
+def jumpers_da_montagem(por_ref: dict | None = None) -> tuple[np.ndarray, np.ndarray]:
     """The 0 ohm the default build puts on JP301 and JP401.
 
     Their footprint is three pads and no body: the part sits across two of
     them, and which two is the build's choice, which make_fab.py writes into
     the placement file. KiCad's own 0402 resistor goes on that pair, turned
     along it, in the board millimetres caixas_das_pecas() uses. Both
-    jumpers are on the front."""
+    jumpers are on the front. `por_ref`, when given, gets each jumper's own
+    triangles under its reference."""
     sys.path.insert(0, str(HERE))
     import footprints as FPS
     import make_fab as MF
@@ -123,11 +124,14 @@ def jumpers_da_montagem() -> tuple[np.ndarray, np.ndarray]:
         cx, cy = (ax + bx) / 2, (ay + by) / 2
         comp = math.hypot(bx - ax, by - ay)
         ca, sa = (bx - ax) / comp, -(by - ay) / comp
+        ini = len(tris)
         for malha, cor in formas:
             tris.extend(np.stack([cx + malha[..., 0] * ca + malha[..., 1] * sa,
                                   cy - malha[..., 0] * sa + malha[..., 1] * ca,
                                   FRENTE_Z + malha[..., 2]], axis=-1))
             cols.extend([np.array(cor)] * len(malha))
+        if por_ref is not None and len(tris) > ini:
+            por_ref[ref] = np.array(tris[ini:])
     if not tris:
         return np.zeros((0, 3, 3)), np.zeros((0, 3))
     return np.array(tris), np.array(cols)
@@ -487,7 +491,8 @@ def pecas_da_caixa(afastar: float = 0.0) -> tuple[np.ndarray, np.ndarray]:
     return np.array(tris), np.array(cols)
 
 
-def caixas_das_pecas(fora: frozenset[str] = frozenset()) -> tuple[np.ndarray, np.ndarray]:
+def caixas_das_pecas(fora: frozenset[str] = frozenset(),
+                     por_ref: dict | None = None) -> tuple[np.ndarray, np.ndarray]:
     """Bodies for the parts whose footprint was generated here, but those of
     the parts in `fora`.
 
@@ -521,9 +526,18 @@ def caixas_das_pecas(fora: frozenset[str] = frozenset()) -> tuple[np.ndarray, np
     pasta3d = HERE / "3d"
     tris: list[np.ndarray] = []
     cols: list[np.ndarray] = []
+    # `por_ref` gets each part's own triangles under its reference, for a
+    # check that has to say which part touches what; the loop below leaves a
+    # part by `continue` in several places, so a part's slice is taken when
+    # the next part starts, and the last one's after the loop
+    anterior: tuple[str, int] | None = None
     for f in fp_load.kids(arv, "footprint"):
+        if por_ref is not None and anterior and len(tris) > anterior[1]:
+            por_ref[anterior[0]] = np.array(tris[anterior[1]:])
         nome = f[1]
-        if next((pr[2] for pr in fp_load.kids(f, "property") if pr[1] == "Reference"), "") in fora:
+        ref = next((pr[2] for pr in fp_load.kids(f, "property") if pr[1] == "Reference"), "")
+        anterior = (ref, len(tris))
+        if ref in fora:
             continue
         # O corpo sai de tres lugares, nesta ordem: o .wrl que este projeto
         # desenhou, o .wrl da biblioteca do KiCad que o proprio footprint
@@ -624,6 +638,8 @@ def caixas_das_pecas(fora: frozenset[str] = frozenset()) -> tuple[np.ndarray, np
         for t in faces:
             tris.append(np.array(t, dtype=np.float64))
             cols.append(np.array([0.13, 0.13, 0.14]))
+    if por_ref is not None and anterior and len(tris) > anterior[1]:
+        por_ref[anterior[0]] = np.array(tris[anterior[1]:])
     if not tris:
         return np.zeros((0, 3, 3)), np.zeros((0, 3))
     return np.array(tris), np.array(cols)
