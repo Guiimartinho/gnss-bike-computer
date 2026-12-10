@@ -73,7 +73,7 @@ fontes, cada um na sua pasta (2026-09-26):
 | [`docs/img/hardware/`](../docs/img/hardware/) | `gnssbike-3d-frente.png`, `-tras.png`, `-angulo.png` | a placa vista de cima, de baixo e em ângulo, como sai na montagem da JDI (sem as peças que ela não leva, como o `J202`) |
 | | `gnssbike-3d-montagem.png` | a pilha: display, placa e célula |
 | | `gnssbike-3d-caixa-aberta.png`, `-frente.png`, `-explodida.png` | a caixa com a placa, a célula e o display dentro |
-| [`docs/img/`](../docs/img/) | [`manual-de-montagem.svg`](../docs/img/manual-de-montagem.svg) | o **manual de montagem**: as peças em escala, o aparelho montado com dois cortes e os oito passos, com as medidas lidas da caixa e da placa |
+| [`docs/img/`](../docs/img/) | [`manual-de-montagem.svg`](../docs/img/manual-de-montagem.svg) | o **manual de montagem**: as peças em escala, o aparelho montado com dois cortes e os oito passos, com as medidas lidas da caixa e da placa. É da caixa de 2026-10-26: o gerador não roda com a de 2026-12-10, e a montagem de hoje, em 31 passos gerados do CAD, está no [13](13-montagem-da-caixa.md) |
 | | [`chicote-solar.svg`](../docs/img/chicote-solar.svg) | como ligar os seis módulos solares na placa, com a caixa e o `J103` lidos dos arquivos |
 
 ## Índice
@@ -238,8 +238,10 @@ E quatro contas estavam erradas, com a pior no calor: dentro da caixa não é
 e não vira química na célula** — 1,89 W, que põem a caixa em **45,1 °C** a
 25 °C de ambiente (44,7 na caixa do conceito, de 192 cm²; a proposta de
 62 × 106 × 17 tem 189; a de 64 × 106 × 18,2, de 2026-10-19, tem 198 cm² e
-dá 44,1; a de 68 × 106 × 18,2, de 2026-10-26, tem 207 cm² e dá 43,2), quase
-no corte do JEITA **antes de qualquer sol**.
+dá 44,1; a de 68 × 106 × 18,2, de 2026-10-26, tem 207 cm² e dá 43,2; a de
+60,2 × 111 × 18, de 2026-12-10, arredondada, tem 181 cm² de envoltória e dá
+45,9: [02](02-calculos.md#calor-da-caixa-inteira)), no corte do JEITA ou
+acima dele **antes de qualquer sol**.
 
 ### O que os dry-runs deixaram para trás
 
@@ -315,7 +317,7 @@ python tools/docs/links_check.py       # links e âncoras
 python tools/fw/board_check.py         # o mapa de pinos do firmware
 python hardware_gnssbike/net_check.py  # a lista de nós contra o devicetree
 python tools/docs/solar_harness_drawing.py  # o desenho do chicote solar
-python tools/docs/assembly_manual.py        # o manual de montagem
+python tools/docs/assembly_manual.py        # o manual de montagem (caixa de 2026-10-26; falha com a de hoje)
 ```
 
 O `net_check.py` é deste esquemático: lê a [lista de nós](03-netlist.md) e

@@ -67,12 +67,12 @@ flowchart LR
 
 | | |
 |---|---|
-| ![A caixa proposta, vista de frente: janela do display, três teclas sob a membrana, módulos solares nos chanfros e na faceta](docs/img/hardware/gnssbike-3d-caixa-frente.png) | ![A caixa em vista explodida: tampa com o display colado, teclas, módulos e coberturas, a porta do USB-C](docs/img/hardware/gnssbike-3d-caixa-explodida.png) |
-| *A caixa proposta, 68 × 106 × 18,2 mm desde 2026-10-26, medida montada em sólidos de CAD* | *Explodida: tampa com o display, teclas, módulos solares, porta do USB-C* |
+| ![A caixa proposta, vista de frente: a lente sobre a tela, três teclas com as janelas dos LEDs e do sensor de luz, e a faceta com os dois módulos solares](docs/img/hardware/gnssbike-3d-caixa-frente.png) | ![A caixa aberta: a tampa com a tela, as teclas e a faceta, sobre a concha com a placa e a porta do USB-C](docs/img/hardware/gnssbike-3d-caixa-explodida.png) |
+| *A caixa proposta, 60,2 × 111 × 18 mm desde 2026-12-10, medida montada em sólidos de CAD* | *Aberta: a tampa com a tela, as teclas e a faceta; a concha com a placa e a porta do USB-C* |
 
-![Manual de montagem: as peças em escala, o aparelho montado com dois cortes e os oito passos, do chicote solar ao fechamento do aparelho](docs/img/manual-de-montagem.svg)
+A montagem da caixa, em 31 passos com uma imagem 3D cada e uma animação gerada do CAD, está em [`hardware_gnssbike/13`](hardware_gnssbike/13-montagem-da-caixa.md).
 
-A caixa foi desenhada em volta da placa real ([`hardware_gnssbike/caixa/`](hardware_gnssbike/caixa/README.md), decisões em [`hardware_gnssbike/04`](hardware_gnssbike/04-pcb-e-caixa.md#a-placa-de-hoje-dentro-da-caixa-do-conceito)); a placa, dimensionada pelo circuito e **não** pela caixa, tem 34 × 95 mm em 4 camadas, 6 módulos solares na faceta e nos chanfros laterais da caixa. A escolha de cada componente, com os números dos datasheets, está em [docs/15-avaliacao-componentes.md](docs/15-avaliacao-componentes.md); a lista de compras, validada peça a peça, em [docs/19-lista-de-compras.md](docs/19-lista-de-compras.md).
+A caixa foi desenhada em volta da placa real ([`hardware_gnssbike/caixa/`](hardware_gnssbike/caixa/README.md), decisões em [`hardware_gnssbike/04`](hardware_gnssbike/04-pcb-e-caixa.md#a-placa-de-hoje-dentro-da-caixa-do-conceito)); a placa, dimensionada pelo circuito e **não** pela caixa, tem 34 × 95 mm em 4 camadas e a entrada para os módulos solares, dos quais a caixa de 2026-12-10 usa só os dois da faceta. A escolha de cada componente, com os números dos datasheets, está em [docs/15-avaliacao-componentes.md](docs/15-avaliacao-componentes.md); a lista de compras, validada peça a peça, em [docs/19-lista-de-compras.md](docs/19-lista-de-compras.md).
 
 A placa existe como **arquivo de CAD**, gerado por programa e **roteado por
 inteiro** em 2026-10-19: 138 componentes na montagem da JDI (146 na da
