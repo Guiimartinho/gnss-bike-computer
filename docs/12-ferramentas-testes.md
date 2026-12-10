@@ -26,7 +26,7 @@ bash tools/fw/host_tests.sh             # tudo
 bash tools/fw/host_tests.sh -R tilt     # um conjunto
 ```
 
-São **53 conjuntos e 714 casos**, todos verdes em 2026-09-22 (`ctest`: 53/53).
+São **53 conjuntos e 717 casos**, todos verdes em 2026-12-09 (`ctest`: 53/53).
 
 | Conjunto | Código testado | Casos | O que garante |
 |---|---|---|---|
@@ -48,7 +48,7 @@ São **53 conjuntos e 714 casos**, todos verdes em 2026-09-22 (`ctest`: 53/53).
 | `test_workout` | `model/workout.c` | 32 | os arquivos `.WKT`: a sessão mais simples, linhas em branco e comentários, cada tipo de duração e de alvo, a repetição achatada em ordem, a aninhada recusada, a nunca fechada, a sessão grande demais recusada inteira, os passos em sequência, o fim uma vez só, o passo que acaba por distância e o que espera o ciclista, o rolo recebendo o meio da faixa e onde o ciclista está em relação ao alvo |
 | `test_sd_logger` | `model/sd_logger.c` | 7 | intervalo de 15 m, lote de 5 com cabeçalho CSV, **nenhuma escrita fora do buffer sem cartão** |
 | `test_ui_fmt` | `ui/ui_fmt.c` | 10 | números como o `_fmkstr` do legacy numa varredura, truncamento em `float` (0,21 vira `0.20`), negativos, limite de 100000, NaN, buffer pequeno, horas e hora desconhecida, larguras do `cadran` e do `cadranH`, valores com sinal |
-| `test_tilt` | `svc/sensors/tilt.c` | 8 | inclinação, rolagem e rumo contra leituras construídas por rotação (aerospacial, norte-leste-baixo), janela de 50 amostras, rugosidade contra o laço de `fxos.cpp:761-766` |
+| `test_tilt` | `svc/sensors/tilt.c` | 11 | inclinação, rolagem e rumo contra leituras construídas por rotação (aerospacial, norte-leste-baixo), janela de 50 amostras, rugosidade contra o laço de `fxos.cpp:761-766`; a troca de eixos do magnetômetro (`tilt_axes_map`) com a montagem da placa nova, que dá o rumo certo e erra 90° sem ela |
 | `test_backlight` | `svc/ui/backlight.c` | 11 | luz por 10 s depois de uma tecla, nova tecla reinicia, automática com pouca luz até a luz voltar, histerese entre 20 e 50 lux, desligada pelo menu, volta do contador de 32 bits |
 | `test_max17262` | `modules/gnss_drivers`: `max17262_regs.h` | 10 | passos da tabela 2 da ficha (78,125 µV, 156,25 µA com sinal, 1/256 %, 0,5 mAh, 5,625 s, 1/256 °C), tempo desconhecido, arredondamento da carga, `DesignCap`, `IChgTerm`, `VEmpty` (o 0xA561 de fábrica) e `ModelCfg` |
 | `test_aem10900` | `modules/gnss_drivers`: `aem10900_regs.h` | 7 | limiares de carga e de descarga da ficha (0x32 é 4,05 V, 0x2D é 3,04 V, passos de 56,25 mV, mínimos de 2,70 V e 2,51 V), tensão da bateria (4,8 V em 256 passos), energia do APM (`POWER << OFFSET`, além de 32 bits) e potência em µW sem calibração |

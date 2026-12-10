@@ -191,7 +191,7 @@ Legacy: `legacy/source/sensors/fxos.cpp`. Port: `zephyr_app/src/svc/sensors/tilt
 | Amostragem | FXOS8700 em modo híbrido a 50 Hz (`fxos.cpp:600`), ±4 g (`:484`) | acelerômetro pela API de sensores do Zephyr a 50 Hz, em m/s² |
 | Janela | média de 50 amostras, 1 s (`MAX_ACCEL_AVG_COUNT`, `:72`, `:741-758`) | igual |
 | Rugosidade | desvio médio absoluto de cada eixo na janela, em contagens (`:761-766`) | igual, convertida para contagens de ±4 g (2048 por g) para os números da tela baterem com os do legacy; o quarto valor, do barômetro (`baro.getRoughness()`), ainda não foi portado |
-| Inclinação e rolagem | `atan2f` sobre os eixos da V11 | equações do AN4248 da Freescale sobre os eixos da placa (X à frente, Y à esquerda, Z para cima); a montagem dos sensores na placa nova a confirmar |
+| Inclinação e rolagem | `atan2f` sobre os eixos da V11 | equações do AN4248 da Freescale sobre os eixos da placa (X à frente, Y à esquerda, Z para cima); na placa nova, o BMI270 já está nesses eixos e o MMC5603NJ fica 90° girado dele: o `mag-axes` e o `mag-flip` do nó `zephyr,user` da placa dizem a troca, e o `tilt_axes_map` leva a leitura aos eixos do corpo (X = −Y do sensor, Y = X do sensor) antes do rumo; conferido nas fichas e no cobre em 2026-12-09, não testado na placa |
 | Rumo | magnetômetro médio menos os offsets da calibração (`:776-777`), `atan2f` sem compensação da inclinação (`:815-821`) | AN4248, eq. 22, com a inclinação e a rolagem da janela; calibração ainda não portada |
 
 ## Fontes de posição

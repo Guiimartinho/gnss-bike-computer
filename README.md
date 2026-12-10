@@ -133,7 +133,7 @@ bash tools/fw/fw.sh build          # compila o zephyr_app (sysbuild) para o nRF5
 bash tools/fw/fw.sh flash          # grava no DK pelo J-Link
 BOARD=gnssbike/nrf54lm20a/cpuapp BUILD_DIR=zephyr_app/build_custom bash tools/fw/fw.sh build   # a placa do projeto
 ANT=1 bash tools/fw/fw.sh build pristine   # com a pilha ANT do sdk-ant
-bash tools/fw/host_tests.sh        # 53 conjuntos, 714 casos
+bash tools/fw/host_tests.sh        # 53 conjuntos, 717 casos
 python tools/ui/render_screens.py  # desenha os 44 quadros no PC (docs/telas)
 python tools/docs/mermaid_check.py # valida os diagramas da documentação
 ```

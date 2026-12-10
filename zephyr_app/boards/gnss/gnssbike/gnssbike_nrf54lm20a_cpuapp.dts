@@ -48,6 +48,21 @@
 	};
 
 	/*
+	 * How the magnetometer sits against the body, X forward (to the end
+	 * away from the keys), Y left, Z up (out of the display), the frame of
+	 * the BMI270: both are at 0 degrees on the top, and U504 is turned 90
+	 * degrees from U503. With A1 at the top left, the MMC5603NJ has X to
+	 * the left and Y down (data sheet Rev. B, p. 17); with pin 1 there,
+	 * the BMI270 has X up and Y to the left (data sheet, p. 144). Body
+	 * axis i is raw axis mag-axes[i] (1 for X), negated where mag-flip[i]
+	 * is 1: X = -my, Y = mx, Z = mz. Second review of the board, 2026-12-09.
+	 */
+	zephyr,user {
+		mag-axes = <2 1 3>;
+		mag-flip = <1 0 0>;
+	};
+
+	/*
 	 * The services find their hardware by these names and leave out
 	 * whatever does not answer (docs/16, Serviços).
 	 */
@@ -300,7 +315,12 @@ temp_sensor: &temp {
 		irq-gpios = <&gpio1 10 GPIO_ACTIVE_HIGH>;
 	};
 
-	/* Memsic MMC5633NJL, fixed address; one measurement per fetch */
+	/*
+	 * Memsic MMC5603NJ (the label keeps the MMC5633NJL's name: the same
+	 * driver, address and product ID), fixed address; one measurement per
+	 * fetch. It sits turned 90 degrees from the BMI270: the zephyr,user
+	 * node at the top says how.
+	 */
 	mmc5633: mmc5633@30 {
 		compatible = "memsic,mmc56x3";
 		reg = <0x30>;
