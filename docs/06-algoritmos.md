@@ -217,7 +217,40 @@ Legacy: `legacy/source/sensors/fxos.cpp`. Port: `zephyr_app/src/svc/sensors/tilt
 | Janela | média de 50 amostras, 1 s (`MAX_ACCEL_AVG_COUNT`, `:72`, `:741-758`) | igual |
 | Rugosidade | desvio médio absoluto de cada eixo na janela, em contagens (`:761-766`) | igual, convertida para contagens de ±4 g (2048 por g) para os números da tela baterem com os do legacy; o quarto valor, do barômetro (`baro.getRoughness()`), ainda não foi portado |
 | Inclinação e rolagem | `atan2f` sobre os eixos da V11 | equações do AN4248 da Freescale sobre os eixos da placa (X à frente, Y à esquerda, Z para cima); na placa nova, o BMI270 já está nesses eixos e o MMC5603NJ fica 90° girado dele: o `mag-axes` e o `mag-flip` do nó `zephyr,user` da placa dizem a troca, e o `tilt_axes_map` leva a leitura aos eixos do corpo (X = −Y do sensor, Y = X do sensor) antes do rumo; conferido nas fichas e no cobre em 2026-12-09, não testado na placa |
-| Rumo | magnetômetro médio menos os offsets da calibração (`:776-777`), `atan2f` sem compensação da inclinação (`:815-821`) | AN4248, eq. 22, com a inclinação e a rolagem da janela; calibração ainda não portada |
+| Rumo | magnetômetro médio menos os offsets da calibração (`:776-777`), `atan2f` sem compensação da inclinação (`:815-821`) | AN4248, eq. 22, com a inclinação e a rolagem da janela, sobre o magnetômetro menos os offsets da [calibração](#calibração-da-bússola), nos três eixos |
+
+### Calibração da bússola
+
+Legacy: `legacy/source/sensors/fxos.cpp:245-341`, com a carga no boot em `:685-705` e o uso em `:776-778`. Port: `zephyr_app/src/model/mag_cal.c`, que a thread de sensores (`src/svc/sensors/sensors_svc.c`) alimenta, testado por `test_mag_cal`, desde 2026-12-10. Não testado na placa.
+
+O ferro perto do magnetômetro (bateria, parafusos, buzzer) soma um campo que gira junto com o aparelho e puxa o rumo para ele: o offset de ferro duro. O ciclista pede a calibração no menu Ajustes (Calibrar bússola) ou com `$DWN,18` e gira o aparelho em todas as direções por um minuto. A cada segundo, a calibração guarda a menor e a maior leitura de cada eixo; o meio das duas é o offset do eixo.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Parada
+    Parada --> Girando: menu ou $DWN,18
+    Girando --> Girando: leituras 1 a 60, ou um pedido novo, que recomeça
+    Girando --> Passou: leitura 61, os três eixos varreram mais de 10 µT
+    Girando --> Falhou: leitura 61, algum eixo varreu 10 µT ou menos
+    Passou --> Parada: offsets em vigor na hora e gravados pelo modelo
+    Falhou --> Parada: os offsets de antes continuam
+```
+
+| Item | Legacy | Port |
+|---|---|---|
+| Pedido | `$DWN,18` (`legacy/source/model/Model.cpp:198-199`) | o mesmo `$DWN,18` (`src/app/app_cmd.c`) e o menu Ajustes, Calibrar bússola; a thread de sensores recebe `APP_CMD_CALIB_COMPASS` |
+| Começo | a menor e a maior valem a última leitura (`fxos.cpp:330-336`) | igual; sem leitura anterior, valem a primeira do ciclo |
+| Fim | na 61ª leitura: `FXOS_MEAS_CAL_LIM_IDX` vale 60 (`legacy/source/parameters.h:31`) e o teste é `> 60` (`fxos.cpp:279`) | igual, uma leitura por segundo |
+| Critério | cada eixo varre mais de 100 contagens de 0,1 µT, 10 µT (`:280`) | igual; a API de sensores do Zephyr dá gauss, e um gauss são 1000 contagens |
+| Offset | `(max + min) / 2` em contagens, com divisão inteira (`:273-275`) | o mesmo meio, arredondado à contagem mais próxima |
+| Durante o ciclo | os offsets mudam a cada leitura, e um ciclo que falha os deixa mudados (`:273-275`, `:307-321`) | o rumo usa os offsets em vigor até um ciclo passar; um ciclo que falha não muda nada |
+| Gravação | o campo `mag_cal` das configurações, com `is_present` em `0xCF` (`:293-300`) | o mesmo campo (`mag_cal_t`), com o marcador `MAG_CAL_PRESENT_ID` em `0xCAFE`, gravado pela thread do modelo, a única que escreve as configurações, quando chega o canal `chan_mag_cal`; o marcador diferente não pesa, porque o port não lê as configurações gravadas pelo legacy |
+| Boot sem calibração gravada | calibra sozinho, com a menor e a maior em 0 (`:105-115`, `:694-700`) | espera o pedido |
+| Uso | subtrai X e Y (`:776-778`) | subtrai os três eixos, nos eixos do próprio sensor, antes do mapa de montagem: o rumo compensado pelo AN4248 usa Z |
+| Avisos | "Calibrating magnetometer..." por 4 s (`:340`); "MG cal OK" ou "MG cal ERROR" com a varredura em contagens, por 8 s (`:288-290`, `:313-315`) | "Gire em todas as direções" por 4 s; "Calibrada" ou "Falhou: gire mais" com a varredura em µT, por 8 s, com o sinal de sucesso ou de falha; sem magnetômetro, "Sem magnetômetro" |
+| Ferro doce (a escala de cada eixo) | não mede | não mede |
+
+O boot não calibra sozinho porque o começo em 0 do legacy erra: um eixo que fica sempre do mesmo lado do zero ganha metade do próprio campo como offset, e a sua varredura passa sem giro nenhum (um eixo parado em 40 µT varre de 0 a 40). Com o aparelho parado na mesa, o legacy pode gravar esse offset errado. Pedida pelo ciclista, a calibração começa na leitura de verdade e só conta o giro que ele fizer.
 
 ## Fontes de posição
 

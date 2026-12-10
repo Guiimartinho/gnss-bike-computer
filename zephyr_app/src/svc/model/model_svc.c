@@ -67,6 +67,7 @@ struct model_msg {
         struct app_baro baro;
         struct app_imu imu;
         struct app_mag mag;
+        struct app_mag_cal mag_cal;
         struct app_ext_sensor ext;
         struct app_link_status link;
         struct app_power_status power;
@@ -121,6 +122,7 @@ ZBUS_CHAN_ADD_OBS(chan_gnss_sky, model_lis, 3);
 ZBUS_CHAN_ADD_OBS(chan_baro, model_lis, 3);
 ZBUS_CHAN_ADD_OBS(chan_imu, model_lis, 3);
 ZBUS_CHAN_ADD_OBS(chan_mag, model_lis, 3);
+ZBUS_CHAN_ADD_OBS(chan_mag_cal, model_lis, 3);
 ZBUS_CHAN_ADD_OBS(chan_ext_sensor, model_lis, 3);
 ZBUS_CHAN_ADD_OBS(chan_radar, model_lis, 3);
 ZBUS_CHAN_ADD_OBS(chan_link_status, model_lis, 3);
@@ -1006,6 +1008,22 @@ static void update_activity(const attitude_t *att, const loc_data_t *loc)
     publish_activity(ev, false);
 }
 
+/**
+ * A compass calibration that passed (model/mag_cal.h): the sensors already
+ * use it, and the model, the one writer of the settings, keeps it for the
+ * next start, in the field where the legacy kept it (`fxos.cpp:293-300`).
+ */
+static void store_mag_cal(const struct app_mag_cal *c)
+{
+    user_settings_t *settings = user_settings_get_global();
+    mag_cal_t mc = {.calib = {c->offset[0], c->offset[1], c->offset[2]}};
+
+    user_settings_set_mag_cal(settings, &mc);
+    if (user_settings_save(settings) != APP_OK) {
+        LOG_WRN("compass calibration not saved: it holds until the device turns off");
+    }
+}
+
 static void on_command(const struct app_system_cmd *cmd)
 {
     user_settings_t *settings = user_settings_get_global();
@@ -1145,6 +1163,8 @@ static void handle(struct model_msg *msg)
     } else if (chan == &chan_mag) {
         ctx.heading_valid = msg->u.mag.valid;
         ctx.heading_deg = msg->u.mag.heading_deg;
+    } else if (chan == &chan_mag_cal) {
+        store_mag_cal(&msg->u.mag_cal);
     } else if (chan == &chan_ext_sensor) {
         on_ext(&msg->u.ext);
     } else if (chan == &chan_radar) {

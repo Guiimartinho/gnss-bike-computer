@@ -126,6 +126,14 @@ struct app_mag {
     float heading_deg;          /**< magnetic heading, 0 to 360 */
 };
 
+/**
+ * Channel mag_cal: a compass calibration that passed, from the sensors to
+ * the model, the one writer of the settings (`model/mag_cal.h`)
+ */
+struct app_mag_cal {
+    int16_t offset[3];          /**< hard-iron offset of each sensor axis, counts of 0.1 uT */
+};
+
 /** Channel ambient: ambient light, 1 Hz */
 struct app_ambient {
     float lux;

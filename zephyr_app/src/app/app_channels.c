@@ -27,6 +27,8 @@ ZBUS_CHAN_DEFINE(chan_gnss_sky, struct app_gnss_sky, NULL, NULL, ZBUS_OBSERVERS_
 ZBUS_CHAN_DEFINE(chan_baro, struct app_baro, NULL, NULL, ZBUS_OBSERVERS_EMPTY, ZBUS_MSG_INIT(0));
 ZBUS_CHAN_DEFINE(chan_imu, struct app_imu, NULL, NULL, ZBUS_OBSERVERS_EMPTY, ZBUS_MSG_INIT(0));
 ZBUS_CHAN_DEFINE(chan_mag, struct app_mag, NULL, NULL, ZBUS_OBSERVERS_EMPTY, ZBUS_MSG_INIT(0));
+ZBUS_CHAN_DEFINE(chan_mag_cal, struct app_mag_cal, NULL, NULL, ZBUS_OBSERVERS_EMPTY,
+                 ZBUS_MSG_INIT(0));
 ZBUS_CHAN_DEFINE(chan_ambient, struct app_ambient, NULL, NULL, ZBUS_OBSERVERS_EMPTY,
                  ZBUS_MSG_INIT(0));
 ZBUS_CHAN_DEFINE(chan_ext_sensor, struct app_ext_sensor, NULL, NULL, ZBUS_OBSERVERS_EMPTY,

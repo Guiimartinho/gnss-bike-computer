@@ -20,6 +20,7 @@ ZBUS_CHAN_DECLARE(chan_gnss_fix,        /* struct app_gnss_fix: GNSS -> model */
                   chan_baro,            /* struct app_baro: sensors -> model */
                   chan_imu,             /* struct app_imu: sensors -> model */
                   chan_mag,             /* struct app_mag: sensors -> model */
+                  chan_mag_cal,         /* struct app_mag_cal: sensors -> model */
                   chan_ambient,         /* struct app_ambient: sensors -> interface */
                   chan_ext_sensor,      /* struct app_ext_sensor: radio -> model */
                   chan_link_status,     /* struct app_link_status: radio -> model */

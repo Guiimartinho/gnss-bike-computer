@@ -134,6 +134,7 @@ gnss_add_test(test_qry SOURCES model/qry.c model/file_policy.c model/segment_fil
 gnss_add_test(test_komoot_turn SOURCES model/komoot_turn.c)
 gnss_add_test(test_lns_parse SOURCES model/lns_parse.c)
 gnss_add_test(test_lns_build SOURCES model/lns_build.c model/lns_parse.c)
+gnss_add_test(test_mag_cal SOURCES model/mag_cal.c)
 gnss_add_test(test_workout SOURCES model/workout.c)
 gnss_add_test(test_notif_filter SOURCES model/notif_filter.c)
 gnss_add_test(test_cps_parse SOURCES model/cps_parse.c)

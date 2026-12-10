@@ -95,6 +95,7 @@ target_sources(app PRIVATE
     src/model/komoot_turn.c
     src/model/lns_build.c
     src/model/lns_parse.c
+    src/model/mag_cal.c
     src/model/qry.c
     src/model/csc_calc.c
     src/model/ftms_parse.c

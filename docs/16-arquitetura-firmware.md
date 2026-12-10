@@ -106,7 +106,7 @@ Prioridade no Zephyr: número menor ganha. São **9** threads da aplicação na 
 
 | Thread | Prioridade | Pilha | Acorda com | Faz |
 |---|---|---|---|---|
-| `sensors` | 4 | 2048 B | timer de 100 ms e interrupção da FIFO do IMU | lê os sensores e publica |
+| `sensors` | 4 | 2560 B | timer de 100 ms e interrupção da FIFO do IMU | lê os sensores, calibra a bússola e publica |
 | `model` | 5 | 4096 B | qualquer evento que o modelo assina | o ciclo do modo (a `main_loop` do port antigo), a única que escreve o modelo; publica uma cópia do estado por época |
 | `gnss` | 6 | 2048 B | quadros UBX do receptor e pedidos da máquina de energia | configura o receptor, manda comando e espera resposta fora do workqueue do modem |
 | `radio` | 6 | 3072 B | eventos do BT e do ANT, timers de religação | máquinas de estado de cada sensor, conversão em eventos |
@@ -128,12 +128,13 @@ O zbus passa mensagens por canais com cópia: quem publica não espera quem lê,
 | `baro` | sensores | modelo | 10 Hz | pressão e temperatura |
 | `imu` | sensores | modelo | 1 Hz (lote da FIFO) | inclinação, rugosidade, movimento |
 | `mag` | sensores | modelo | 1 Hz | rumo magnético |
+| `mag_cal` | sensores | modelo | quando uma calibração da bússola passa | os offsets, que o modelo grava nas configurações ([06](06-algoritmos.md#calibração-da-bússola)) |
 | `ambient` | sensores | interface | 1 Hz | lux |
 | `ext_sensor` | rádio | modelo | por dado | FC e RR, potência, cadência, velocidade, rolo |
 | `phone` | rádio | modelo | por dado | posição do celular (LNS), curva do Komoot |
 | `link_status` | rádio | interface | por mudança | estado de cada sensor |
 | `model_state` | modelo | interface, armazenamento, rádio, sinais | por época | o retrato do modelo que as telas mostram |
-| `notif` | modelo, rádio, energia, armazenamento | interface, sinais | por evento | notificação com tipo, duração e o sinal que toca |
+| `notif` | modelo, rádio, energia, GNSS, sensores e os comandos `$` | interface, sinais | por evento | notificação com tipo, duração e o sinal que toca |
 | `signal` | modelo | sinais | por evento | um sinal sem texto: segmento começou, terminou à frente ou atrás do recorde |
 | `log_record` | modelo | armazenamento | a cada lote (5 snapshots de 15 m) | registros do log |
 | `power_status` | energia | interface, modelo | por mudança e a cada 60 s | tensão, estado de carga, fonte de carga, temperatura |
