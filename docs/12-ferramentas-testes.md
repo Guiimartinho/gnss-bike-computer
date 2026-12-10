@@ -102,7 +102,27 @@ flowchart LR
 - **Mutação**: as correções de 2026-09-18 do log foram revertidas e o teste falhou, como devia. Em 2026-09-19, com um executor que chama o `cmake` e o `ctest` direto: 6 de 6 mutações do `ui_fmt.c`, 6 de 6 da máquina de sistema, 3 de 3 do `tilt.c` e a do `power_scheduler` mortas, com os conjuntos verdes antes e depois. No driver da tela e na luz, 22 de 22 (14 do quadro e da quantização, 8 da luz), depois de reforçar o teste do `pitch`, que deixava passar a troca do `pitch` pela largura. No medidor e na bateria, 15 de 15 (9 das unidades do MAX17262, 6 da bateria), depois de acrescentar o caso de 1 %. Na máquina de carga, 7 de 7. Nas unidades do AEM10900, 10 de 10. Na distância, na potência e na fórmula do legacy, 14 de 15: a sobrevivente troca `>` por `>=` no limiar dos 15 m, que só mudaria de resultado se a distância caísse exatamente em 15,000 m de `float`, o que a fórmula não produz. No UBX e na máquina de energia do GNSS, 22 de 22 (13 dos quadros e das mensagens, 9 da máquina), depois de acrescentar o caso que separa os bits de `valid` do `UBX-NAV-PVT` e de tirar uma condição que nenhum caminho alcançava. Em 2026-09-20, com a troca para o MAX-F10S, a condição `has_leap` do `gnss_power.c` foi apagada e os casos novos falharam, como deviam.
 - **Cuidado ao automatizar**: no Windows, um `bash` chamado de Python ou do `cmd` é o `bash.exe` do `System32`, o lançador do WSL, que este projeto não usa. Chame o `cmake` e o `ctest` direto, ou o Git Bash pelo caminho completo, e confira o código de saída e se o filtro achou o conjunto.
 - Compilador: MinGW-w64 GCC 15.2 no Windows; o mesmo CMake funciona com o GCC do Linux.
-- Os testes de ztest do Zephyr (`native_sim`, `unit_testing`) só rodam em Linux e não são usados.
+- Os testes de ztest do Zephyr (`native_sim`, `unit_testing`) só rodam em Linux e não são usados; os testes de host rodam também no Linux, na verificação abaixo.
+
+### Verificação no Linux
+
+Desde 2026-12-10, os mesmos testes de host rodam também num servidor Linux do laboratório do dono, dentro de um container só deste projeto (`gnssbike-tests-claude`, da imagem `gnssbike-tests:claude`: Ubuntu 24.04 com o GCC 13). Lá entram ferramentas que o MinGW do Windows não tem:
+
+| Passo | O que confere |
+|---|---|
+| `asan` | os testes com o AddressSanitizer e o UndefinedBehaviorSanitizer: acesso fora do buffer, uso depois de liberar, vazamento, estouro de inteiro com sinal, deslocamento inválido |
+| `valgrind` | cada teste sob o memcheck do Valgrind: memória não inicializada e vazamento |
+| `coverage` | cobertura de linhas e de desvios de `zephyr_app/src` e `zephyr_app/modules`, pelo `gcovr` |
+| `cppcheck` | o cppcheck 2.13 do Ubuntu no mesmo código |
+
+```sh
+bash tools/fw/container/remote_check.sh                                  # todos os passos
+STEPS="asan coverage" COV_FILTER=backlight bash tools/fw/container/remote_check.sh
+```
+
+O script cria a imagem e o container se faltarem, manda uma vez os headers do Zephyr e o SMF do NCS, manda o código como está no disco (os arquivos rastreados e os novos, sem os ignorados) e roda o `tools/fw/container/check.sh` lá dentro. `COV_FILTER` e `CPPCHECK_FILTER` listam a cobertura e os achados dos arquivos cujo caminho casa com a expressão. O endereço do servidor e a chave ficam em `.claude/local/servidor-linux.env`, fora do git, porque o repositório é público. Na máquina Windows do dono nada muda: sem WSL e sem Docker local.
+
+Primeira medida, em 2026-12-10: os 53 conjuntos limpos no ASan, no UBSan e no Valgrind; cobertura de 87,4 % das linhas e 75,1 % dos desvios nos 53 arquivos de `src` e `modules` que os testes compilam; 16 achados do cppcheck 2.13, tratados à parte.
 
 ## Renderizador de telas
 
