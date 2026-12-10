@@ -137,7 +137,7 @@ As mensagens estão em `zephyr_app/include/app/app_events.h`, em C sem tipos do 
 
 | Máquina | Arquivo | Estados | Teste |
 |---|---|---|---|
-| Sistema e energia | `src/svc/power/sys_fsm.c` | Partida, Ligado e MSC sob um pai comum que aceita o desligamento; Desligando espera a resposta de cada serviço por até 5 s; Desligado corta a energia (ship mode do nPM1300 sem VBUS, System OFF com VBUS ou sem PMIC) | `test_sys_fsm` (16 casos), com o `lib/smf/smf.c` do Zephyr |
+| Sistema e energia | `src/svc/power/sys_fsm.c` | Partida, Ligado e MSC sob um pai comum que aceita o desligamento; Desligando espera a resposta de cada serviço por até 5 s; Desligado corta a energia (ship mode do nPM1300 sem VBUS, System OFF com VBUS ou sem PMIC) | `test_sys_fsm` (19 casos), com o `lib/smf/smf.c` do Zephyr |
 | Modo | `src/model/mode_fsm.c`, chamada pelo `src/svc/model/model_svc.c` | CRS, PRC, FEC, Zwift, DBG, com as entradas e saídas de `boucle__change_mode()` (`legacy/source/model/Boucle.cpp:101-143`): PRC inicia o percurso carregado e o para ao sair, FEC zera as zonas e o score | `test_mode_fsm` (22 casos) |
 | Carga | `src/svc/power/charge.c` e `solar.c` | Bateria, Solar, USB, USB cheia, Pausa térmica, Falha, lidos do nPM1300 a cada evento e a cada 10 s; o Solar sai da corrente que entra na célula, no MAX17262 (`solar.c`): com VBUS, o hardware bloqueia o solar | `test_charge` (11 casos), `test_solar` (19 casos) |
 | Luz da tela | `src/svc/ui/backlight.c` | Apagada, Temporária (10 s depois de uma tecla) e Automática (pouca luz ambiente, com histerese entre 20 e 50 lux); desligada pelo menu, nada a acende; limites a acertar na bancada | `test_backlight` (11 casos) |
@@ -198,7 +198,7 @@ Medidas com `CONFIG_STACK_USAGE=y` (arquivos `.su` do GCC) em 2026-09-19, no bui
 | entrada | `input_thread` 40 + `ui_keys_cb` 16 + publicação no zbus (`zbus_chan_pub` 56, `ui_listener` 80, `app_inbox_put` 56) + log | ~0,9 KB | 2048 B | ~1,1 KB |
 | workqueue do sistema | VCOM serial da V3: `com_work_handler` 16 + `send_mode` 32 + `spi_nrfx_transceive` 128 + `nrfx_spim_xfer` 40 + espera + log; no nRF54LM20, os eventos do nPM1300: `work_callback` 104 + leitura I2C + `pmic_event` 16 + `app_inbox_put` 56 + log, ~0,7 KB | ~1,0 KB | 2048 B | ~1,0 KB |
 | workqueue do modem | UBX no nRF54LM20 (`modem_ubx_process_handler` 48 + `pvt_handler` 144 + `ubx_m10_parse_pvt` 16 + `gnss_publish_data` 24 + `gnss_data_cb` 64 + `app_inbox_put`), ou os satélites, que publicam no zbus de lá (`sat_handler` 40, `zbus_chan_pub` 56, `_zbus_vded_exec` 104, listener até 80); com NMEA, `modem_chat_process_handler` 64 e `gnss_nmea0183_parse_rmc` | ~0,7 KB | 2048 B | ~1,3 KB |
-| `main` | `settings_zms_save` 144 e o ZMS, ou `zms_mount` 232, com log | ~0,8 KB | 2048 B | ~1,2 KB |
+| `main` | `settings_zms_save` 144 e o ZMS, ou `zms_mount` 232, com log; a verificação de partida (`power_svc_boot_check` 32, `vbus_now` 16, leitura I2C pelo RTIO ~0,35 KB, log) fica perto de 0,7 KB (2026-12-10) | ~0,8 KB | 2048 B | ~1,2 KB |
 
 - O workqueue do sistema, de 1024 B, ficaria com ~170 B de folga com os callbacks do GNSS: por isso o modem ganhou workqueue próprio. Com o VCOM serial da tela (V3), o workqueue do sistema subiu para 2048 B.
 - A thread RX do BT subiu de 2200 para 3072 B, pelos ~0,45 KB que a publicação dos clientes acrescenta.
@@ -346,6 +346,8 @@ São três alvos:
 | `buzzer-a`, `buzzer-b` | sinais | — (só na placa do projeto: canais 0 e 1 do `pwm21`, P1.25 e P1.28, o B invertido) | — |
 | `rgb-red`, `rgb-green`, `rgb-blue` | sinais | — (só na placa do projeto: canais 0 a 2 do `pwm22`, P1.16, P1.19 e P1.22) | — |
 | `solar-harvester` | energia | — (só na placa do projeto: o ADP5091, `adi,adp5091`, sem barramento; o nó dá o fim de carga, 3,97 V) | — |
+| `power-key` | energia | botão 1 do DK (P1.09); na placa do projeto, a tecla central (P1.27). Desligando com o cabo, o serviço arma o SENSE dela, que acorda o MCU do System OFF | — |
+| `power-flags` | energia | `gpregret2`, um byte que sobrevive ao System OFF: marca o desligamento com o cabo, lido e apagado na partida seguinte | — |
 
 - O nRF52840 DK não tem leitura de bateria: o STC3100 da V3 não tem driver no Zephyr. A V3 existe só como esquema.
 - Os três botões são `gpio-keys` com códigos de tecla; o nó `longpress` (`zephyr,input-longpress`, 1 s) gera o toque curto (esquerda, `ENTER`, direita) ao soltar e o longo (`HOME`, `MENU`, `END`) depois de 1 s apertado. Os nós falsos de `gpio-keys` que davam nomes a pinos do GPS, do IMU e do NeoPixel saíram, porque o subsistema de entrada os trataria como teclas.

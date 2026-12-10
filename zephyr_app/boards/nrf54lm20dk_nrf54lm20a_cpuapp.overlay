@@ -60,6 +60,8 @@
         pmic = &npm1300_pmic;
         pmic-charger = &npm1300_charger;
         pmic-regulators = &npm1300_regulators;
+        power-key = &button1;
+        power-flags = &gpregret2;
     };
 
     /*
@@ -413,4 +415,9 @@
             low-power-enable;
         };
     };
+};
+
+/* One retained byte for the power service, as on the project board */
+&gpregret2 {
+    status = "okay";
 };

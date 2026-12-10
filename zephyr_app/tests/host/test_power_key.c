@@ -7,6 +7,8 @@
  * no such key (it turns off by the menu), so the oracle is the rule of
  * power_key.h: the key that turned the device on never counts, a hold of
  * POWER_KEY_OFF_MS is due once, and each press counts from its own start.
+ * At the boot after a System OFF with the cable in, only the cable gone
+ * with the key up sends the device back to ship mode.
  */
 
 #include "unity.h"
@@ -160,6 +162,28 @@ static void test_the_uptime_wrap_does_not_break_the_count(void)
     TEST_ASSERT_TRUE(power_key_due(&key, start + POWER_KEY_OFF_MS));
 }
 
+static void test_the_cable_gone_while_charging_off_sends_it_back_to_ship_mode(void)
+{
+    TEST_ASSERT_TRUE(power_key_stays_off(true, false, false));
+}
+
+static void test_the_key_or_the_cable_turn_on_a_device_charging_off(void)
+{
+    /* the key woke it, or is still down while the cable went */
+    TEST_ASSERT_FALSE(power_key_stays_off(true, true, false));
+    TEST_ASSERT_FALSE(power_key_stays_off(true, false, true));
+    TEST_ASSERT_FALSE(power_key_stays_off(true, true, true));
+}
+
+static void test_any_other_boot_turns_it_on(void)
+{
+    /* ship mode left by the key or the cable, a reset, a power-cycle */
+    TEST_ASSERT_FALSE(power_key_stays_off(false, false, false));
+    TEST_ASSERT_FALSE(power_key_stays_off(false, true, false));
+    TEST_ASSERT_FALSE(power_key_stays_off(false, false, true));
+    TEST_ASSERT_FALSE(power_key_stays_off(false, true, true));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -177,5 +201,8 @@ int main(void)
     RUN_TEST(test_a_key_still_down_after_a_due_press_stays_quiet);
     RUN_TEST(test_the_wait_shrinks_to_the_due_moment);
     RUN_TEST(test_the_uptime_wrap_does_not_break_the_count);
+    RUN_TEST(test_the_cable_gone_while_charging_off_sends_it_back_to_ship_mode);
+    RUN_TEST(test_the_key_or_the_cable_turn_on_a_device_charging_off);
+    RUN_TEST(test_any_other_boot_turns_it_on);
     return UNITY_END();
 }

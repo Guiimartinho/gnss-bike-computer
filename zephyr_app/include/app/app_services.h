@@ -24,4 +24,10 @@ void ui_svc_start(void);
 /** Tell the system machine that every service started (Partida -> Ligado) */
 void power_svc_ready(void);
 
+/**
+ * First thing at boot: a device that went off with the cable in and woke
+ * because the cable went goes back to ship mode (docs/16, CarregandoDesligado)
+ */
+void power_svc_boot_check(void);
+
 #endif /* APP_SERVICES_H */

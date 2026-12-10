@@ -144,7 +144,7 @@ Pico estimado no 3V0: rádio a +8 dBm (10,9 mA), CPU (2,6 mA), sensores (cerca d
 |---|---|---|---|---|
 | Desligado (ship mode) | MAX17262 em hibernação, TPS7A02 e o backup do GNSS; o colhedor continua carregando com sol, sozinho (o ADP5091 até 3,93 V nominais; era o AEM10900, até 3,90 V), com o comparador do corte térmico no `VBAT_SYS` | cerca de 34 µA (370 nA do nPM1300, 5,2 µA do MAX17262, cerca de 0,2 µA do AEM10900 — o do ADP5091 não foi conferido —, 315 nA do comparador, 25 nA do TPS7A02 e 28 µA do backup do MAX-F10S, valor da ficha a 3,3 V; 34 µA com o MAX-M10N); sem o backup do GNSS, cerca de 6 µA | `UBX-RXM-PMREQ` ao GNSS e `regulator_parent_ship_mode()` pelo `power_scheduler` ou pelo menu | botão no pino SHPHLD ou VBUS |
 | Ligado | todos os trilhos | cerca de 58 mW no uso típico (estimativa de [13](13-placa-nova.md#orçamento-de-energia)) | — | — |
-| Ligado com USB | todos os trilhos, carga pelo nPM1300 | — | VBUS | o nPM1300 não entra em ship mode com VBUS presente: o firmware desliga os trilhos e põe o MCU em System OFF |
+| Ligado com USB | todos os trilhos, carga pelo nPM1300 | — | VBUS | o nPM1300 não entra em ship mode com VBUS presente: o firmware desliga os trilhos e põe o MCU em System OFF, de onde a tecla central e a saída do cabo o acordam ([16](16-arquitetura-firmware.md#sistema-e-energia)) |
 
 ## Componentes principais
 

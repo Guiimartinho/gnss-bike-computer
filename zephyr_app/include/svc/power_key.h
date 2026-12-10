@@ -20,6 +20,13 @@
  * own actions come first and the hold is deliberate, and below the 10 s
  * after which the nPM1300 power-cycles by itself (tRESETBUT, datasheet
  * 7.4.1), so the orderly shutdown (5 s at most) ends before that.
+ *
+ * Off with the cable in, the nPM1300 refuses ship mode and only the MCU
+ * sleeps, in System OFF, with a retained flag set. Two things wake it: the
+ * key, and the cable going away (the nRF54LM20A wakes on VBUS leaving its
+ * valid range, datasheet 5.2). power_key_stays_off() tells them apart at
+ * the next boot: without the cable and without the key, the device goes
+ * back to ship mode (docs/16, CarregandoDesligado -> Desligado).
  */
 
 #ifndef SVC_POWER_KEY_H
@@ -52,6 +59,14 @@ bool power_key_due(power_key_t *k, uint32_t now_ms);
 
 /** Time until it is due, for the wait of the thread; UINT32_MAX when nothing counts */
 uint32_t power_key_wait_ms(const power_key_t *k, uint32_t now_ms);
+
+/**
+ * At boot, whether the device goes straight back to ship mode
+ * @param charging_off The retained flag: it went to System OFF with the cable in
+ * @param vbus The cable is in now (an unknown reading counts as in)
+ * @param key_down The power key is down now
+ */
+bool power_key_stays_off(bool charging_off, bool vbus, bool key_down);
 
 #ifdef __cplusplus
 }

@@ -44,3 +44,9 @@ uint32_t power_key_wait_ms(const power_key_t *k, uint32_t now_ms)
     held = now_ms - k->since_ms;
     return (held >= POWER_KEY_OFF_MS) ? 0U : (POWER_KEY_OFF_MS - held);
 }
+
+bool power_key_stays_off(bool charging_off, bool vbus, bool key_down)
+{
+    /* the cable woke it: with the cable still in or the key down, someone wants it on */
+    return charging_off && !vbus && !key_down;
+}

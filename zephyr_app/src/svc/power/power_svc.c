@@ -37,6 +37,7 @@
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/drivers/mfd/npm13xx.h>
 #include <zephyr/drivers/regulator.h>
+#include <zephyr/drivers/retained_mem.h>
 #include <zephyr/drivers/sensor.h>
 #include <zephyr/drivers/sensor/npm13xx_charger.h>
 #include <zephyr/kernel.h>
@@ -109,14 +110,33 @@ static const struct device *const charger = DEVICE_DT_GET(CHARGER_NODE);
 /* nPM1300 datasheet 6.2.14: charger block, NTC comparator status */
 #define NPM1300_CHARGER_BASE    0x03U
 #define NPM1300_NTCSTATUS       0x32U
-/* VBUSINSTATUS.VBUSINPRESENT */
+/* nPM1300 datasheet 6.1.8.6: VBUSIN block, VBUSINSTATUS.VBUSINPRESENT */
+#define NPM1300_VBUSIN_BASE     0x02U
+#define NPM1300_VBUSINSTATUS    0x07U
 #define NPM1300_VBUS_PRESENT    0x01U
 /* nPM1300 datasheet 7.4.2: SHIP block, SHPHLDSTATUS bit 0 high with the key up */
 #define NPM1300_SHIP_BASE       0x0BU
 #define NPM1300_SHPHLDSTATUS    0x05U
 #define NPM1300_SHPHLD_HIGH     0x01U
 /** The events of the key on SHPHLD */
-#define PMIC_KEY_EVENTS     (BIT(NPM13XX_EVENT_SHIPHOLD_PRESS) | BIT(NPM13XX_EVENT_SHIPHOLD_RELEASE))
+#define PMIC_KEY_EVENTS \
+    (BIT(NPM13XX_EVENT_SHIPHOLD_PRESS) | BIT(NPM13XX_EVENT_SHIPHOLD_RELEASE))
+
+/** The centre key, armed to wake the MCU from System OFF */
+#define POWER_KEY_NODE          DT_ALIAS(power_key)
+/** One retained byte that survives System OFF (a GPREGRET) */
+#define POWER_FLAGS_NODE        DT_ALIAS(power_flags)
+
+#if DT_NODE_HAS_STATUS_OKAY(POWER_FLAGS_NODE) && defined(CONFIG_RETAINED_MEM)
+#define POWER_HAS_FLAGS         1
+static const struct device *const flags = DEVICE_DT_GET(POWER_FLAGS_NODE);
+#else
+#define POWER_HAS_FLAGS         0
+#endif
+/** In the retained byte: the device went to System OFF with the cable in */
+#define POWER_FLAG_CHARGING_OFF 0xC5U
+/** Busy wait after the ship mode asked at boot, with the MCU drawing its full current */
+#define POWER_SHIP_WAIT_US      100000U
 /** How often power_off() looks at the key while it waits for it to come up */
 #define POWER_KEY_POLL_MS       20U
 /** Longest wait for the key to come up: at 10 s held the nPM1300 power-cycles anyway */
@@ -242,8 +262,20 @@ static void wait_key_up(void)
         k_msleep(POWER_KEY_POLL_MS);
     }
 }
+
+/** The cable now, from the nPM1300; without an answer, the value given */
+static bool vbus_now(bool unknown)
+{
+    uint8_t st;
+
+    if (!device_is_ready(pmic) ||
+        (mfd_npm13xx_reg_read(pmic, NPM1300_VBUSIN_BASE, NPM1300_VBUSINSTATUS, &st) != 0)) {
+        return unknown;
+    }
+    return (st & NPM1300_VBUS_PRESENT) != 0U;
+}
 #else
-/* no nPM1300: no key on SHPHLD, nothing to wait for */
+/* no nPM1300: no key on SHPHLD, nothing to wait for, no cable to read */
 static bool key_down(void)
 {
     return false;
@@ -252,35 +284,82 @@ static bool key_down(void)
 static void wait_key_up(void)
 {
 }
+
+static bool vbus_now(bool unknown)
+{
+    return unknown;
+}
+#endif
+
+/**
+ * Ship mode: everything down but the backup rails; returns only if the
+ * power stays (refused, or a DK whose nPM1300 does not feed the MCU). No
+ * LOG_PANIC here: the boot check goes on running when it returns.
+ */
+static int ship_mode(void)
+{
+#if DT_NODE_HAS_STATUS(PMIC_REGULATORS, okay)
+    const struct device *regs = DEVICE_DT_GET(PMIC_REGULATORS);
+
+    if (device_is_ready(regs)) {
+        return regulator_parent_ship_mode(regs);
+    }
+#endif
+    return -ENODEV;
+}
+
+#if DT_NODE_HAS_STATUS_OKAY(POWER_KEY_NODE)
+static const struct gpio_dt_spec wake_key = GPIO_DT_SPEC_GET(POWER_KEY_NODE, gpios);
+
+/**
+ * In System OFF only a pin with SENSE wakes the MCU (nRF54LM20A datasheet
+ * 5.2), and the edge interrupt of gpio-keys runs on GPIOTE, which is off
+ * there. A level interrupt arms the SENSE of the key, which wait_key_up()
+ * has left up, as the pin must be before the SENSE is set.
+ */
+static void arm_key_wake(void)
+{
+    if (!gpio_is_ready_dt(&wake_key) ||
+        (gpio_pin_interrupt_configure_dt(&wake_key, GPIO_INT_LEVEL_ACTIVE) != 0)) {
+        LOG_WRN("the power key will not wake the device");
+    }
+}
+#else
+static void arm_key_wake(void)
+{
+}
 #endif
 
 /**
  * Cut the power. Ship mode takes everything down but the backup rails
  * (docs/14, Estados de energia); the nPM1300 refuses it with VBUS, and then
- * the MCU sleeps in System OFF (docs/16: CarregandoDesligado). Never with
- * the power key down: it would wake the device again.
+ * the MCU sleeps in System OFF (docs/16: CarregandoDesligado), from which
+ * the key and the cable going away wake it. Never with the power key down:
+ * it would wake the device again.
  */
 static void power_off(bool vbus, void *user)
 {
     ARG_UNUSED(user);
 
     wait_key_up();
-
-#if DT_NODE_HAS_STATUS(PMIC_REGULATORS, okay)
+    /* the reading of the machine may be old: the cable now decides */
+    vbus = vbus_now(vbus);
     if (!vbus) {
-        const struct device *regs = DEVICE_DT_GET(PMIC_REGULATORS);
+        LOG_INF("ship mode");
+        LOG_PANIC();
+        int err = ship_mode();
 
-        if (device_is_ready(regs)) {
-            LOG_INF("ship mode");
-            LOG_PANIC();
-            int err = regulator_parent_ship_mode(regs);
-
-            LOG_ERR("ship mode refused: %d", err);
-        }
+        LOG_WRN("ship mode did not cut the power (%d): System OFF", err);
     }
-#else
-    ARG_UNUSED(vbus);
+#if POWER_HAS_FLAGS
+    if (vbus && device_is_ready(flags)) {
+        /* the next boot tells the cable going away from the key (power_svc_boot_check) */
+        const uint8_t mark = POWER_FLAG_CHARGING_OFF;
+
+        (void)retained_mem_write(flags, 0, &mark, 1U);
+    }
 #endif
+    arm_key_wake();
     LOG_INF("System OFF");
     LOG_PANIC();
     sys_poweroff();
@@ -631,4 +710,27 @@ void power_svc_ready(void)
     struct power_msg msg = {.kind = PM_READY};
 
     app_inbox_put(&power_inbox, &msg, "power");
+}
+
+void power_svc_boot_check(void)
+{
+#if POWER_HAS_FLAGS
+    uint8_t mark = 0U;
+
+    if (!device_is_ready(flags) || (retained_mem_read(flags, 0, &mark, 1U) != 0)) {
+        return;
+    }
+    (void)retained_mem_clear(flags);
+    /* an unknown cable counts as in: better on than off by mistake */
+    if (power_key_stays_off(mark == POWER_FLAG_CHARGING_OFF, vbus_now(true), key_down())) {
+        LOG_INF("the cable went while the device was off: back to ship mode");
+        int err = ship_mode();
+
+        if (err == 0) {
+            /* the rails fall while the MCU does nothing, before any service writes */
+            k_busy_wait(POWER_SHIP_WAIT_US);
+        }
+        LOG_WRN("ship mode did not cut the power (%d): turning on", err);
+    }
+#endif
 }

@@ -143,7 +143,7 @@ sequenceDiagram
     participant G as serviço GNSS
     participant U as interface
     participant P as nPM1300
-    X->>E: desligar (menu, 15 min sem ping, bateria no fim)
+    X->>E: desligar (menu, tecla, 15 min sem ping, bateria no fim)
     E->>E: máquina entra em Desligando e publica o estado
     E->>G: estado Desligando pelo zbus
     G->>G: UBX-RXM-PMREQ, com o trilho ligado (é o 3V0 do MCU)
@@ -151,10 +151,11 @@ sequenceDiagram
     U->>U: luz apagada, LDSW2 desligada, painel limpo e DISP baixo
     U-->>E: shutdown_ack
     Note over E: espera os acks, ou 5 s
+    E->>P: espera a tecla subir e lê o VBUS
     alt sem VBUS
         E->>P: regulator_parent_ship_mode()
     else com VBUS
-        E->>E: sys_poweroff(), MCU em System OFF
+        E->>E: marca no gpregret2, SENSE da tecla e sys_poweroff()
     end
 ```
 
@@ -162,11 +163,12 @@ sequenceDiagram
 
 | Ordem | O que | Onde, conferido |
 |---|---|---|
-| 1 | A máquina vai para `S_SHUTDOWN` e publica `APP_SYS_SHUTDOWN` | [`sys_fsm.c:143-150`](../zephyr_app/src/svc/power/sys_fsm.c) |
+| 1 | A máquina vai para `S_SHUTDOWN` e publica `APP_SYS_SHUTDOWN` | [`sys_fsm.c:147-154`](../zephyr_app/src/svc/power/sys_fsm.c) |
 | 2 | O serviço GNSS vê o estado e manda **`UBX-RXM-PMREQ`**; o trilho do receptor é o `3V0`, o do MCU, e só cai no ship mode | [`gnss_svc.c:334-345`](../zephyr_app/src/svc/gnss/gnss_svc.c) chama `ublox_m10_standby()`, que monta e envia o quadro em [`gnss_ublox_m10.c:707-713`](../zephyr_app/modules/gnss_drivers/drivers/gnss/gnss_ublox_m10.c); desde 2026-12-10 o driver não chama mais `regulator_disable` |
 | 3 | A interface apaga a luz (o que desliga a `LDSW2`), limpa o painel e baixa o `DISP` | [`ui_svc.c:356-380`](../zephyr_app/src/svc/ui/ui_svc.c), com `regulator_disable(light_supply)` na linha 273 |
-| 4 | A máquina espera todos os acks, ou desiste em **5 s** | [`sys_fsm.c:152-167`](../zephyr_app/src/svc/power/sys_fsm.c), `SYS_SHUTDOWN_TIMEOUT_MS` |
-| 5 | Sem `VBUS`, ship mode; com `VBUS`, System OFF | [`power_svc.c:199-216`](../zephyr_app/src/svc/power/power_svc.c) |
+| 4 | A máquina espera todos os acks, ou desiste em **5 s** | [`sys_fsm.c:156-171`](../zephyr_app/src/svc/power/sys_fsm.c), `SYS_SHUTDOWN_TIMEOUT_MS` |
+| 5 | Espera a tecla subir e lê o `VBUS` de novo; sem ele, ship mode; com ele, marca o `gpregret2`, arma o SENSE da tecla central e entra em System OFF | [`power_svc.c:340-366`](../zephyr_app/src/svc/power/power_svc.c) |
+| 6 | Na partida seguinte, antes dos serviços, lê e apaga a marca: sem o cabo e sem a tecla, volta ao ship mode | [`power_svc.c:715-736`](../zephyr_app/src/svc/power/power_svc.c), chamado pelo [`main.c:33`](../zephyr_app/src/app/main.c) |
 
 ### O colhedor solar não tem nada a devolver
 

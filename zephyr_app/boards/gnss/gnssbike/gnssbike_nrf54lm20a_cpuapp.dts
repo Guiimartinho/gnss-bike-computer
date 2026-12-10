@@ -85,13 +85,17 @@
 		rgb-red = &rgb_red_pwm;
 		rgb-green = &rgb_green_pwm;
 		rgb-blue = &rgb_blue_pwm;
+		power-key = &key_centre;
+		power-flags = &gpregret2;
 	};
 
 	/*
 	 * The three keys of the case. The centre one also reaches the SHPHLD
-	 * of the nPM1300, which is what turns the device on out of ship mode
-	 * and is therefore the only wake source the case needs; these GPIOs
-	 * are how the firmware reads the keys while it is running.
+	 * of the nPM1300, which turns the device on out of ship mode; these
+	 * GPIOs are how the firmware reads the keys while it is running. Off
+	 * with the cable in, the nPM1300 is not in ship mode and only the MCU
+	 * sleeps (System OFF): then the centre key wakes it through its own
+	 * GPIO, armed for that by the power service (alias power-key).
 	 */
 	keys: gpio_keys {
 		compatible = "gpio-keys";
@@ -621,5 +625,14 @@ zephyr_udc0: &usbhs {
 };
 
 &usbhs_bc12 {
+	status = "okay";
+};
+
+/*
+ * One retained byte for the power service (alias power-flags): the device
+ * went off with the cable in (docs/16, CarregandoDesligado). GPREGRET
+ * survives System OFF; GPREGRET1 stays free for the boot mode of MCUboot.
+ */
+&gpregret2 {
 	status = "okay";
 };

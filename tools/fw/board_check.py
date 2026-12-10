@@ -61,6 +61,7 @@ REQUIRED_ALIASES = [
     "pmic", "pmic-charger", "pmic-regulators", "solar-harvester",
     "watchdog0",
     "buzzer-a", "buzzer-b", "rgb-red", "rgb-green", "rgb-blue",
+    "power-key", "power-flags",
 ]
 
 
