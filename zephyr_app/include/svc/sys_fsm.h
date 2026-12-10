@@ -15,8 +15,11 @@
  *   Desligando -> Desligado: every service acknowledged, or 5 s passed
  *
  * The ping of the automatic power-off follows the legacy: each location in
- * CRS and PRC (BoucleCRS.cpp:197) and each trainer update in FEC
- * (BoucleFEC.cpp:83).
+ * CRS and PRC (BoucleCRS.cpp:197), each location of the PC in ZWIFT, whose
+ * loop is the same (BoucleZwift.h:38-40), and each trainer update in FEC
+ * (BoucleFEC.cpp:83). The loop drops a position of the PC outside ZWIFT
+ * and one of the receiver inside it before the ping (BoucleCRS.cpp:80-98),
+ * so neither keeps the device on.
  */
 
 #ifndef SYS_FSM_H
@@ -42,7 +45,7 @@ enum sys_ev {
     SYS_EV_READY,               /**< the services started */
     SYS_EV_CMD,                 /**< arg: enum app_cmd_id */
     SYS_EV_ACK,                 /**< arg: enum app_svc_id */
-    SYS_EV_FIX,                 /**< a location with a fix */
+    SYS_EV_FIX,                 /**< a location with a fix; arg: 1 from the PC ($LOC) */
     SYS_EV_TRAINER,             /**< trainer data */
     SYS_EV_MODE,                /**< arg: enum app_mode */
     SYS_EV_VBUS,                /**< arg: 1 present, 0 absent */

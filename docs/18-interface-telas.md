@@ -122,7 +122,7 @@ No tema preto e branco, cada papel vira preto sobre branco (ou branco sobre pret
 | Elemento | Estado |
 |---|---|
 | Hora | a hora do GNSS no fuso configurado; `--:--:--` sem hora |
-| GPS | verde com fix, amarelo procurando, apagado com o GNSS desligado (FEC, Zwift) |
+| GPS | verde com fix, amarelo procurando, apagado com o GNSS desligado (FEC, e Zwift antes da primeira posição do PC); no Zwift, verde enquanto chegam as posições do PC e amarelo quando elas param |
 | ANT+ e BLE | ciano com pelo menos um sensor conectado |
 | Ponto vermelho | gravando ([16](16-arquitetura-firmware.md#gravação)) |
 | Sol ou tomada | o painel carregando a célula (sobra de 1 mA ou mais, vista no medidor), ou USB conectado ([16](16-arquitetura-firmware.md#carga)) |

@@ -73,7 +73,7 @@ sequenceDiagram
 
 | Comando | Efeito |
 |---|---|
-| `$LOC,secj,lat×1e7,lon×1e7,ele×100,v_cm/s` | posição simulada (fonte SIM, prioridade máxima); usado pelo `LNS.js` com o Zwift |
+| `$LOC,secj,lat×1e7,lon×1e7,ele×100,v_cm/s` | posição simulada (fonte SIM, prioridade máxima); usado pelo `LNS.js` com o Zwift. Vale só com os cinco termos, nenhum vazio (`libraries/VParser/VParser.cpp:148-163`), e só move o ciclista no modo Zwift; o `secj` é o tempo de pedal do Zwift, somado à última hora do receptor ([06](06-algoritmos.md#a-posição-do-pc-no-zwift)) |
 | `$DWN,n` | 12 teste de hardfault, 13 formata, 14 teste de memória, 15 `mkfs`, 16 modo MSC, 17 DFU (não implementado), 18 calibra o magnetômetro |
 | `$QRY,tipo,arquivo` | 1 lista os logs, 2 envia um arquivo, 3 apaga |
 

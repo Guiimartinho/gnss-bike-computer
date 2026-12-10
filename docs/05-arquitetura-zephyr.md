@@ -137,12 +137,12 @@ As mensagens estão em `zephyr_app/include/app/app_events.h`, em C sem tipos do 
 
 | Máquina | Arquivo | Estados | Teste |
 |---|---|---|---|
-| Sistema e energia | `src/svc/power/sys_fsm.c` | Partida, Ligado e MSC sob um pai comum que aceita o desligamento; Desligando espera a resposta de cada serviço por até 5 s; Desligado corta a energia (ship mode do nPM1300 sem VBUS, System OFF com VBUS ou sem PMIC) | `test_sys_fsm` (19 casos), com o `lib/smf/smf.c` do Zephyr |
-| Modo | `src/model/mode_fsm.c`, chamada pelo `src/svc/model/model_svc.c` | CRS, PRC, FEC, Zwift, DBG, com as entradas e saídas de `boucle__change_mode()` (`legacy/source/model/Boucle.cpp:101-143`): PRC inicia o percurso carregado e o para ao sair, FEC zera as zonas e o score | `test_mode_fsm` (22 casos) |
+| Sistema e energia | `src/svc/power/sys_fsm.c` | Partida, Ligado e MSC sob um pai comum que aceita o desligamento; Desligando espera a resposta de cada serviço por até 5 s; Desligado corta a energia (ship mode do nPM1300 sem VBUS, System OFF com VBUS ou sem PMIC) | `test_sys_fsm` (22 casos), com o `lib/smf/smf.c` do Zephyr |
+| Modo | `src/model/mode_fsm.c`, chamada pelo `src/svc/model/model_svc.c` | CRS, PRC, FEC, Zwift, DBG, com as entradas e saídas de `boucle__change_mode()` (`legacy/source/model/Boucle.cpp:101-143`): PRC inicia o percurso carregado e o para ao sair; o Zwift começa um pedal novo ao entrar e ao sair (`legacy/source/model/BoucleZwift.h:23-36`); as zonas e o score são da atividade, não do modo | `test_mode_fsm` (27 casos) |
 | Carga | `src/svc/power/charge.c` e `solar.c` | Bateria, Solar, USB, USB cheia, Pausa térmica, Falha, lidos do nPM1300 a cada evento e a cada 10 s; o Solar sai da corrente que entra na célula, no MAX17262 (`solar.c`): com VBUS, o hardware bloqueia o solar | `test_charge` (11 casos), `test_solar` (19 casos) |
 | Luz da tela | `src/svc/ui/backlight.c` | Apagada, Temporária (10 s depois de uma tecla) e Automática (pouca luz ambiente, com histerese entre 20 e 50 lux); desligada pelo menu, nada a acende; limites a acertar na bancada | `test_backlight` (11 casos) |
 
-O desligamento automático é o do legacy (`legacy/source/scheduling/power_scheduler.cpp`): cada posição com fix em CRS, PRC e DBG, e cada dado do rolo em FEC, reinicia a contagem de 15 min (`src/model/power_scheduler.c`, `test_power_scheduler`). Diagramas das máquinas em [16](16-arquitetura-firmware.md#máquinas-de-estado).
+O desligamento automático é o do legacy (`legacy/source/scheduling/power_scheduler.cpp`): cada posição do receptor com fix em CRS, PRC e DBG, cada posição do PC no Zwift e cada dado do rolo em FEC reinicia a contagem de 15 min (`src/model/power_scheduler.c`, `test_power_scheduler`). Diagramas das máquinas em [16](16-arquitetura-firmware.md#máquinas-de-estado).
 
 ## Watchdog
 
@@ -186,7 +186,7 @@ Medidas com `CONFIG_STACK_USAGE=y` (arquivos `.su` do GCC) em 2026-09-19, no bui
 
 | Thread | Cadeia mais funda | Total | Pilha | Folga |
 |---|---|---|---|---|
-| `model` | `model_thread` 392 + `attitude_update_baro` 104 + **`measurement_update` 1672** + `udmat_invert` 352; o alocador de segmentos, que abre o arquivo do cartão na mesma thread, é mais raso: `segment_run_allocator` 32 + `segment_allocator` 616 (com o `load_segment_points` embutido) + FatFs e SD por SPI ~0,7 KB | ~2,9 KB | 4096 B | ~1,2 KB |
+| `model` | `model_thread` 608 (o `on_fix()`, o `on_command()` e o `update_activity()` embutidos) + `attitude_update_gps` 248 + `kalman_altitude_update` 16 + **`measurement_update` 1672** + `udmat_invert` 352, medido em 2026-12-10; a troca de modo que começa um pedal novo no Zwift (`smf_set_state` 64, `mode_op_ride_restart` 16, `publish_activity` 136) soma 120 B à ordem de parar o treino, que já leva o BLE do rolo na mesma thread; o alocador de segmentos, que abre o arquivo do cartão na mesma thread, é mais raso: `segment_run_allocator` 32 + `segment_allocator` 616 (com o `load_segment_points` embutido) + FatFs e SD por SPI ~0,7 KB | ~2,9 KB | 4096 B | ~1,2 KB |
 | `storage` | `storage_thread` 416 + `segment_load_all` 656 + FatFs (`f_open` 96, `follow_path` 56, `dir_find` 64) + SD por SPI (`sdhc_spi_request` 136, `sdhc_spi_send_cmd` 56, `spi_nrfx_transceive` 128) | ~2,2 KB | 3584 B | ~1,4 KB |
 | `radio` | `bt_enable` 24 + `bt_init` 168 + `bt_hci_cmd_send_sync` 96 + `settings_zms_load` 144 e o ZMS | ~1,5 KB | 3072 B | ~1,5 KB |
 | `sensors` | `sensors_thread` 168 + leitura I2C (`i2c_nrfx_twim_msg_transfer` 56) + publicação no zbus (`zbus_chan_pub` 56, `_zbus_vded_exec` 104, listener até 80, `k_msgq_put`) | ~0,9 KB | 2048 B | ~1,1 KB |

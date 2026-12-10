@@ -180,10 +180,11 @@ ui_screen_t ui_mode_page(void)
     case UI_MODE_PRC:
         return UI_SCREEN_PRC;
     case UI_MODE_FEC:
-    case UI_MODE_ZWIFT:
         return UI_SCREEN_FEC;
     case UI_MODE_DBG:
         return UI_SCREEN_DBG;
+    case UI_MODE_ZWIFT:
+        /* the ride of the PC on the pages of the free ride (legacy Menuable.cpp:41) */
     case UI_MODE_CRS:
     default:
         return last_crs_page;
@@ -306,8 +307,12 @@ void ui_update(const ui_model_t *m, uint32_t now_ms)
     ui_ctx.have_model = true;
     ui_ctx.now_ms = now_ms;
 
-    /* CRS and PRC show the GNSS screen while the position is too old */
-    if (((ui_ctx.mode == UI_MODE_CRS) || (ui_ctx.mode == UI_MODE_PRC)) &&
+    /*
+     * CRS, PRC and ZWIFT show the GNSS screen while the position is too
+     * old, the PC's included (legacy VueCRS::tasksCRS(), VueCRS.cpp:28)
+     */
+    if (((ui_ctx.mode == UI_MODE_CRS) || (ui_ctx.mode == UI_MODE_PRC) ||
+         (ui_ctx.mode == UI_MODE_ZWIFT)) &&
         (is_data_page(cur) || (cur == UI_SCREEN_GPS))) {
         bool stale = (m->status.gnss != UI_GNSS_FIX) || (m->gnss.fix_age_s > UI_FIX_MAX_AGE_S);
 

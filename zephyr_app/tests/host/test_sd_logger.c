@@ -96,6 +96,27 @@ static void test_five_entries_15_m_apart_are_written_in_the_format_of_the_legacy
     TEST_ASSERT_EQUAL_UINT(5U, count_lines(host_fs_content()));
 }
 
+static void test_a_new_ride_starts_the_15_m_over(void)
+{
+    /* a ride of 3 km, then the model starts another one from zero (ZWIFT) */
+    sd_log_entry_t entry = make_entry(3000.0f);
+
+    TEST_ASSERT_EQUAL(APP_OK, sd_logger_add_entry(&box.logger, &entry, 3000.0f));
+    TEST_ASSERT_EQUAL_UINT8(1U, box.logger.buffer_count);
+
+    entry = make_entry(0.0f);
+    TEST_ASSERT_EQUAL(APP_OK, sd_logger_add_entry(&box.logger, &entry, 0.0f));
+    TEST_ASSERT_EQUAL_UINT8(1U, box.logger.buffer_count);
+    entry = make_entry(10.0f);
+    TEST_ASSERT_EQUAL(APP_OK, sd_logger_add_entry(&box.logger, &entry, 10.0f));
+    TEST_ASSERT_EQUAL_UINT8(1U, box.logger.buffer_count);
+
+    /* 15 m into the new ride, and not 3015 m */
+    entry = make_entry(16.0f);
+    TEST_ASSERT_EQUAL(APP_OK, sd_logger_add_entry(&box.logger, &entry, 16.0f));
+    TEST_ASSERT_EQUAL_UINT8(2U, box.logger.buffer_count);
+}
+
 static void test_a_missing_card_never_writes_past_the_buffer(void)
 {
     host_fs_set_available(false);
@@ -185,6 +206,7 @@ int main(void)
     RUN_TEST(test_the_name_is_the_one_of_the_legacy);
     RUN_TEST(test_entries_closer_than_15_m_are_skipped);
     RUN_TEST(test_five_entries_15_m_apart_are_written_in_the_format_of_the_legacy);
+    RUN_TEST(test_a_new_ride_starts_the_15_m_over);
     RUN_TEST(test_a_missing_card_never_writes_past_the_buffer);
     RUN_TEST(test_logging_resumes_when_the_card_comes_back);
     return UNITY_END();

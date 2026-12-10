@@ -37,6 +37,7 @@
 
 #include "model/attitude.h"
 #include "model/crash_recovery.h"
+#include "model/power_estimate.h"
 #include "model/user_settings.h"
 #include "support/host_kernel.h"
 
@@ -52,7 +53,7 @@ user_settings_t *user_settings_get_global(void)
 uint16_t user_settings_get_weight(const user_settings_t *settings)
 {
     (void)settings;
-    return 79U;     /* USER_WEIGHT of the legacy */
+    return 790U;    /* USER_WEIGHT of the legacy, 79 kg, in hectograms as the settings keep it */
 }
 
 /* ---- the ride ---- */
@@ -445,6 +446,18 @@ static void test_a_reset_empties_everything(void)
     TEST_ASSERT_EQUAL_UINT32(0U, attitude_get_moving_time());
 }
 
+static void test_a_reset_keeps_the_record_of_the_last_fault(void)
+{
+    /* entering and leaving ZWIFT reset the ride; the fault is not part of it */
+    crash_recovery_log_error(0x42U, 0x1234U, "a fault");
+    TEST_ASSERT_EQUAL_UINT8(2U, crash_recovery_get_descriptor()->fault_type);
+
+    attitude_reset();
+
+    TEST_ASSERT_EQUAL_UINT8(2U, crash_recovery_get_descriptor()->fault_type);
+    TEST_ASSERT_EQUAL_UINT32(0x42U, crash_recovery_get_descriptor()->error.error_id);
+}
+
 static void test_a_second_init_is_refused_and_changes_nothing(void)
 {
     ride_until_sea_level_ref();
@@ -462,6 +475,102 @@ static void test_nothing_blows_up_without_somewhere_to_write(void)
     TEST_ASSERT_EQUAL_INT(APP_ERR_INVALID_PARAM, attitude_get(NULL));
     TEST_ASSERT_EQUAL_INT(APP_ERR_INVALID_PARAM, attitude_get_ext(NULL));
     TEST_ASSERT_EQUAL_INT(APP_ERR_INVALID_PARAM, attitude_get_location(NULL));
+}
+
+/* ==========================================================================
+ * A point from the PC (Zwift): `Attitude::addNewSIMPoint()`, line 538
+ * ========================================================================== */
+
+/** One point of `$LOC`, moving north by `dlat` degrees at an elevation */
+static void sim_point(float dlat, float alt_m, float speed_kmh, uint32_t ms)
+{
+    loc_data_t loc = {
+        .lat = LAT0 + dlat,
+        .lon = LON0,
+        .alt = alt_m,
+        .speed = speed_kmh,
+        .timestamp = ms,
+    };
+
+    host_uptime_set(ms);
+    TEST_ASSERT_EQUAL_INT(APP_OK, attitude_update_sim(&loc));
+}
+
+static void test_the_elevation_of_the_pc_is_taken_as_exact(void)
+{
+    attitude_ext_t ext;
+
+    /* a barometer that reads, and more than the fifteen points it waits for */
+    for (uint32_t i = 0U; i < 10U; i++) {
+        (void)attitude_update_baro(95000.0f, 20.0f);
+    }
+    for (uint32_t i = 0U; i < 20U; i++) {
+        sim_point((float)i * DLAT_100M, 312.5f, 30.0f, 1000U * (i + 1U));
+    }
+
+    /* no sea level, no correction, no Kalman: the elevation is the PC's */
+    TEST_ASSERT_EQUAL_FLOAT(312.5f, attitude_get_elevation());
+    TEST_ASSERT_EQUAL_INT(APP_OK, attitude_get_ext(&ext));
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, ext.baro_correction);
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, attitude_get_climb());
+}
+
+static void test_the_vertical_speed_is_the_step_between_points(void)
+{
+    attitude_t a;
+
+    /* the legacy gave the whole elevation as the step of the first point */
+    sim_point(0.0f, 100.0f, 30.0f, 1000U);
+    TEST_ASSERT_EQUAL_INT(APP_OK, attitude_get(&a));
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, a.vit_asc);
+
+    sim_point(DLAT_100M, 103.0f, 30.0f, 2000U);
+    TEST_ASSERT_EQUAL_INT(APP_OK, attitude_get(&a));
+    TEST_ASSERT_EQUAL_FLOAT(3.0f, a.vit_asc);
+
+    sim_point(2.0f * DLAT_100M, 99.0f, 30.0f, 3000U);
+    TEST_ASSERT_EQUAL_INT(APP_OK, attitude_get(&a));
+    TEST_ASSERT_EQUAL_FLOAT(-4.0f, a.vit_asc);
+}
+
+static void test_the_climb_counts_on_the_points_with_the_hysteresis(void)
+{
+    /* 2 m of hysteresis, from the first point (filterElevation, line 398) */
+    static const float alts[] = {100.0f, 101.0f, 102.5f, 103.0f, 104.0f, 105.0f,
+                                 95.0f, 98.0f};
+    static const float climb[] = {0.0f, 0.0f, 2.5f, 2.5f, 2.5f, 5.0f, 5.0f, 8.0f};
+
+    for (uint32_t i = 0U; i < (sizeof(alts) / sizeof(alts[0])); i++) {
+        sim_point((float)i * DLAT_100M, alts[i], 30.0f, 1000U * (i + 1U));
+        TEST_ASSERT_EQUAL_FLOAT_MESSAGE(climb[i], attitude_get_climb(), "climb");
+    }
+}
+
+static void test_a_point_from_the_pc_rides_like_one_of_the_receiver(void)
+{
+    attitude_t a;
+
+    sim_point(0.0f, 200.0f, 18.0f, 1000U);
+    sim_point(DLAT_100M, 202.0f, 36.0f, 2000U);
+    sim_point(2.0f * DLAT_100M, 202.0f, 3.0f, 3000U);
+
+    TEST_ASSERT_EQUAL_INT(APP_OK, attitude_get(&a));
+    TEST_ASSERT_EQUAL_UINT16(3U, a.nbpts);
+    /* the first move past 25 m goes, as for the receiver: one step of 100 m stays */
+    TEST_ASSERT_FLOAT_WITHIN(5.0f, 100.0f, a.dist);
+    /* 18 and 36 km/h count, 3 km/h does not */
+    TEST_ASSERT_EQUAL_UINT16(2U, a.nbsec_act);
+    /* the power of the last point: the speed it entered with and its step */
+    TEST_ASSERT_EQUAL_INT16(power_estimate_w(79.0f, 36.0f / 3.6f, 0.0f), a.pwr);
+}
+
+static void test_a_point_from_the_pc_needs_a_real_position(void)
+{
+    loc_data_t zero = {.lat = 0.0f, .lon = 0.0f, .alt = 100.0f, .speed = 30.0f};
+
+    TEST_ASSERT_EQUAL_INT(APP_ERR_INVALID_PARAM, attitude_update_sim(NULL));
+    TEST_ASSERT_EQUAL_INT(APP_ERR_INVALID_PARAM, attitude_update_sim(&zero));
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, attitude_get_elevation());
 }
 
 int main(void)
@@ -483,8 +592,14 @@ int main(void)
     RUN_TEST(test_a_ride_picked_up_after_a_crash_keeps_its_seconds);
     RUN_TEST(test_a_ride_of_another_day_is_refused);
     RUN_TEST(test_a_reset_empties_everything);
+    RUN_TEST(test_a_reset_keeps_the_record_of_the_last_fault);
     RUN_TEST(test_a_second_init_is_refused_and_changes_nothing);
     RUN_TEST(test_nothing_blows_up_without_somewhere_to_write);
+    RUN_TEST(test_the_elevation_of_the_pc_is_taken_as_exact);
+    RUN_TEST(test_the_vertical_speed_is_the_step_between_points);
+    RUN_TEST(test_the_climb_counts_on_the_points_with_the_hysteresis);
+    RUN_TEST(test_a_point_from_the_pc_rides_like_one_of_the_receiver);
+    RUN_TEST(test_a_point_from_the_pc_needs_a_real_position);
 
     return UNITY_END();
 }

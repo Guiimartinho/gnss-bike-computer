@@ -108,7 +108,8 @@ static enum smf_state_result on_run(void *o)
         }
         return SMF_EVENT_HANDLED;
     case SYS_EV_FIX:
-        if (mode_rides_outdoors(f->mode)) {
+        /* the position the mode rides on: the PC's in ZWIFT, the others outside it */
+        if ((f->arg != 0) ? (f->mode == APP_MODE_ID_ZWIFT) : mode_rides_outdoors(f->mode)) {
             power_scheduler_ping(POWER_PING_CRS);
         }
         return SMF_EVENT_HANDLED;

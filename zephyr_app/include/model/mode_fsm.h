@@ -71,6 +71,14 @@ struct mode_fsm_ops {
     /** Stop following it (leaving PRC) */
     void (*route_stop)(void *user);
     /**
+     * Close the ride and start a clean one (entering and leaving ZWIFT).
+     * The legacy resets the attitude at both ends of the ride driven by a
+     * PC (`legacy/source/model/BoucleZwift.h:23-36`); rule 2 keeps a
+     * recorded ride from crossing the families, so what closes here is
+     * never a ride of the road still being recorded.
+     */
+    void (*ride_restart)(void *user);
+    /**
      * A change was refused. The interface turns this into a message; the
      * rider is never left wondering why the key did nothing.
      */

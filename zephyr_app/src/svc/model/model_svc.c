@@ -181,10 +181,50 @@ static void mode_op_refused(enum app_mode wanted, enum mode_refusal why, void *u
     }
 }
 
+static void session_start(void);
+
+/**
+ * A new ride, entering or leaving ZWIFT (`model/mode_fsm.h`): the activity
+ * that was open ends, so its FIT file closes with its session, and the
+ * next one starts from nothing, attitude included, as the legacy resets it
+ * (`legacy/source/model/BoucleZwift.h:23-36`). The storage opens a file of
+ * its own for the new ride at its first point.
+ */
+static void mode_op_ride_restart(void *user)
+{
+    ARG_UNUSED(user);
+
+    activity_finish(&act);
+    publish_activity(ACTIVITY_EVENT_NONE, true);
+    activity_init(&act, (uint32_t)CONFIG_GNSS_AUTOLAP_M, IS_ENABLED(CONFIG_GNSS_AUTO_PAUSE));
+    act_last_ms = 0U;
+    attitude_reset();
+    session_start();
+    /*
+     * A workout counts the seconds and the metres of the ride it started in,
+     * which just went back to zero: it stops, and the trainer, if it was
+     * taking its orders, is let go.
+     */
+    workout_stop(&ctx.wk);
+    if (ctx.wk_target_w != 0U) {
+        ctx.wk_target_w = 0U;
+        (void)ble_fec_client_set_target_power(0U);
+    }
+    /*
+     * The position of the source before means nothing to the new ride: the
+     * status bar shows the GNSS off, and the pages wait on the GNSS screen,
+     * until the first position of the new source (the PC in ZWIFT).
+     */
+    ctx.have_fix_msg = false;
+    publish_activity(ACTIVITY_EVENT_NONE, false);
+    LOG_INF("a new ride starts");
+}
+
 static const struct mode_fsm_ops mode_ops = {
     .publish = mode_op_publish,
     .route_start = mode_op_route_start,
     .route_stop = mode_op_route_stop,
+    .ride_restart = mode_op_ride_restart,
     .refused = mode_op_refused,
 };
 
@@ -370,7 +410,8 @@ static void run_workout(const attitude_t *att, uint32_t ride_s)
         app_notify("Treino", (st != NULL) ? st->label : NULL, NULL, true, 0U, APP_SIG_INFO);
     }
 
-    if (mode_fsm_is_outdoor(&ctx.fsm)) {
+    if (ctx.mode != APP_MODE_ID_FEC) {
+        /* the trainer takes orders only in FEC: in ZWIFT the PC drives it */
         return;
     }
 
@@ -447,6 +488,15 @@ static void on_fix(const struct app_gnss_fix *f)
 {
     uint32_t now = k_uptime_get_32();
 
+    if (f->time_valid) {
+        /* the clock, whichever source the position comes from */
+        ctx.rx_date.date = ((uint32_t)f->day * 10000U) + ((uint32_t)f->month * 100U) + f->year2;
+        ctx.rx_date.secj = ((uint32_t)f->hour * 3600U) + ((uint32_t)f->minute * 60U) +
+                           (f->millisecond / 1000U);
+        ctx.rx_date.timestamp = f->uptime_ms;
+        ctx.rx_time = true;
+    }
+
     /*
      * Which source the model listens to is the rule of the legacy, in
      * `model/loc_arbiter.c` with its own tests: a simulated ride wins and
@@ -470,36 +520,60 @@ static void on_fix(const struct app_gnss_fix *f)
     if (src == LOC_ARB_NONE) {
         return;
     }
-    ctx.sim_uptime_ms = (src == LOC_ARB_SIM) ? now : 0U;
+
+    /*
+     * ZWIFT rides on the PC alone and every other mode drops the PC, as the
+     * loop of the legacy does (`legacy/source/model/BoucleCRS.cpp:80-98`): a
+     * stray `$LOC` on the road neither moves the rider nor ages the status
+     * bar, and an epoch of the receiver caught on the way into ZWIFT does
+     * not land in the ride of the PC.
+     */
+    bool zwift = (ctx.mode == APP_MODE_ID_ZWIFT);
+
+    if (zwift != (src == LOC_ARB_SIM)) {
+        return;
+    }
 
     ctx.fix = *f;
     ctx.have_fix_msg = true;
 
-    if (f->time_valid) {
-        date_data_t date = {
-            .date = ((uint32_t)f->day * 10000U) + ((uint32_t)f->month * 100U) + f->year2,
-            .secj = ((uint32_t)f->hour * 3600U) + ((uint32_t)f->minute * 60U) +
-                    (f->millisecond / 1000U),
-            .timestamp = f->uptime_ms,
-        };
+    if (zwift) {
+        /*
+         * The time of a point of the PC is the last time of the receiver
+         * plus the seconds of the PC, on the receiver's date
+         * (`legacy/source/Model.cpp:133-135`). Past midnight the seconds
+         * run over 86400, as in the legacy, and the FIT time takes them as
+         * they come; without any time of the receiver the date stays zero
+         * and the storage writes no FIT, as for a ride with no time.
+         */
+        date_data_t date = ctx.rx_date;
 
+        date.secj += f->sim_secj;
+        date.timestamp = f->uptime_ms;
         attitude_update_datetime(&date);
+    } else if (f->time_valid) {
+        attitude_update_datetime(&ctx.rx_date);
+    } else {
+        /* a position with no time: the date of the ride stays as it was */
     }
     if (!f->fix) {
         return;
     }
     if (!f->phone) {
-        /* only the receiver's own fix ages the status bar */
+        /* the receiver's own fix, or the PC's in ZWIFT, ages the status bar */
         ctx.fix_uptime_ms = f->uptime_ms;
-    }
-    if (!mode_fsm_is_outdoor(&ctx.fsm)) {
-        return;
     }
 
     loc_data_t loc;
 
     fix_to_loc(f, &loc);
-    (void)attitude_update_gps(&loc);
+    if (zwift) {
+        (void)attitude_update_sim(&loc);
+    } else if (mode_fsm_is_outdoor(&ctx.fsm)) {
+        (void)attitude_update_gps(&loc);
+    } else {
+        return;     /* FEC: the trainer drives the ride, a position means nothing */
+    }
     if (ctx.storage.segments > 0U) {
         /*
          * The allocator first, as the legacy does in its own loop
@@ -1136,13 +1210,16 @@ static void model_thread(void *p1, void *p2, void *p3)
 K_THREAD_DEFINE(model_tid, MODEL_STACK_SIZE, model_thread, NULL, NULL, NULL, APP_PRIO_MODEL, 0,
                 SYS_FOREVER_MS);
 
-void model_svc_init(void)
+/**
+ * The numbers that belong to one ride (rule 3 of `model/mode_fsm.h`): the
+ * power zones and metrics, the alerts that fired, the suffer score and the
+ * heart rate zones, from the settings as they stand.
+ */
+static void session_start(void)
 {
     const user_settings_t *settings = user_settings_get_global();
     uint16_t ftp = user_settings_get_ftp(settings);
 
-    ctx.route_sel = -1;
-    ctx.zoom = 3U;
     power_zone_init(&ctx.zones, (ftp > 0U) ? ftp : MODEL_DEFAULT_FTP_W);
     /*
      * The threshold goes in as the rider set it, zero included: without one
@@ -1159,6 +1236,13 @@ void model_svc_init(void)
     ctx.pm_last_s = 0U;
     suffer_score_init(&ctx.suffer);
     rr_zone_init(&ctx.rr);
+}
+
+void model_svc_init(void)
+{
+    ctx.route_sel = -1;
+    ctx.zoom = 3U;
+    session_start();
     /* attitude restores the activity a crash interrupted (FDIR) */
     if (attitude_init() != APP_OK) {
         LOG_ERR("attitude init failed");

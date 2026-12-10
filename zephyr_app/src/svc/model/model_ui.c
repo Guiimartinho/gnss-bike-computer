@@ -35,14 +35,16 @@ BUILD_ASSERT(UI_ALERTS <= (unsigned int)ALERT_COUNT, "the alert page shows more 
 
 uint32_t model_time_of_day(const struct model_ctx *ctx)
 {
-    if (!ctx->have_fix_msg || !ctx->fix.time_valid) {
+    if (!ctx->rx_time) {
         return UI_TIME_UNKNOWN;
     }
-    /* seconds of the day at the epoch, plus the time since it came */
-    uint32_t s = ((uint32_t)ctx->fix.hour * 3600U) + ((uint32_t)ctx->fix.minute * 60U) +
-                 (ctx->fix.millisecond / 1000U);
+    /*
+     * Seconds of the day at the last time of the receiver, plus the time
+     * since it came. It used to read the last position instead, and one of
+     * the phone or of the PC, which carry no time, blanked the clock.
+     */
+    uint32_t s = ctx->rx_date.secj + ((k_uptime_get_32() - ctx->rx_date.timestamp) / 1000U);
 
-    s += (k_uptime_get_32() - ctx->fix.uptime_ms) / 1000U;
     return s % 86400U;
 }
 
@@ -80,9 +82,13 @@ static void fill_status(const struct model_ctx *ctx, ui_model_t *m, uint32_t now
             }
         }
     }
-    /* the legacy logs every location in CRS and PRC: recording while they come */
+    /*
+     * The legacy logs every location in CRS and PRC, and the PC's in ZWIFT,
+     * whose loop is the same (`legacy/source/model/BoucleZwift.h:38-40`):
+     * recording while they come.
+     */
     s->recording = recent && ((ctx->mode == APP_MODE_ID_CRS) || (ctx->mode == APP_MODE_ID_PRC) ||
-                              (ctx->mode == APP_MODE_ID_DBG));
+                              (ctx->mode == APP_MODE_ID_DBG) || (ctx->mode == APP_MODE_ID_ZWIFT));
     s->paused = !ctx->act.running;
     s->charge = (ui_charge_t)ctx->power.charge;
     s->batt_pct = ctx->power.gauge ? ctx->power.pct : 0U;

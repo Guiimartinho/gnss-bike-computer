@@ -51,6 +51,12 @@ struct app_gnss_fix {
     uint32_t course_mdeg;       /**< course over ground, 0 to 359999 */
     uint32_t hdop_milli;        /**< dilution of precision, thousandths */
     bool time_valid;            /**< UTC below is valid */
+    /**
+     * `$LOC` only: the seconds the PC counts (the ride time of Zwift,
+     * `tools/zpm/LNS.js`). The model adds them to the last time of the
+     * receiver, as the legacy does (`legacy/source/Model.cpp:133-135`).
+     */
+    uint32_t sim_secj;
     uint8_t hour;
     uint8_t minute;
     uint16_t millisecond;       /**< milliseconds within the minute */

@@ -85,11 +85,15 @@ struct cmd_data {
     char text[CMD_TEXT_MAX];
 };
 
+/** The five terms of `$LOC`, as a mask of the ones that came with a value */
+#define CMD_LOC_TERMS_ALL   0x1FU
+
 /** State of the reader; the caller keeps one per channel */
 struct cmd_parser {
     char term[CMD_LINE_MAX];
     uint8_t term_len;
     uint8_t term_number;
+    uint8_t loc_terms;          /**< bit n-1 set: term n of `$LOC` had a value */
     bool started;
     enum cmd_kind kind;
     struct cmd_data data;

@@ -198,7 +198,30 @@ Legacy: `legacy/source/sensors/fxos.cpp`. Port: `zephyr_app/src/svc/sensors/tilt
 
 Legacy (`legacy/source/model/Locator.cpp:111-134`): a simulada (`$LOC`) vence e bloqueia as outras por 2 s; o GPS vence e bloqueia por 1,5 s; o LNS (celular via BLE) só é aceito sem fix no pino FIX. Depois de 5 posições LNS seguidas, envia host aiding (`$PMTK741`) ao GPS.
 
-O port tem o árbitro em `src/model/loc_arbiter.c`, e ele **é chamado**: o serviço do modelo alimenta a fonte e escolhe a cada época (`src/svc/model/model_svc.c:466-468`, com `loc_arbiter_init()` no começo do passeio, `:1087`). O `loc_source.c` que este documento citava foi apagado em 2026-09-21, junto com o `locator.c` ([05](05-arquitetura-zephyr.md#módulos)). A fonte do celular já chega ao árbitro: `src/rf/ble_lns_client.c` recebe a notificação do LNS e `src/model/lns_parse.c` a interpreta. Não testado com celular nenhum.
+O port tem o árbitro em `src/model/loc_arbiter.c`, e ele **é chamado**: o serviço do modelo alimenta a fonte e escolhe a cada época (`src/svc/model/model_svc.c:516-518`, com `loc_arbiter_init()` no começo do passeio, `:1175`). O `loc_source.c` que este documento citava foi apagado em 2026-09-21, junto com o `locator.c` ([05](05-arquitetura-zephyr.md#módulos)). A fonte do celular já chega ao árbitro: `src/rf/ble_lns_client.c` recebe a notificação do LNS e `src/model/lns_parse.c` a interpreta. Não testado com celular nenhum.
+
+### A posição do PC no Zwift
+
+No Zwift o legacy roda o laço do CRS com a posição do PC (`legacy/source/model/BoucleZwift.h:38-40`), e o port faz o mesmo desde 2026-12-10:
+
+| O quê | Legacy | Port |
+|---|---|---|
+| Sentença | `$LOC` volta só no quinto termo (`libraries/VParser/VParser.cpp:148-163`); o checksum é somado e nunca conferido | `src/model/cmd_parser.c`: os cinco termos, nenhum vazio, sem conferir o checksum |
+| Hora | a última hora do GPS mais o `secj` do `$LOC`, na data do GPS (`legacy/source/Model.cpp:133-135`); passa de 86400 depois da meia-noite | `on_fix()` em `src/svc/model/model_svc.c`, com a hora do receptor guardada à parte; o FIT aceita o `secj` acima de 86400 |
+| Fonte | no Zwift só a do PC; fora dele a do PC é ignorada (`legacy/source/model/BoucleCRS.cpp:80-98`) | o mesmo, depois do árbitro, que ainda dá 2 s de prioridade à do PC |
+| Ponto | `addNewSIMPoint()`: velocidade vertical = altitude − altitude anterior, altitude tomada como exata, sem barômetro nem Kalman, subida com a histerese (`legacy/source/model/Attitude.cpp:538-550`, `filterElevation()`) | `attitude_update_sim()` em `src/model/attitude.c`, com a distância, o tempo ativo, a potência e o retrato do FDIR do receptor |
+| Pedal | `attitude.reset()` ao entrar e ao sair (`legacy/source/model/BoucleZwift.h:23-36`) | a máquina de modos pede um pedal novo nas duas pontas: fecha a atividade e o FIT, zera a atitude, a atividade, os números da sessão e o treino ([16](16-arquitetura-firmware.md#modo)) |
+| Tela e desligamento | páginas do CRS (`legacy/source/vue/Menuable.cpp:41`); cada ponto do PC reinicia os 15 min (`legacy/source/model/BoucleCRS.cpp:197`) | `src/ui/ui_core.c` e `src/svc/power/sys_fsm.c` |
+
+**Diferenças registradas:**
+
+- Um termo vazio joga a posição fora. O legacy guardava nele o valor da sentença anterior; com a memória zerada a cada sentença, o port poria a latitude em zero ou a altitude no nível do mar.
+- O primeiro ponto depois do reset tem velocidade vertical zero. O legacy dava a altitude inteira (a anterior era zero) por uma época; a potência dele não usava esse ponto, mas a tela mostrava a velocidade vertical.
+- O reset da atitude deixa o registro da última falha. A função do port o apagava, o que não fazia mal enquanto ninguém a chamava; o legacy não mexe no `m_app_error`.
+- O registro em texto de 15 m recomeça quando a distância volta: o do legacy morava na atitude e voltava com ela (`m_last_save_dist`); o do port mora no armazenamento e guardava a distância do pedal anterior.
+- O treino não manda no rolo no Zwift: no legacy não há treino, e no Zwift quem comanda o rolo é o PC.
+
+Não testado com PC: o `LNS.js` depende do tráfego do Zwift, criptografado desde 2022 ([12](12-ferramentas-testes.md)).
 
 ### Do MAX-F10S (placa nova)
 

@@ -49,6 +49,42 @@ static void test_a_position_south_and_west(void)
     TEST_ASSERT_EQUAL_INT32(-1200, d->ele_cm);
 }
 
+static void test_a_position_needs_its_five_terms(void)
+{
+    /* the legacy gives `$LOC` back only at its fifth term (VParser.cpp:148-163) */
+    TEST_ASSERT_EQUAL_INT(CMD_NONE, cmd_parser_line(&p, "$LOC,45296,486921000,61844000,24500\r\n"));
+    TEST_ASSERT_EQUAL_INT(CMD_NONE, cmd_parser_line(&p, "$LOC\r\n"));
+
+    /* an empty term would be a zero: the Gulf of Guinea, or sea level */
+    static const char *const holes[5] = {
+        "$LOC,,486921000,61844000,24500,830\r\n",
+        "$LOC,45296,,61844000,24500,830\r\n",
+        "$LOC,45296,486921000,,24500,830\r\n",
+        "$LOC,45296,486921000,61844000,,830\r\n",
+        "$LOC,45296,486921000,61844000,24500,\r\n",
+    };
+
+    for (unsigned int i = 0U; i < 5U; i++) {
+        TEST_ASSERT_EQUAL_INT_MESSAGE(CMD_NONE, cmd_parser_line(&p, holes[i]), holes[i]);
+    }
+
+    /* the mask starts over with each sentence: the next whole one passes */
+    TEST_ASSERT_EQUAL_INT(CMD_LOC, cmd_parser_line(&p, "$LOC,45296,486921000,61844000,24500,830\r\n"));
+}
+
+static void test_a_position_with_the_checksum_of_the_zwift_bridge(void)
+{
+    /* tools/zpm/LNS.js ends the sentence with `*` and a checksum nobody checks */
+    TEST_ASSERT_EQUAL_INT(CMD_LOC,
+                          cmd_parser_line(&p, "$LOC,3600,-116453000,1669517000,1200,972*4E\r\n"));
+    TEST_ASSERT_EQUAL_UINT32(3600U, cmd_parser_data(&p)->secj);
+    TEST_ASSERT_EQUAL_INT32(972, cmd_parser_data(&p)->speed_cms);
+
+    /* a term past the fifth changes nothing, as in the legacy */
+    TEST_ASSERT_EQUAL_INT(CMD_LOC, cmd_parser_line(&p, "$LOC,1,2,3,4,5,6\r\n"));
+    TEST_ASSERT_EQUAL_INT32(5, cmd_parser_data(&p)->speed_cms);
+}
+
 static void test_the_heart_rate_and_the_cadence(void)
 {
     TEST_ASSERT_EQUAL_INT(CMD_HRM, cmd_parser_line(&p, "$HRM,152,390\r\n"));
@@ -162,6 +198,8 @@ int main(void)
     UNITY_BEGIN();
     RUN_TEST(test_a_position_from_the_pc);
     RUN_TEST(test_a_position_south_and_west);
+    RUN_TEST(test_a_position_needs_its_five_terms);
+    RUN_TEST(test_a_position_with_the_checksum_of_the_zwift_bridge);
     RUN_TEST(test_the_heart_rate_and_the_cadence);
     RUN_TEST(test_an_order_and_a_question);
     RUN_TEST(test_a_notification_of_the_phone);

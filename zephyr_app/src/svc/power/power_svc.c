@@ -189,6 +189,7 @@ static void power_listener(const struct zbus_channel *chan)
             return;
         }
         msg.kind = PM_FIX;
+        msg.arg = fix->sim ? 1 : 0;
     } else if (chan == &chan_ext_sensor) {
         const struct app_ext_sensor *ext = zbus_chan_const_msg(chan);
 
@@ -655,7 +656,7 @@ static void power_thread(void *p1, void *p2, void *p3)
                 sys_fsm_event(&fsm, SYS_EV_ACK, msg.arg);
                 break;
             case PM_FIX:
-                sys_fsm_event(&fsm, SYS_EV_FIX, 0);
+                sys_fsm_event(&fsm, SYS_EV_FIX, msg.arg);
                 break;
             case PM_TRAINER:
                 sys_fsm_event(&fsm, SYS_EV_TRAINER, 0);

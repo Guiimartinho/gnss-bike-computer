@@ -420,14 +420,55 @@ app_err_t attitude_init(void)
     return APP_OK;
 }
 
-app_err_t attitude_update_gps(const loc_data_t *loc)
+/**
+ * A location the model can take, whatever its source: the module is up and
+ * the position is one a receiver can have produced. One zeroed coordinate
+ * would move the ride to the Gulf of Guinea and add thousands of kilometres
+ * to the distance (`vecteur.c`, the rule of
+ * `legacy/source/routes/Points.cpp:37-42`).
+ */
+static app_err_t location_check(const loc_data_t *loc)
 {
     if (!is_initialized) {
         return APP_ERR_NOT_INIT;
     }
-
     if (loc == NULL) {
         return APP_ERR_INVALID_PARAM;
+    }
+    if (!latlon_is_valid(loc->lat, loc->lon)) {
+        return APP_ERR_INVALID_PARAM;
+    }
+    return APP_OK;
+}
+
+/**
+ * The start of an epoch, whatever its source: the position, and the
+ * distance as the legacy does it, between raw positions, whatever the
+ * speed, throwing the first 25 m away and saving the state for the crash
+ * recovery every 15 m (`Attitude::computeDistance`).
+ *
+ * @return true when the crash snapshot is due
+ */
+static bool location_take(const loc_data_t *loc)
+{
+    current_att.loc = *loc;
+
+    bool snapshot = distance_add(&ridden, loc->lat, loc->lon);
+
+    current_att.dist = distance_total(&ridden);
+    current_att.nbpts++;
+
+    return snapshot;
+}
+
+static void location_finish(const loc_data_t *loc, bool snapshot);
+
+app_err_t attitude_update_gps(const loc_data_t *loc)
+{
+    app_err_t err = location_check(loc);
+
+    if (err != APP_OK) {
+        return err;
     }
 
     /*
@@ -436,28 +477,7 @@ app_err_t attitude_update_gps(const loc_data_t *loc)
      * and updates m_speed_ms afterwards
      * (`legacy/source/model/Attitude.cpp:509-524`).
      */
-
-    /*
-     * A position the receiver cannot have produced is thrown away before it
-     * reaches the model: one zeroed coordinate would move the ride to the
-     * Gulf of Guinea and add thousands of kilometres to the distance
-     * (`vecteur.c`, the rule of `legacy/source/routes/Points.cpp:37-42`).
-     */
-    if (!latlon_is_valid(loc->lat, loc->lon)) {
-        return APP_ERR_INVALID_PARAM;
-    }
-
-    /* Update current attitude */
-    current_att.loc = *loc;
-    /*
-     * Distance as the legacy does it: between raw positions, whatever the
-     * speed, throwing the first 25 m away and saving the state for the
-     * crash recovery every 15 m (`Attitude::computeDistance`).
-     */
-    bool snapshot = distance_add(&ridden, loc->lat, loc->lon);
-
-    current_att.dist = distance_total(&ridden);
-    current_att.nbpts++;
+    bool snapshot = location_take(loc);
 
     /* Initialize sea level pressure if barometer ready and enough GPS points */
     if (!has_sea_level_ref &&
@@ -506,7 +526,19 @@ app_err_t attitude_update_gps(const loc_data_t *loc)
         compute_altitude_fusion();
     }
 
-    /* Update climb from Kalman-filtered altitude */
+    location_finish(loc, snapshot);
+
+    return APP_OK;
+}
+
+/**
+ * The end of an epoch, whatever its source: the climb on the elevation the
+ * source left in current_elevation, the active time, the crash snapshot,
+ * the average speed and the power.
+ */
+static void location_finish(const loc_data_t *loc, bool snapshot)
+{
+    /* Update climb from the elevation of the epoch */
     update_climb();
     current_att.climb = accumulated_climb;
 
@@ -562,6 +594,29 @@ app_err_t attitude_update_gps(const loc_data_t *loc)
      */
     current_att.pwr = power_estimate_w(rider_weight_kg, current_speed_ms, current_att.vit_asc);
     current_speed_ms = loc->speed / 3.6f;
+}
+
+app_err_t attitude_update_sim(const loc_data_t *loc)
+{
+    app_err_t err = location_check(loc);
+
+    if (err != APP_OK) {
+        return err;
+    }
+
+    /*
+     * The elevation of a point from the PC is exact (`#NoFilter`,
+     * `legacy/source/model/Attitude.cpp:542-546`): the vertical speed is the
+     * step from the last point, which the power uses, and the climb counts
+     * on it with the hysteresis of the receiver. No barometer, no sea level
+     * and no Kalman: the PC knows the road it draws.
+     */
+    current_att.vit_asc = is_altitude_initialized ? (loc->alt - current_elevation) : 0.0f;
+    current_elevation = loc->alt;
+
+    bool snapshot = location_take(loc);
+
+    location_finish(loc, snapshot);
 
     return APP_OK;
 }
@@ -753,7 +808,12 @@ void attitude_reset(void)
     baro_ring_count = 0U;
     baro_ring_head = 0U;
 
-    crash_recovery_clear();
+    /*
+     * The record of the last fault stays: it is not part of the ride, and
+     * the legacy reset leaves `m_app_error` alone (`Attitude.cpp:59-81`).
+     * It used to be wiped here, which did no harm while nothing called the
+     * reset; entering and leaving ZWIFT now do.
+     */
 
     LOG_INF("Attitude reset");
 }

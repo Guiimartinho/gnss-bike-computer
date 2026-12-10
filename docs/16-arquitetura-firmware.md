@@ -207,7 +207,7 @@ stateDiagram-v2
 ```
 
 - **Pedido de desligar:** menu, toque longo do centro numa página de dados (1 s), a tecla de ligar segura 3 s em qualquer tela, 15 min sem ping ou bateria crítica. Fora os 15 min, que só contam no Ligado, o pedido vale também na partida e no MSC (`src/svc/power/sys_fsm.c`).
-- **Desligamento automático:** 15 min sem ping desligam, como no legacy. O ping vem de cada localização processada em CRS e PRC (`legacy/source/model/BoucleCRS.cpp:197`) e de cada dado do rolo em FEC (`legacy/source/model/BoucleFEC.cpp:83`). Parado com fix, o legacy nunca desliga; pingar só em movimento é uma **proposta**, a decidir.
+- **Desligamento automático:** 15 min sem ping desligam, como no legacy. O ping vem de cada localização processada em CRS e PRC (`legacy/source/model/BoucleCRS.cpp:197`), de cada posição do PC no Zwift, que roda o mesmo laço (`legacy/source/model/BoucleZwift.h:38-40`), e de cada dado do rolo em FEC (`legacy/source/model/BoucleFEC.cpp:83`). Parado com fix, o legacy nunca desliga; pingar só em movimento é uma **proposta**, a decidir.
 - **Bateria crítica:** nova. Quando o MAX17262 marca a bateria no fim (0 %, que ele declara na tensão de vazio, 3,3 V), o aparelho grava e desliga antes do PCM cortar a célula. Antes, a 10 %, uma notificação de bateria fraca. No código desde 2026-09-19 (`src/svc/power/battery.c`, [06](06-algoritmos.md#bateria)); não testado na placa.
 - **Carregando desligado:** com o cabo, o nPM1300 recusa o ship mode, e só o MCU dorme, em System OFF. Antes, o serviço de energia confere o cabo no `VBUSINSTATUS` (a leitura da máquina pode ser velha), grava uma marca num byte que sobrevive ao System OFF (`gpregret2`, alias `power-flags`) e arma o SENSE da tecla central (alias `power-key`): no System OFF só um pino com SENSE acorda o MCU, e a interrupção por borda do `gpio-keys` roda no GPIOTE, que fica desligado. A saída do cabo acorda o nRF54LM20A sozinha, porque o VBUS dele deixa a faixa válida (ficha, 5.2). Na partida seguinte, o `main()` chama `power_svc_boot_check()` antes de tudo: com a marca, sem o cabo e sem a tecla, o aparelho volta ao ship mode e espera 100 ms ocupado, para os trilhos caírem antes que algum serviço grave; com o cabo ou com a tecla, liga (`power_key_stays_off()`). Até 2026-12-10 nada acordava o MCU daí: a tecla não ligava o aparelho, e a saída do cabo o ligava, até o desligamento automático. Não testado na placa.
 - **Botão de ligar:** o nPM1300 liga pelo SHPHLD. Ligado, ele avisa o MCU pelo GPIO3 a cada toque e a cada soltura (`SHIPHOLD_PRESS` e `SHIPHOLD_RELEASE`), e o serviço de energia lê o pino no `SHPHLDSTATUS`. Segurada **3 s** (`POWER_KEY_OFF_MS`, `src/svc/power/power_key.c`), a tecla pede o desligamento de qualquer tela; a que ligou o aparelho não conta, e antes de pedir o serviço confere o pino de novo, para um evento de soltura perdido não desligar ninguém. Os 3 s ficam acima do toque longo de 1 s da interface e abaixo dos 10 s em que o nPM1300 reinicia sozinho (`tRESETBUT`, ficha 7.4.1): com o desligamento ordenado de até 5 s, os serviços terminam antes. O corte espera a tecla subir, por até 10 s, porque com o SHPHLD em baixo o nPM1300 sai do ship mode em 96 ms (`tshipToActive`). A amostra `npm13xx_one_button` age na soltura, pela duração do toque; aqui a conta corre com a tecla apertada, e o aviso de desligar vem sem esperar o dedo sair. Os toques da interface continuam pelo GPIO P1.27. Não testado na placa.
@@ -240,7 +240,7 @@ stateDiagram-v2
     end note
     note right of Indoor
         GNSS em backup, canal FE-C aberto
-        ciclo a cada dado do rolo
+        ciclo a cada dado do rolo, ou do PC no Zwift
     end note
 ```
 
@@ -251,6 +251,8 @@ A máquina é `model/mode_fsm.c`, com teste de host próprio (`test_mode_fsm`). 
 3. **Os números da sessão são da atividade, não do modo.** A máquina não encosta nas zonas de potência nem no suffer score. Até 2026-09-21 entrar em FEC chamava `power_zone_reset()` e `suffer_score_reset()`, e quem punha a bicicleta no rolo perdia as zonas do pedal inteiro — e eram as duas únicas chamadas de reset no firmware, de modo que fora desse caminho as zonas nunca zeravam.
 
 Duas coisas do legacy ficaram **de fora** de propósito: invalidar o modo antigo para liberar os pontos do percurso (aqui eles moram num vetor estático, não há o que liberar) e o `stc.resetCharge()` a cada troca (o medidor de carga do legacy não existe na placa nova).
+
+**O Zwift começa e termina um pedal.** O `BoucleZwift` do legacy zera a atitude ao entrar e ao sair (`legacy/source/model/BoucleZwift.h:23-36`), e o port faz o mesmo com o pedal inteiro: a atividade aberta termina e o FIT dela fecha com a sessão; a atitude, a atividade, os números da sessão e o treino recomeçam; e a barra mostra o GNSS apagado até a primeira posição da fonte nova. A regra 2 garante que o que fecha nunca é um pedal de rua ainda gravando. No Zwift só a posição do PC (`$LOC`) conta, com a altitude tomada como exata, sem barômetro nem Kalman (`legacy/source/model/Attitude.cpp:538-550`); fora dele a posição do PC é ignorada e só segura as outras por 2 s (`legacy/source/model/BoucleCRS.cpp:80-98`). As páginas são as do CRS (`legacy/source/vue/Menuable.cpp:41`), e o rolo só recebe ordem de treino no FEC: no Zwift quem manda nele é o PC. Ao contrário do legacy, entre CRS, PRC e DBG o pedal continua.
 
 - O GNSS segue a família: acorda ao ar livre (`legacy/source/model/BoucleCRS.cpp:38`) e dorme dentro de casa (`legacy/source/model/BoucleFEC.cpp:45`). No u-blox, dormir é mandar `UBX-RXM-PMREQ` e desligar o BUCK1, com o backup mantido.
 - O MSC fica na máquina de sistema, porque desmonta o FatFs e para o modelo.
@@ -270,7 +272,7 @@ stateDiagram-v2
     end note
 ```
 
-É a gravação do legacy: contínua em CRS e PRC, num arquivo por dia (`@DDMMYY.txt`, [09](09-armazenamento-usb.md#arquivos-do-legacy)), sem início nem fim explícitos. Atividade com início, pausa e fim, e exportação em FIT ou GPX para o Strava, é **proposta** ligada aos formatos no SD, que continuam em aberto.
+É a gravação do legacy: contínua em CRS e PRC, e no Zwift com a posição do PC, num arquivo por dia (`@DDMMYY.txt`, [09](09-armazenamento-usb.md#arquivos-do-legacy)), sem início nem fim explícitos. Atividade com início, pausa e fim, e exportação em FIT ou GPX para o Strava, é **proposta** ligada aos formatos no SD, que continuam em aberto.
 
 ### GNSS
 

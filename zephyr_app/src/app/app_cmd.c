@@ -120,6 +120,7 @@ void app_cmd_handle(const struct cmd_data *d)
             .alt_mm = d->ele_cm * 10,
             .speed_mms = (uint32_t)((d->speed_cms > 0) ? (d->speed_cms * 10) : 0),
             .time_valid = false,
+            .sim_secj = d->secj,
         };
 
         (void)app_publish(&chan_gnss_fix, &fix);

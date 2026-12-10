@@ -16,6 +16,7 @@
 #include <zephyr/smf.h>
 
 #include "app/app_events.h"
+#include "app_types.h"
 #include "model/climb.h"
 #include "model/incident.h"
 #include "model/loc_arbiter.h"
@@ -59,7 +60,14 @@ struct model_ctx {
     struct app_gnss_fix fix;
     bool have_fix_msg;
     uint32_t fix_uptime_ms;         /**< uptime of the last valid position */
-    uint32_t sim_uptime_ms;         /**< uptime of the last simulated position ($LOC) */
+    /**
+     * The last time the receiver gave, with the uptime it came at: the
+     * clock of the status bar counts from it, and so does the time of a
+     * point from the PC (`legacy/source/Model.cpp:133-135`). Only the
+     * receiver carries a time; the phone and the PC do not.
+     */
+    date_data_t rx_date;
+    bool rx_time;                   /**< rx_date holds a time */
     struct app_gnss_sky sky;
     struct app_power_status power;
     struct app_phone_nav nav;

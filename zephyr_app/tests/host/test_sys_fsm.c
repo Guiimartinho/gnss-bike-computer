@@ -163,6 +163,40 @@ static void test_the_dbg_screen_runs_the_crs_loop_and_pings_too(void)
     TEST_ASSERT_EQUAL(APP_SYS_ON, sys_fsm_state(&fsm));
 }
 
+/** A location after ten minutes in `mode`, then the tick past the limit */
+static enum app_sys_state after_a_location(enum app_mode mode, bool from_the_pc)
+{
+    to_on();
+    sys_fsm_event(&fsm, SYS_EV_MODE, mode);
+    host_uptime_set(1000 + (10 * 60 * 1000));
+    sys_fsm_event(&fsm, SYS_EV_FIX, from_the_pc ? 1 : 0);
+    tick_at(1000 + LIMIT_MS + 1);
+
+    return sys_fsm_state(&fsm);
+}
+
+static void test_in_zwift_the_location_of_the_pc_keeps_it_on(void)
+{
+    /* BoucleZwift runs the CRS loop, which pings at its end (BoucleCRS.cpp:197) */
+    TEST_ASSERT_EQUAL(APP_SYS_ON, after_a_location(APP_MODE_ID_ZWIFT, true));
+}
+
+static void test_in_zwift_the_receiver_does_not_keep_it_on(void)
+{
+    /* the loop returns on any source but the PC (BoucleCRS.cpp:96) */
+    TEST_ASSERT_EQUAL(APP_SYS_SHUTDOWN, after_a_location(APP_MODE_ID_ZWIFT, false));
+}
+
+static void test_outdoors_the_pc_does_not_keep_it_on(void)
+{
+    /* and on the PC's anywhere else (BoucleCRS.cpp:84) */
+    TEST_ASSERT_EQUAL(APP_SYS_SHUTDOWN, after_a_location(APP_MODE_ID_CRS, true));
+    setUp();
+    TEST_ASSERT_EQUAL(APP_SYS_SHUTDOWN, after_a_location(APP_MODE_ID_PRC, true));
+    setUp();
+    TEST_ASSERT_EQUAL(APP_SYS_SHUTDOWN, after_a_location(APP_MODE_ID_FEC, true));
+}
+
 static void test_in_fec_only_the_trainer_keeps_it_on(void)
 {
     to_on();
@@ -314,6 +348,9 @@ int main(void)
     RUN_TEST(test_a_location_in_crs_keeps_it_on);
     RUN_TEST(test_the_dbg_screen_runs_the_crs_loop_and_pings_too);
     RUN_TEST(test_in_fec_only_the_trainer_keeps_it_on);
+    RUN_TEST(test_in_zwift_the_location_of_the_pc_keeps_it_on);
+    RUN_TEST(test_in_zwift_the_receiver_does_not_keep_it_on);
+    RUN_TEST(test_outdoors_the_pc_does_not_keep_it_on);
     RUN_TEST(test_the_trainer_does_not_count_in_crs);
     RUN_TEST(test_a_battery_at_its_end_shuts_down);
     RUN_TEST(test_msc_has_no_automatic_power_off_but_accepts_shutdown);
