@@ -1,21 +1,21 @@
 /*
- * GNSS Bike Computer: the board of the project, with the nRF54LM20A on the
- * Fanstel BM20C module.
+ * GNSS Bike Computer: the board of the project, with the nRF54LM20A in the
+ * MinewSemi ME54BS13 module.
  *
- * Until now the firmware only had an overlay for the nRF54LM20 DK, which
- * puts the peripherals of this board on free pins of a development kit so
- * evaluation boards can be wired to them. This is the board itself: every
- * device the rider's computer carries, on the pins it carries them on.
+ * The nRF54LM20 DK overlay puts the peripherals of this board on free pins
+ * of a development kit so evaluation boards can be wired to them. This is
+ * the board itself: every device the rider's computer carries, on the pins
+ * it carries them on.
  *
  * The specification it follows is `docs/14-hardware-placa-nova.md`; the pin
  * map and the two rules of the part that shape it are in
- * `gnssbike-pinctrl.dtsi`.
+ * `gnssbike-pinctrl.dtsi`. The second review of the board, on 2026-12-09,
+ * checked every pin here against the netlist of the fabricated board
+ * (hardware_gnssbike/14-revisao-da-placa-fabricada.md).
  *
- * > **Nothing here has been built.** The board has no schematic yet and no
- * > unit exists. What this file gives is a target that compiles and a pin
- * > map that satisfies every rule of the silicon, to be reconciled with the
- * > pinout of the BM20C module when that arrives: the module either brings
- * > a pin out or it does not, and only its own drawing says which.
+ * > **Nothing here has run on the board.** It was fabricated in 2026-12 and
+ * > is not assembled yet: what this file gives is a target that compiles
+ * > with the pins the copper has.
  */
 
 /dts-v1/;
@@ -78,7 +78,6 @@
 		pmic = &npm1300_pmic;
 		pmic-charger = &npm1300_charger;
 		pmic-regulators = &npm1300_regulators;
-		solar-charger = &aem10900;
 		watchdog0 = &wdt31;
 		buzzer = &buzzer_pwm;
 		led-rgb = &rgb_pwm;
@@ -337,10 +336,14 @@ temp_sensor: &temp {
 /*
  * ---- Energy ----
  *
- * The three parts of the power path share one bus on port P0: the nPM1300
- * at 0x6B, the MAX17262 gauge on the cell at 0x36 and the AEM10900 solar
- * harvester at 0x41 (docs/14, Alimentação). The USB blocks the solar charge
- * in hardware, through VBUSOUT, so no pin of the MCU is spent on it.
+ * Two parts of the power path share one bus on port P0: the nPM1300 at
+ * 0x6B and the MAX17262 gauge on the cell at 0x36 (docs/14, Alimentação).
+ * The solar harvester, an ADP5091, has no bus and no line to the MCU (its
+ * PGOOD and LLD are left open): it works on its resistors alone, and its
+ * charge shows only as current into the cell, on the gauge. The USB blocks
+ * it in hardware, through VBUSOUT, so no pin of the MCU is spent on it.
+ * Until 2026-12-09 this file declared an AEM10900 at 0x41, which the board
+ * does not have.
  */
 &i2c30 {
 	status = "okay";
@@ -360,16 +363,6 @@ temp_sensor: &temp {
 		design-capacity-mah = <2000>;
 		charge-term-current-ma = <60>;
 		charge-voltage-mv = <4200>;
-	};
-
-	/*
-	 * AEM10900, I2C_ADDR tied to I2C_VDD. Its pins alone charge to 3.90 V;
-	 * with the board running, this configuration takes it to 4.05 V.
-	 */
-	aem10900: charger@41 {
-		compatible = "e-peas,aem10900";
-		reg = <0x41>;
-		charge-voltage-mv = <4050>;
 	};
 
 	npm1300_pmic: pmic@6b {
