@@ -102,7 +102,7 @@ properties:
   vcc-supply:
     type: phandle
     description: |
-      Regulator of the VCC and V_IO rails of the receiver (BUCK1 of the
-      nPM1300 on the new board). With it, the driver cuts the rail after the
-      software standby, which leaves the receiver in hardware backup on
-      V_BCKP, and turns it back on to wake up.
+      Regulator of the VCC and V_IO rails of the receiver (BUCK2 of the
+      nPM1300 on the project board, the rail of the MCU). The driver turns it
+      on at start and never cuts it: the receiver sleeps by software standby
+      (UBX-RXM-PMREQ), woken by an edge on its UART RX.

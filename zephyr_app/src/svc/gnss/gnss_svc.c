@@ -206,7 +206,11 @@ static bool apply(enum gnss_power_action action)
     case GNSS_POWER_ACTION_CONFIGURE:
         LOG_WRN("no epoch for %u s: configuring the receiver again",
                 GNSS_POWER_SILENCE_MS / 1000U);
-        err = ublox_m10_configure(m10);
+        /* a wake whose edge did not go out left it asleep: wake it first */
+        err = ublox_m10_wake(m10);
+        if (err == 0) {
+            err = ublox_m10_configure(m10);
+        }
         m10_configured = (err == 0);
         break;
     case GNSS_POWER_ACTION_RESET:
@@ -329,7 +333,7 @@ static void gnss_thread(void *p1, void *p2, void *p3)
             }
         } else if ((msg.chan == &chan_system_state) && (msg.u.sys.state == APP_SYS_SHUTDOWN) &&
                    !shutdown_done) {
-            /* the receiver goes to backup before its rail (UBX-RXM-PMREQ) */
+            /* the receiver sleeps (UBX-RXM-PMREQ) before ship mode takes its rail */
             shutdown_done = true;
             (void)gnss_power_mode_change(&power, false);
             atomic_set(&gnss_mode, APP_GNSS_MODE_BACKUP);

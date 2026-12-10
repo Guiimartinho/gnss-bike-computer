@@ -82,11 +82,12 @@ um trilho que se desliga.** O `3V0` alimenta o MCU e não pode cair com o
 aparelho ligado, de modo que o standby do receptor passa a ser só o de
 software (`UBX-RXM-PMREQ`): **46 µA** no `V_IO` e 120 nA no `VCC` (ficha,
 a 3,3 V), em vez de zero com o BUCK1 cortado. Em ship mode o `3V0` cai com
-o resto e nada muda: o `V_BCKP` continua vindo do TPS7A02. O driver, que
-hoje desliga e religa o trilho do receptor pelo regulador do devicetree
-(`vcc-supply`), passa a apontar para o BUCK2, que é sempre ligado, e o
-pedido de desligar vira um nada: **firmware por ajustar**, registrado em
-[10](../docs/10-status-do-port.md).
+o resto e nada muda: o `V_BCKP` continua vindo do TPS7A02. Desde
+2026-12-10 o driver não pede mais para cortar o trilho: o `vcc-supply`
+aponta para o BUCK2 e só é ligado na partida, o standby é o
+`UBX-RXM-PMREQ` e o despertar é a borda na RX da UART. Os 46 µA, cerca de
+0,14 mW a 3,0 V, estão no consumo por estado de
+[16](../docs/16-arquitetura-firmware.md#energia-por-estado).
 
 ### `VSYS`, a entrada de tudo
 

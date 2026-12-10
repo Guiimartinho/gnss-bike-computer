@@ -247,12 +247,20 @@ static void sat_handler(struct modem_ubx *ubx, const struct ubx_frame *frame, si
 
 #endif /* CONFIG_GNSS_SATELLITES */
 
+/*
+ * Two whole definitions: a directive inside the arguments of a macro is
+ * undefined behaviour (C11 6.10.3p11, MISRA C:2012 rule 20.6).
+ */
+#if defined(CONFIG_GNSS_SATELLITES)
 MODEM_UBX_MATCH_ARRAY_DEFINE(m10_unsol_messages,
     MODEM_UBX_MATCH_DEFINE(UBX_M10_CLASS_NAV, UBX_M10_NAV_PVT, pvt_handler),
-#if defined(CONFIG_GNSS_SATELLITES)
     MODEM_UBX_MATCH_DEFINE(UBX_M10_CLASS_NAV, UBX_M10_NAV_SAT, sat_handler),
-#endif
 );
+#else
+MODEM_UBX_MATCH_ARRAY_DEFINE(m10_unsol_messages,
+    MODEM_UBX_MATCH_DEFINE(UBX_M10_CLASS_NAV, UBX_M10_NAV_PVT, pvt_handler),
+);
+#endif
 
 /* Frames out */
 
@@ -550,7 +558,6 @@ static DEVICE_API(gnss, m10_api) = {
 int ublox_m10_set_power_mode(const struct device *dev, enum ublox_m10_power_mode mode)
 {
     const struct m10_config *cfg = dev->config;
-    struct m10_data *data = dev->data;
     int err;
 
     if (cfg->dual_band) {
@@ -565,6 +572,8 @@ int ublox_m10_set_power_mode(const struct device *dev, enum ublox_m10_power_mode
 
     err = valset(dev, UBX_M10_KEY_PM_OPERATEMODE, (uint64_t)mode);
     if (err == 0) {
+        struct m10_data *data = dev->data;
+
         data->power_mode = (uint8_t)mode;
     }
 
@@ -628,7 +637,7 @@ static int m10_configure_signals(const struct device *dev)
 int ublox_m10_configure(const struct device *dev)
 {
     const struct m10_config *cfg = dev->config;
-    struct m10_data *data = dev->data;
+    const struct m10_data *data = dev->data;
     static const uint32_t nmea_off[] = {
         UBX_M10_KEY_MSGOUT_NMEA_DTM_UART1, UBX_M10_KEY_MSGOUT_NMEA_GBS_UART1,
         UBX_M10_KEY_MSGOUT_NMEA_GGA_UART1, UBX_M10_KEY_MSGOUT_NMEA_GLL_UART1,
@@ -695,7 +704,6 @@ int ublox_m10_configure(const struct device *dev)
 
 int ublox_m10_standby(const struct device *dev)
 {
-    const struct m10_config *cfg = dev->config;
     struct m10_data *data = dev->data;
     size_t len;
     int err;
@@ -715,34 +723,31 @@ int ublox_m10_standby(const struct device *dev)
     if (err != 0) {
         LOG_WRN("standby not sent: %d", err);
     }
+    /*
+     * The rail stays up: on the project board VCC and V_IO hang on the rail
+     * of the MCU (hardware_gnssbike/02, "O receptor no 3V0"), and the
+     * receiver sleeps by software, 46 uA on V_IO, until an edge on its RX.
+     */
     data->standby = true;
-
-    if (cfg->vcc != NULL) {
-        /* without the rail the receiver keeps only the backup domain */
-        (void)regulator_disable(cfg->vcc);
-    }
 
     return err;
 }
 
 int ublox_m10_wake(const struct device *dev)
 {
-    const struct m10_config *cfg = dev->config;
     struct m10_data *data = dev->data;
     const uint8_t wakeup[] = {0xFFU, 0xFFU}; /* not a UBX preamble: only the edge counts */
+    int sent;
 
     if (!data->standby) {
         return 0;
     }
 
-    if (cfg->vcc != NULL) {
-        int err = regulator_enable(cfg->vcc);
-
-        if (err != 0) {
-            return err;
-        }
-    } else {
-        (void)modem_pipe_transmit(data->backend.pipe, wakeup, sizeof(wakeup));
+    /* the start bit of each byte is the falling edge that wakes it; the bytes are lost */
+    sent = modem_pipe_transmit(data->backend.pipe, wakeup, sizeof(wakeup));
+    if (sent <= 0) {
+        /* nothing went out: still asleep, and the next call tries again */
+        return (sent < 0) ? sent : -EIO;
     }
 
     k_msleep(M10_WAKEUP_MS);

@@ -499,10 +499,12 @@ sequenceDiagram
 | Estado | MCU | 3V0 (BUCK2) | 1V8 (BUCK1) | LDSW1 | GNSS | Rádio | Tela | Consumo |
 |---|---|---|---|---|---|---|---|---|
 | Desligado | sem alimentação | desligado | desligado | desligado | backup | desligado | desligada | cerca de 34 µA ([14](14-hardware-placa-nova.md#estados-de-energia)) |
-| Carregando desligado | System OFF | ligado | desligado | desligado | backup | desligado | desligada | do USB |
-| CRS ou PRC | ativo entre eventos | ligado | ligado | em lotes | rastreio (F10S: potência plena; M10N: LEAP) | ligações e canais abertos | 1 quadro/s | cerca de 58 mW com o F10S, 21 mW com o M10N em LEAP ([15](15-avaliacao-componentes.md#efeito-no-aparelho)) |
-| FEC ou Zwift | ativo entre eventos | ligado | desligado | em lotes | backup | canal FE-C e sensores | 1 quadro/s | a medir |
-| MSC | ativo | ligado | desligado | ligado | backup | desligado | parada | do USB |
+| Carregando desligado | System OFF | ligado | desligado | desligado | standby, 46 µA | desligado | desligada | do USB |
+| CRS ou PRC | ativo entre eventos | ligado | desligado | em lotes | rastreio (F10S: potência plena; M10N: LEAP) | ligações e canais abertos | 1 quadro/s | cerca de 58 mW com o F10S, 21 mW com o M10N em LEAP ([15](15-avaliacao-componentes.md#efeito-no-aparelho)) |
+| FEC ou Zwift | ativo entre eventos | ligado | desligado | em lotes | standby, 46 µA | canal FE-C e sensores | 1 quadro/s | a medir |
+| MSC | ativo | ligado | desligado | ligado | standby, 46 µA | desligado | parada | do USB |
+
+Desde 2026-09-26 o receptor vive no `3V0`, o trilho do MCU, e o `1V8` (BUCK1) fica sem carga e desligado. Fora do rastreio, com o aparelho ligado, o receptor dorme por software (`UBX-RXM-PMREQ`) e gasta **46 µA no `V_IO`** (ficha, a 3,3 V), cerca de 0,14 mW a 3,0 V e 41 µA da célula, em vez de zero com o trilho cortado ([02](../hardware_gnssbike/02-calculos.md#o-receptor-no-3v0-e-o-1v8-sem-carga)). Ele acorda pela borda na RX da UART. No ship mode o `3V0` cai com o resto, e o receptor fica no backup, pelo `V_BCKP`.
 
 ## Armazenamento
 

@@ -65,7 +65,7 @@ Conferido no código, não suposto:
 | Alimenta o WDT que sobreviveu a um reset por software | [`src/app/main.c:29`](../zephyr_app/src/app/main.c) | `app_wdt_feed_if_running()` antes de qualquer coisa |
 | Lê a causa do reset e o registro de falha | [`src/app/main.c:32`](../zephyr_app/src/app/main.c), `model/crash_recovery.c` | vira notificação na tela |
 | Sobe os serviços em ordem | [`src/app/main.c:48-57`](../zephyr_app/src/app/main.c) | armazenamento, USB, energia, sensores, GNSS, rádio, modelo, interface |
-| Liga e configura o receptor | [`modules/gnss_drivers/drivers/gnss/gnss_ublox_m10.c:836`](../zephyr_app/modules/gnss_drivers/drivers/gnss/gnss_ublox_m10.c) | `regulator_enable(cfg->vcc)` na inicialização do driver, e depois `UBX-CFG-VALSET` |
+| Liga e configura o receptor | [`modules/gnss_drivers/drivers/gnss/gnss_ublox_m10.c:832`](../zephyr_app/modules/gnss_drivers/drivers/gnss/gnss_ublox_m10.c) | `regulator_enable(cfg->vcc)` na inicialização do driver (o BUCK2, que já está ligado), e depois `UBX-CFG-VALSET` |
 | Sobe o limiar do AEM10900 | [`modules/gnss_drivers/drivers/charger/aem10900.c:333`](../zephyr_app/modules/gnss_drivers/drivers/charger/aem10900.c) | de 3,90 V (pinos) para os 4.050 mV do devicetree |
 | Avisa a máquina que a partida acabou | [`src/app/main.c:59`](../zephyr_app/src/app/main.c) | `power_svc_ready()` leva a máquina de Partida para Ligado ([`sys_fsm.c:73`](../zephyr_app/src/svc/power/sys_fsm.c)) |
 
@@ -98,11 +98,12 @@ folga nas duas pontas. E a partida real do nPM1300 **está na ficha**: cerca de
 ([15](../docs/15-avaliacao-componentes.md#gnss)), bem dentro da faixa.
 
 > [!IMPORTANT]
-> Esta restrição **não vale só na partida a frio**. O driver desliga o
-> trilho no standby ([`gnss_ublox_m10.c:722`](../zephyr_app/modules/gnss_drivers/drivers/gnss/gnss_ublox_m10.c))
-> e o religa ao acordar (linha 739), de modo que a rampa se repete **a cada
-> volta de dentro de casa para a rua**. Um aparelho que alterne CRS e FEC
-> num pedal de rolo faz isso dezenas de vezes.
+> Esta restrição vale **na partida e na volta do ship mode**, e só nelas.
+> Até 2026-12-10 o driver pedia para desligar o trilho no standby e para
+> religá-lo ao acordar, e a rampa parecia se repetir a cada volta de
+> dentro de casa para a rua; como o trilho é o `3V0` do MCU, o pedido não
+> fazia nada, e o driver deixou de fazê-lo. O receptor dorme por software
+> e acorda pela RX da UART, sem rampa nenhuma.
 
 **2 · O `V_IO` nunca pode ficar acima do `VCC`.** É regra da
 [ficha](../docs/14-hardware-placa-nova.md#gnss): "`V_IO` nunca acima do
@@ -112,8 +113,8 @@ de deixar implícito: os dois saem do **mesmo BUCK2**, são o mesmo nó
 juntos, e não há ordem possível entre eles. A tabela 35 do manual de
 integração não impõe ordem nem o `UBX-RXM-PMREQ` à opção 1 (`VCC` e
 `V_IO` juntos, com ou sem backup) — impõe às opções de 1,8 V; o driver
-manda o `UBX-RXM-PMREQ` antes de cortar mesmo assim, porque fecha a BBR
-de forma ordenada.
+manda o `UBX-RXM-PMREQ` antes do ship mode mesmo assim, porque fecha a
+BBR de forma ordenada.
 
 > [!CAUTION]
 > **Isto quebra na primeira revisão que separar os trilhos.** Alguém que
@@ -146,7 +147,7 @@ sequenceDiagram
     X->>E: desligar (menu, 15 min sem ping, bateria no fim)
     E->>E: máquina entra em Desligando e publica o estado
     E->>G: estado Desligando pelo zbus
-    G->>G: UBX-RXM-PMREQ e só depois regulator_disable do BUCK1
+    G->>G: UBX-RXM-PMREQ, com o trilho ligado (é o 3V0 do MCU)
     G-->>E: shutdown_ack
     U->>U: luz apagada, LDSW2 desligada, painel limpo e DISP baixo
     U-->>E: shutdown_ack
@@ -164,7 +165,7 @@ sequenceDiagram
 | Ordem | O que | Onde, conferido |
 |---|---|---|
 | 1 | A máquina vai para `S_SHUTDOWN` e publica `APP_SYS_SHUTDOWN` | [`sys_fsm.c:143-150`](../zephyr_app/src/svc/power/sys_fsm.c) |
-| 2 | O serviço GNSS vê o estado, manda **`UBX-RXM-PMREQ`** e só então corta o trilho | [`gnss_svc.c:330-340`](../zephyr_app/src/svc/gnss/gnss_svc.c) chama `ublox_m10_standby()`, que monta e envia o quadro em [`gnss_ublox_m10.c:708-714`](../zephyr_app/modules/gnss_drivers/drivers/gnss/gnss_ublox_m10.c) e **depois** faz `regulator_disable` na linha 722 |
+| 2 | O serviço GNSS vê o estado e manda **`UBX-RXM-PMREQ`**; o trilho do receptor é o `3V0`, o do MCU, e só cai no ship mode | [`gnss_svc.c:334-345`](../zephyr_app/src/svc/gnss/gnss_svc.c) chama `ublox_m10_standby()`, que monta e envia o quadro em [`gnss_ublox_m10.c:707-713`](../zephyr_app/modules/gnss_drivers/drivers/gnss/gnss_ublox_m10.c); desde 2026-12-10 o driver não chama mais `regulator_disable` |
 | 3 | A interface apaga a luz (o que desliga a `LDSW2`), limpa o painel e baixa o `DISP` | [`ui_svc.c:356-380`](../zephyr_app/src/svc/ui/ui_svc.c), com `regulator_disable(light_supply)` na linha 273 |
 | 4 | A máquina espera todos os acks, ou desiste em **5 s** | [`sys_fsm.c:152-167`](../zephyr_app/src/svc/power/sys_fsm.c), `SYS_SHUTDOWN_TIMEOUT_MS` |
 | 5 | O AEM10900 volta aos pinos **antes** de cortar a energia | [`power_svc.c:201`](../zephyr_app/src/svc/power/power_svc.c) chama `solar_to_pins()`, que escreve `CTRL = 0` em [`aem10900.c:119`](../zephyr_app/modules/gnss_drivers/drivers/charger/aem10900.c) |

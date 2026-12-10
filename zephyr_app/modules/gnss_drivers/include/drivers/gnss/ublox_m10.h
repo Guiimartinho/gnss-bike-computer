@@ -60,17 +60,21 @@ uint8_t ublox_m10_psm_state(const struct device *dev);
 
 /**
  * Put the receiver in software standby (UBX-RXM-PMREQ with backup and force),
- * waking on the UART RX line. If the node has vcc-supply, the rail goes down
- * after the message, which leaves the receiver in hardware backup on V_BCKP.
+ * waking on the UART RX line. The rail stays up: vcc-supply is only turned on
+ * at start, and on the project board it is the rail of the MCU. The MAX-F10S
+ * draws 46 uA on V_IO like this.
  *
  * The receiver stops answering: ublox_m10_wake() brings it back.
  */
 int ublox_m10_standby(const struct device *dev);
 
 /**
- * Wake the receiver from the software standby: turns the rail back on when
- * there is one, sends a byte that the receiver consumes as the wake-up edge
- * and waits for it to boot. The caller configures it again.
+ * Wake the receiver from the software standby: sends two bytes whose start
+ * bits are the wake-up edge on its RX, and waits for it to boot. The caller
+ * configures it again.
+ *
+ * @retval -EIO, or the error of the pipe, when nothing went out: the receiver
+ *         is still asleep, and another call tries again.
  */
 int ublox_m10_wake(const struct device *dev);
 

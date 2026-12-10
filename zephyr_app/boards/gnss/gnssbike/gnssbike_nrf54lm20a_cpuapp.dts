@@ -282,10 +282,11 @@ temp_sensor: &temp {
  * the MAX-M10N-10B, which has LEAP; the compatible is what tells the two
  * apart.
  *
- * vcc-supply points at BUCK2, which is always on: the driver's
- * regulator_disable() in standby becomes a no-op and the receiver only
- * sleeps by software (UBX-RXM-PMREQ, 46 uA on V_IO). The rail cannot be
- * cut without cutting the MCU (hardware_gnssbike/02, "O receptor no 3V0").
+ * vcc-supply points at BUCK2, which is always on and feeds the MCU too: the
+ * driver only turns it on at start, and the receiver sleeps by software
+ * (UBX-RXM-PMREQ, 46 uA on V_IO), woken by an edge on its RX. The rail
+ * cannot be cut without cutting the MCU (hardware_gnssbike/02, "O receptor
+ * no 3V0").
  *
  * P1.08 (EXTINT) and P1.09 (TIMEPULSE) are wired on the board and left out
  * of this node: the driver has no property for either, and a pin that the
