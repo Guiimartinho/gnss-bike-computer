@@ -1161,18 +1161,77 @@ Edge usados, segundo o [STLFinder](https://www.stlfinder.com/model/garmin-quarte
 mas a página dele não abriu daqui. Sem paquímetro, quem decide é o cupom: o
 macho que entra e trava firme no suporte do dono.
 
+### O primeiro pedido: as peças de prova
+
+Desenhadas em 2026-12-09 pelo [`cupons.py`](caixa/cupons.py), que confere
+cada peça de volta no sólido e grava os STL em [`caixa/cupons/`](caixa/cupons/).
+**Nada foi impresso.** Cada peça responde uma pergunta que o desenho não
+responde.
+
+![As peças de prova: os 12 machos do encaixe, a caixinha da junta com o anel de espuma e a tampa virada, e a tampa do teclado montada, com o teclado e o quadro ao lado](../docs/img/hardware/gnssbike-3d-cupons.png)
+
+| Peça | Arquivos | Material | Qtd. |
+|---|---|---|---|
+| macho Garmin | `garmin-<ponta>-<aba>.stl`, 12 tamanhos: pontas de Ø 28,0, 28,3 e 28,6, abas de 1,4, 1,5, 1,6 e 1,75 | PA11 e PA12, com o eixo do macho no Z da máquina, como a caixa | 12 de cada |
+| caixinha da junta | `junta-concha.stl`, `junta-tampa.stl` (tampa A) | PA11 | 1 |
+| anel da junta | `junta-espuma.dxf`, anel de 2,0 mm | espuma de silicone de células fechadas de 1,6 mm (1/16"), cortada | 2 |
+| tampa do teclado | `teclado-tampa.stl` (tampa B, na mesma concha) | PA11 | 1 |
+| teclado | `teclado-preto.stl` e `teclado-translucido.stl`, no mesmo referencial | TPU preto e TPU translúcido, numa impressora de dois bicos ou de troca de ferramenta, deitado no fundo, sem suporte | 1 |
+| quadro e pinos | `teclado-quadro.stl`, `teclado-pinos.stl` (3 num galho) | PA11 | 1 |
+| parafusos | — | M2 × 8 autoatarraxante de cabeça panela (4) e M2 × 5 (2) | 6 |
+
+Os números que o script confere:
+- **Encaixe:** o corpo do macho tem Ø 24,9 e 3,0 mm de altura, como o do
+  chadkirby. A aba tem 10,5 mm de largura, entre lados paralelos. A aba mais
+  grossa deixa um vão mais estreito sob ela para o lábio do suporte: de
+  1,6 mm, com a aba de 1,4, a 1,25 mm, com a de 1,75.
+- **Junta:** a canaleta tem 2,2 × 2,4 mm, e o ressalto tem 1,4 de largura e
+  1,28 de altura. O ressalto aperta a espuma de 1,6 até 1,12 mm, ou 30 %,
+  e o batente de nylon na borda de fora fixa esse aperto. Com ± 0,3 mm na
+  canaleta, o aperto fica entre 11 e 49 %. As bossas dos quatro parafusos
+  descem em poços murados, e o caminho da junta contorna cada poço por
+  dentro, com 1,0 mm de parede.
+- **Teclado:**
+  - **Posições:** as teclas, as janelas do `D103`, do `D104` e do `D601` e a
+    do sensor de luz ficam onde a placa as põe.
+  - **Furos e aba:** a capa tem 4,6 × 3,5 mm e sai 1,0 mm da face. O furo
+    tem 0,3 mm de folga em volta e começa a 1,35 mm da borda da tela.
+  - **Membranas:** cada tecla tem a sua (0,6, 0,8 e 1,0 mm) e o lado da tela
+    vira dobradiça.
+  - **Quadro:** o friso aperta a borda da manta 0,3 mm contra a tampa.
+  - **Pinos:** cada pino tem 2,35 mm da chave à manta.
+  - **Conferências:** as oito peças montadas não se cruzam, e o teclado de
+    TPU imprime sem suporte.
+
+Os testes, na ordem:
+1. **Encaixe.** Cada macho, no suporte original e nas cópias:
+   - **Ajuste:** vale o menor que gira 1/4 de volta com estalo firme e sem
+     folga, que não sai ao sacudir. Compare o PA11 com o PA12.
+   - **Orientação:** com o cupom travado, a seta tem de apontar para a frente
+     da bicicleta. Se apontar para o lado, o macho gira 90° na caixa.
+2. **Junta.** Corte o anel, ponha-o na canaleta e um lenço de papel seco
+   dentro. Feche com os quatro M2 × 8 e mergulhe pelo menos 30 cm por
+   30 min (o IPX7 pede 1 m). A borda de fora da tampa tem de assentar no
+   batente sem fresta. O lenço tem de sair seco.
+3. **Teclado.**
+   - **Montagem:** cole três TS-1088R nas marcas do suporte da concha. Monte
+     o teclado na tampa B, os pinos e o quadro (dois M2 × 5), e feche na
+     concha com outro anel.
+   - **Toque:** aperte cada tecla. A membrana que der o melhor toque, com o
+     clique da chave, vai para a caixa.
+   - **Luz:** antes de fechar, ponha uma lanterna sob cada canal do quadro.
+     A janela de cima tem de acender, e as vizinhas não.
+   - **Água:** repita o mergulho do teste 2. Se só o teclado vazar, a junta
+     já está provada.
+
 ### A ordem agora
 
-1. O primeiro pedido de prova:
-   - o macho Garmin em 12 tamanhos (pontas de Ø 28,0, 28,3 e 28,6 mm e abas
-     de 1,4, 1,5, 1,6 e 1,75 mm), em PA11 e em PA12;
-   - a caixinha da junta, com o perfil macho e fêmea;
-   - o teclado de TPU sozinho, em várias cores.
+1. O primeiro pedido, com as peças de prova acima, no fornecedor do dono.
 2. O redesenho no gerador com as 11 decisões, a partir do gerador em
    andamento, que ainda tem os seis painéis. A largura cai de 68 para 56 a
    60 mm, e a face sobe para perto de 18 mm com a lente, no lugar dos 17,2
-   da [parte 12](#decisões-do-dono).
+   da [parte 12](#decisões-do-dono). O teclado, a junta e o encaixe saem das
+   peças de prova, e as medidas que elas escolherem entram depois.
 3. As regras, a animação e os documentos, como nos passos 2 a 5 da ordem da
    parte 12. A tolerância parte das fichas da HP até o fornecedor do dono
    dar a dele.
-

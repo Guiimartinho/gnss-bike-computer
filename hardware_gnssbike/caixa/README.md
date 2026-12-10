@@ -40,6 +40,7 @@ montagem, com a animação e uma imagem por passo, está em
 | [`caixa_cad.py`](caixa_cad.py) | a mesma `Caixa` em sólidos de CAD (CadQuery), montada com os corpos reais dos componentes, a tela JDI, a célula, as teclas, os módulos, as espumas, os parafusos, os plugues encaixados e a capa de um cabo USB-C. Mede 15 regras: sólidos fechados, furos nas bossas, folgas exatas de cada par, chanfros, conectores, parafusos, a ordem de montagem (a tela girando na dobra até deitar), a luz, a vedação, a impressão, a mesa, STL estanques, as duas fitas da tela dobradas até os conectores, cada ajuste no pior caso e o chicote dos painéis fio a fio. Só grava os arquivos para imprimir se todas as regras da caixa passarem |
 | [`animacao.py`](animacao.py) | a montagem inteira animada, como uma pessoa monta, sobre as peças do `caixa_cad.py` e a placa colorida do GLB: `docs/img/hardware/montagem/montagem.gif` e um quadro do fim de cada passo (`passo-01.png` a `passo-27.png`) |
 @@DEL@@ o conceito da caixa arredondada, aprovado pelo dono em 2026-10-27: só o lado de fora, em sólidos de CadQuery, ao lado da caixa de hoje no mesmo ângulo, em `docs/img/hardware/gnssbike-3d-caixa-conceito.png` ([parte 12 da revisão](../12-revisao-da-caixa.md#o-conceito)) |
+| [`cupons.py`](cupons.py) | as peças de prova do primeiro pedido (2026-12-09): os 12 machos do encaixe Garmin, a caixinha da junta com o anel de espuma, e o teclado de TPU com a tampa, o quadro e os pinos. Confere cada peça de volta no sólido e grava os STL e o DXF em [`cupons/`](cupons/) e a vista em `docs/img/hardware/gnssbike-3d-cupons.png`. Os testes estão em [12, o primeiro pedido](../12-revisao-da-caixa.md#o-primeiro-pedido-as-peças-de-prova) |
 | [`gnssbike-caixa.pdf`](gnssbike-caixa.pdf) | três páginas: frente com a tampa e o tampão, por dentro com o berço, cortes A-A e B-B, a tecla e o bolso de um módulo, as premissas, o que não bate e as peças |
 | `caixa-concha`, `caixa-tampa` (`.stl` e `.step`) | a concha e a tampa, com a faceta, sólidos fechados para imprimir em nylon MJF ou SLS |
 | `caixa-tecla-1`, `-2`, `-3` (`.stl` e `.step`) | as três capas das teclas, cada uma com a sua aba |
@@ -62,6 +63,8 @@ python hardware_gnssbike/caixa/make_caixa.py      # o PDF aqui, as vistas em doc
 # a caixa montada em sólidos, num Python com CadQuery 2.x (o .venv-cad do dono): cerca de 10 min,
 # código 1 se uma regra da caixa falhar; os arquivos para imprimir aqui
 F:/3.ProShark/1.Projects/proshark-tag/.venv-cad/Scripts/python.exe -I hardware_gnssbike/caixa/caixa_cad.py
+# as peças de prova (mesmo venv): cerca de 2 min, código 1 se uma conferência falhar
+F:/3.ProShark/1.Projects/proshark-tag/.venv-cad/Scripts/python.exe -I hardware_gnssbike/caixa/cupons.py
 # a montagem animada (VTK, no mesmo venv): cerca de 10 min; --teste faz só alguns quadros em build/anim/
 F:/3.ProShark/1.Projects/proshark-tag/.venv-cad/Scripts/python.exe -I hardware_gnssbike/caixa/animacao.py
 ```

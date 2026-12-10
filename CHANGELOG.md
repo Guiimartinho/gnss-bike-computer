@@ -8,6 +8,10 @@ Revisão completa de 2026-09-18: análise do legacy e do port, migração para o
 
 ### Adicionado
 
+- **As peças de prova do primeiro pedido da caixa** ([12, o primeiro pedido](hardware_gnssbike/12-revisao-da-caixa.md#o-primeiro-pedido-as-peças-de-prova)), desenhadas pelo `cupons.py` em 2026-12-09 depois das decisões do dono sobre o lado de fora. São 19 STL e um DXF, e o script confere cada peça de volta no sólido. Nada foi impresso.
+  - **O encaixe Garmin:** 12 machos, com pontas de Ø 28,0, 28,3 e 28,6 e abas de 1,4 a 1,75, para o dono escolher pelo ajuste no suporte dele, em PA11 e em PA12. A seta mostra se as abas estão na direção certa.
+  - **A junta:** uma caixinha com o macho e fêmea da caixa. O anel de espuma de silicone de 1,6 sai apertado a 30 % até o batente, e as bossas ficam fora da junta, em poços murados.
+  - **O teclado:** uma segunda tampa para a mesma caixinha, com as teclas, os LEDs e o sensor onde a placa os põe. O teclado é de TPU preto e translúcido, preso por um quadro de nylon com friso, e tem uma membrana diferente em cada tecla (0,6, 0,8 e 1,0 mm) para o dono sentir o toque. O teclado imprime sem suporte, e as peças montadas não se cruzam.
 - **A análise do lado de fora da caixa em 11 itens** ([12, parte 13](hardware_gnssbike/12-revisao-da-caixa.md#13--o-lado-de-fora-em-11-itens)), pedida pelo dono em 2026-12-09, com a placa e a tela na mão. Cada item traz o que está desenhado, o que três pesquisas na web acharam e uma recomendação. **O dono aprovou as recomendações no mesmo dia**, com o teclado e o tampão impressos em TPU de várias cores e o encaixe acertado por cupons no suporte dele; nada foi desenhado nem testado.
   - **A medida que amarra tudo:** a tela termina a 0,45 mm dos furos das teclas, a faixa onde uma lente rente à face e um teclado prensado por dentro precisariam de borda.
   - **As decisões:**
