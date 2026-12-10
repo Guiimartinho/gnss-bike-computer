@@ -88,7 +88,7 @@ Cada campo de dados é um "cadran" do legacy: rótulo em cima à esquerda, unida
 | ![CRS página 1 em 8 cores](02_crs1_cor.png) | ![CRS página 1 em preto e branco](02_crs1_mono.png) |
 
 - **Quando:** modo CRS, sem segmento por perto.
-- **Mostra, em 7 linhas de 2 campos:** Dist (km) e Pot (W); Vel (km/h) e Subida (m); Cad (rpm) e FC (bpm); Incl (%) e VA (velocidade vertical, m/s); Próx. segmento (m até o segmento mais perto) e Alt (m); Média (km/h) e Score (suffer score); Solar (mW do painel, verde carregando) e Bat (%, vermelha abaixo de 20 %).
+- **Mostra, em 7 linhas de 2 campos:** Dist (km) e Pot (W); Vel (km/h) e Subida (m); Cad (rpm) e FC (bpm); Incl (%) e VA (velocidade vertical, m/s); Próx. segmento (m até o segmento mais perto) e Alt (m); Média (km/h) e Score (suffer score); Solar (os mW que o painel deixa para a célula, verde carregando) e Bat (%, vermelha abaixo de 20 %).
 - **Teclas:** direita vai à página 2, esquerda à página 3, centro abre o menu.
 - **Legacy:** `VueCRS.cpp:116-141`, com Solar no lugar da corrente do STC3100.
 

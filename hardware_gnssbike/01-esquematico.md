@@ -201,13 +201,12 @@ SOT-23-5 (achado B3).
   inteira (achado menor `energia-s2` da
   [revisão](11-revisao-do-esquematico.md#menores), não verificado).
 - O calor do carregador linear numa caixa vedada ([02](02-calculos.md#calor-do-carregador)).
-- **O ADP5091 não tem I²C**: o firmware não lê a potência do painel, e o
-  `status.solar_mw` sai ou passa a ser estimado pela corrente líquida que o
-  MAX17262 já mede.
-- **O devicetree da placa ainda declara o AEM10900** (`aem10900: charger@41`,
-  `solar-charger = &aem10900`), peça que saiu em 2026-09-24: na placa de
-  verdade o driver não acha nada em `0x41`. Tirar o nó e o driver é
-  trabalho de firmware ([10](../docs/10-status-do-port.md#defeitos-abertos)).
+- **O ADP5091 não tem I²C**: o firmware não lê a potência do painel. Desde
+  2026-12-10, o estado Solar e o `status.solar_mw` saem da corrente líquida
+  que o MAX17262 mede entrando na célula, a sobra do painel depois do
+  consumo ([16](../docs/16-arquitetura-firmware.md#carga)); o fim de carga
+  de 3,97 V vem do nó `adi,adp5091` do devicetree, só descritivo. O
+  AEM10900 saiu do devicetree em 2026-12-09 e o driver dele, em 2026-12-10.
 
 ## Folha 2 · MCU
 

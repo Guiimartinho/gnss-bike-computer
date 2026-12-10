@@ -22,15 +22,14 @@
  * events (VBUS in and out, charge done, charger error) arrive from its
  * work item as inbox messages and trigger a new reading.
  *
- * With the AEM10900 (alias solar-charger, Zephyr charger API) it reads
- * whether the panel charges, its power and the charge threshold in force;
- * before the power goes it hands the AEM back to its pins (3.90 V).
+ * The solar harvester (alias solar-harvester, an ADP5091 set by its
+ * resistors) has no bus: solar.c finds the sun in the gauge, as current into
+ * the cell without VBUS, and the node gives where the harvester stops.
  */
 
 #include <string.h>
 
 #include <zephyr/device.h>
-#include <zephyr/drivers/charger.h>
 #include <zephyr/drivers/fuel_gauge.h>
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/drivers/mfd/npm13xx.h>
@@ -45,9 +44,9 @@
 
 #include "app/app_channels.h"
 #include "app/app_svc.h"
-#include "drivers/charger/aem10900.h"
 #include "svc/battery.h"
 #include "svc/charge.h"
+#include "svc/solar.h"
 #include "svc/sys_fsm.h"
 
 LOG_MODULE_REGISTER(power_svc, CONFIG_LOG_DEFAULT_LEVEL);
@@ -91,11 +90,12 @@ static const struct device *const charger = DEVICE_DT_GET(CHARGER_NODE);
 #define POWER_HAS_PMIC          0
 #endif
 
-#define SOLAR_NODE              DT_ALIAS(solar_charger)
+#define SOLAR_NODE              DT_ALIAS(solar_harvester)
 
-#if DT_NODE_HAS_STATUS_OKAY(SOLAR_NODE) && defined(CONFIG_CHARGER)
+#if DT_NODE_HAS_STATUS_OKAY(SOLAR_NODE)
 #define POWER_HAS_SOLAR         1
-static const struct device *const solar = DEVICE_DT_GET(SOLAR_NODE);
+/** Where the harvester stops charging the cell: its resistors, not the MCU */
+#define SOLAR_TERM_MV           (DT_PROP(SOLAR_NODE, term_microvolt) / 1000)
 #else
 #define POWER_HAS_SOLAR         0
 #endif
@@ -187,8 +187,6 @@ static void publish_state(enum app_sys_state state, void *user)
     (void)app_publish(&chan_system_state, &s);
 }
 
-static void solar_to_pins(void);
-
 /**
  * Cut the power. Ship mode takes everything down but the backup rails
  * (docs/14, Estados de energia); the nPM1300 refuses it with VBUS, and then
@@ -197,8 +195,6 @@ static void solar_to_pins(void);
 static void power_off(bool vbus, void *user)
 {
     ARG_UNUSED(user);
-
-    solar_to_pins();
 
 #if DT_NODE_HAS_STATUS(PMIC_REGULATORS, okay)
     if (!vbus) {
@@ -265,8 +261,12 @@ static void on_battery_event(battery_event_t ev)
 }
 
 static charge_state_t charge = CHARGE_BATTERY;
-/** The last readings of both chargers */
+/** The last readings of the USB charger and of the sun */
 static charge_inputs_t charge_in;
+/** The sun in the gauge readings (solar.c) */
+static solar_t solar;
+/** Average current of the last gauge reading, uA, positive into the cell */
+static int32_t gauge_ua;
 
 static void on_charge_change(charge_state_t now)
 {
@@ -376,40 +376,21 @@ static void pmic_init(void)
 }
 #endif
 
-/** Whether the panel charges, its power and the threshold in force */
+/** The sun from the last gauge reading: current into the cell without VBUS */
 static void read_solar(void)
 {
 #if POWER_HAS_SOLAR
-    union charger_propval val;
+    solar_reading_t r = {
+        .gauge = status.gauge,
+        .vbus = status.vbus,
+        .avg_ua = gauge_ua,
+        .mv = status.mv,
+    };
 
-    if (!device_is_ready(solar) || (charger_get_prop(solar, CHARGER_PROP_STATUS, &val) != 0)) {
-        charge_in.solar = false;
-        status.solar_mw = 0U;
-        update_charge();
-        return;
-    }
-    charge_in.solar = (val.status == CHARGER_STATUS_CHARGING);
-    if (charger_get_prop(solar, (charger_prop_t)AEM10900_PROP_POWER_UW, &val) == 0) {
-        status.solar_mw = (uint16_t)MIN(val.custom_uint / 1000U, (uint32_t)UINT16_MAX);
-    }
-    if (charger_get_prop(solar, CHARGER_PROP_CONSTANT_CHARGE_VOLTAGE_UV, &val) == 0) {
-        status.solar_limit_mv = (uint16_t)(val.const_charge_voltage_uv / 1000U);
-    }
+    charge_in.solar = solar_update(&solar, &r);
+    status.solar_mw = solar.mw;
+    status.solar_limit_mv = (uint16_t)SOLAR_TERM_MV;
     update_charge();
-#endif
-}
-
-/** Hand the solar charger back to its pins (3.90 V, long life) before the power goes */
-static void solar_to_pins(void)
-{
-#if POWER_HAS_SOLAR
-    if (device_is_ready(solar)) {
-        union charger_propval pins = {.custom_bool = true};
-
-        if (charger_set_prop(solar, (charger_prop_t)AEM10900_PROP_PIN_CONFIG, &pins) != 0) {
-            LOG_WRN("solar charger kept its I2C configuration");
-        }
-    }
 #endif
 }
 
@@ -442,6 +423,7 @@ static void read_gauge(void)
         return;
     }
     ma = vals[1].avg_current / 1000;
+    gauge_ua = vals[1].avg_current;
     status.gauge = true;
     status.mv = (uint16_t)CLAMP(vals[0].voltage / 1000, 0, UINT16_MAX);
     status.ma = (int16_t)CLAMP(ma, INT16_MIN, INT16_MAX);
@@ -474,14 +456,15 @@ static void power_thread(void *p1, void *p2, void *p3)
 
     sys_fsm_init(&fsm, &fsm_ops, POWER_ACK_MASK);
     battery_init(&battery);
+    solar_init(&solar);
     (void)memset(&status, 0, sizeof(status));
     if (gauge == NULL) {
         LOG_INF("no fuel gauge (alias fuel-gauge0): no battery readings");
     }
     pmic_init();
     read_charger();
-    read_solar();
     read_gauge();
+    read_solar();
     publish_status();
 
     int wdt = app_wdt_add("power");
@@ -518,8 +501,8 @@ static void power_thread(void *p1, void *p2, void *p3)
         }
         if ((k_uptime_get_32() - last_gauge_ms) >= POWER_GAUGE_PERIOD_MS) {
             read_charger();
-            read_solar();
             read_gauge();
+            read_solar();
             last_gauge_ms = k_uptime_get_32();
         }
         if (status_changed() ||

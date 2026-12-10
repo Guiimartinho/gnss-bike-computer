@@ -66,7 +66,6 @@ Conferido no código, não suposto:
 | Lê a causa do reset e o registro de falha | [`src/app/main.c:32`](../zephyr_app/src/app/main.c), `model/crash_recovery.c` | vira notificação na tela |
 | Sobe os serviços em ordem | [`src/app/main.c:48-57`](../zephyr_app/src/app/main.c) | armazenamento, USB, energia, sensores, GNSS, rádio, modelo, interface |
 | Liga e configura o receptor | [`modules/gnss_drivers/drivers/gnss/gnss_ublox_m10.c:832`](../zephyr_app/modules/gnss_drivers/drivers/gnss/gnss_ublox_m10.c) | `regulator_enable(cfg->vcc)` na inicialização do driver (o BUCK2, que já está ligado), e depois `UBX-CFG-VALSET` |
-| Sobe o limiar do AEM10900 | [`modules/gnss_drivers/drivers/charger/aem10900.c:333`](../zephyr_app/modules/gnss_drivers/drivers/charger/aem10900.c) | de 3,90 V (pinos) para os 4.050 mV do devicetree |
 | Avisa a máquina que a partida acabou | [`src/app/main.c:59`](../zephyr_app/src/app/main.c) | `power_svc_ready()` leva a máquina de Partida para Ligado ([`sys_fsm.c:73`](../zephyr_app/src/svc/power/sys_fsm.c)) |
 
 O `1V8` **não espera o firmware pedir**: o nó `BUCK1` do devicetree tem
@@ -152,7 +151,6 @@ sequenceDiagram
     U->>U: luz apagada, LDSW2 desligada, painel limpo e DISP baixo
     U-->>E: shutdown_ack
     Note over E: espera os acks, ou 5 s
-    E->>P: AEM10900 de volta aos pinos (CTRL.UPDATE = 0, 3,90 V)
     alt sem VBUS
         E->>P: regulator_parent_ship_mode()
     else com VBUS
@@ -168,27 +166,18 @@ sequenceDiagram
 | 2 | O serviço GNSS vê o estado e manda **`UBX-RXM-PMREQ`**; o trilho do receptor é o `3V0`, o do MCU, e só cai no ship mode | [`gnss_svc.c:334-345`](../zephyr_app/src/svc/gnss/gnss_svc.c) chama `ublox_m10_standby()`, que monta e envia o quadro em [`gnss_ublox_m10.c:707-713`](../zephyr_app/modules/gnss_drivers/drivers/gnss/gnss_ublox_m10.c); desde 2026-12-10 o driver não chama mais `regulator_disable` |
 | 3 | A interface apaga a luz (o que desliga a `LDSW2`), limpa o painel e baixa o `DISP` | [`ui_svc.c:356-380`](../zephyr_app/src/svc/ui/ui_svc.c), com `regulator_disable(light_supply)` na linha 273 |
 | 4 | A máquina espera todos os acks, ou desiste em **5 s** | [`sys_fsm.c:152-167`](../zephyr_app/src/svc/power/sys_fsm.c), `SYS_SHUTDOWN_TIMEOUT_MS` |
-| 5 | O AEM10900 volta aos pinos **antes** de cortar a energia | [`power_svc.c:201`](../zephyr_app/src/svc/power/power_svc.c) chama `solar_to_pins()`, que escreve `CTRL = 0` em [`aem10900.c:119`](../zephyr_app/modules/gnss_drivers/drivers/charger/aem10900.c) |
-| 6 | Sem `VBUS`, ship mode; com `VBUS`, System OFF | [`power_svc.c:203-221`](../zephyr_app/src/svc/power/power_svc.c) |
+| 5 | Sem `VBUS`, ship mode; com `VBUS`, System OFF | [`power_svc.c:199-216`](../zephyr_app/src/svc/power/power_svc.c) |
 
-### Por que o AEM10900 volta aos pinos
+### O colhedor solar não tem nada a devolver
 
-Com o `KEEP_ALIVE` no `VINT`, **a configuração por I²C sobrevive ao `3V0`
-desligado** ([`docs/15`](../docs/15-avaliacao-componentes.md#carga-usb-c-e-painel-solar)).
-Isso é bom enquanto a placa roda e ruim quando ela desliga: o limiar que o
-firmware subiu para **4.050 mV** ficaria valendo no aparelho parado, e o
-painel carregaria a célula a 4,05 V ao sol o dia inteiro, que é
-exatamente o que o perfil de vida longa existe para evitar. Por isso o
-`power_off()` devolve o controle aos pinos — `CTRL.UPDATE` = 0, limiar de
-carga de **3,90 V** e corte de descarga de **3,01 V**
-([03](03-netlist.md#pinos-de-configuração-amarrados-em-cobre)).
-
-> [!NOTE]
-> Enquanto a placa roda, o corte de descarga também é o valor de I²C:
-> **3.040 mV**, o degrau de 56,25 mV mais próximo dos 3,01 V dos pinos
-> (padrão do binding `e-peas,aem10900`). A diferença de 30 mV não muda
-> nada de prático, mas explica por que uma medida na bancada pode não dar
-> 3,01 V redondos.
+Até 2026-12-10, o `power_off()` devolvia o AEM10900 aos pinos antes de
+cortar a energia, porque o limiar que o firmware subia por I²C (4,05 V)
+ficaria valendo com o aparelho parado ao sol. O ADP5091, que tomou o lugar
+dele em 2026-09-24, só tem os resistores: o fim de carga de **3,97 V**
+(`TERM`) e o corte de descarga de **3,04 V** (`SETSD`), as duas por conta
+([03](03-netlist.md)), valem igual com a placa ligada ou parada, e o
+firmware não tem o que gravar nem o que devolver. Ele só lê o fim de carga
+do devicetree, para as telas ([`docs/16`](../docs/16-arquitetura-firmware.md#carga)).
 
 ### O que continua ligado depois
 
@@ -197,17 +186,15 @@ carga de **3,90 V** e corte de descarga de **3,01 V**
 | `VBCKP`, do TPS7A02 direto da célula | 25 nA do LDO mais **28 µA** do backup do F10S (**ficha**, a 3,3 V) | efemérides e relógio do receptor, para a próxima partida ser quente |
 | MAX17262 em hibernação | 5,2 µA | continua contando a corrente líquida, inclusive a do painel |
 | nPM1300 em ship mode | 370 nA | espera o `SHPHLD` ou o `VBUS` |
-| AEM10900 | cerca de 0,2 µA | **continua carregando com sol**, sozinho, até 3,90 V |
+| ADP5091 | cerca de 0,5 µA (510 nA típicos com o regulador de saída desabilitado, **ficha**) | **continua carregando com sol**, sozinho, até os 3,97 V do `TERM` |
 | Comparador `U105` do corte térmico, no `VBAT_SYS` | 315 nA | o corte da carga solar a 45 °C continua valendo com o aparelho desligado ao sol, desde 2026-10-18 ([abaixo](#o-corte-térmico-da-carga-solar)) |
 
 Total de cerca de **34 µA** ([`docs/14`](../docs/14-hardware-placa-nova.md#estados-de-energia)).
 
 > [!NOTE]
-> A linha do AEM10900 é a do colhedor que o firmware e esta página ainda
-> descrevem. No CAD, desde 2026-09-24, o colhedor é o ADP5091, que também
-> carrega sozinho com sol, até os 3,93 V nominais do divisor do `TERM`; o
-> consumo dele parado não foi conferido aqui
-> ([01](01-esquematico.md#folha-1--energia)).
+> Até 2026-12-10 esta linha era a do AEM10900, cerca de 0,2 µA, que o
+> firmware ainda descrevia. Com o ADP5091 o total sobe uns 0,3 µA e continua
+> perto de 34 µA; o consumo dele parado é o da ficha, não foi medido.
 
 ### O toque longo de 10 s
 
@@ -267,7 +254,7 @@ ordem conforme o `VSYS` desce.
 |---|---|---|
 | cerca de **3,4 V** | a `LDSW2` sai de regulação e **a luz enfraquece**; não tem conserto no resistor | [`docs/14`](../docs/14-hardware-placa-nova.md#alimentação) e [02](02-calculos.md#luz-do-display) |
 | **3,3 V** | o MAX17262 declara 0 % (tensão de vazio da **ficha**); o firmware grava e desliga | [`docs/16`](../docs/16-arquitetura-firmware.md#sistema-e-energia) e [`battery.c:26`](../zephyr_app/src/svc/power/battery.c) |
-| **3,04 V** com a placa ligada, **3,01 V** com o AEM nos pinos | corte de descarga do AEM10900 — **que não protege o sistema aqui**: a sobredescarga dele corta as saídas de carga *dele*, e nesta placa ele não alimenta nada; o sistema vem do nPM1300, direto do `VBAT`. Fica como referência do que o colhedor faz | [03](03-netlist.md#pinos-de-configuração-amarrados-em-cobre) e o binding `e-peas,aem10900` |
+| **3,04 V** (conta) | corte de descarga do ADP5091, pelo divisor do `SETSD` — **que não protege o sistema aqui**: a sobredescarga dele corta as saídas *dele*, e nesta placa ele não alimenta nada; o sistema vem do nPM1300, direto do `VBAT`. Fica como referência do que o colhedor faz. Até 2026-09-24 era o corte do AEM10900, 3,04 V pelo I²C e 3,01 V pelos pinos | [03](03-netlist.md#pinos-de-configuração-amarrados-em-cobre) |
 | abaixo disso | o PCM do pack corta a célula | [`docs/15`](../docs/15-avaliacao-componentes.md#bateria) |
 
 O aviso de bateria fraca sai antes de tudo isso, a **10 %**, e só rearma
@@ -282,7 +269,7 @@ retorna nada.
 > **Pendência registrada:** o comportamento de **brown-out do nRF54LM20A**
 > e o **`VSYSPOF` do nPM1300** não foram conferidos contra as fichas nesta
 > rodada. Falta saber em que tensão o MCU entra em reset por si, se essa
-> tensão fica acima ou abaixo do corte do AEM10900, e se o POF chega com
+> tensão fica acima ou abaixo do corte do ADP5091, e se o POF chega com
 > antecedência suficiente para uma gravação na flash NOR terminar (58 ms
 > para apagar um setor de 4 KB, **ficha** da MX25R6435F). Enquanto isso não
 > for lido, **a ordem entre o desligamento limpo e o corte bruto é

@@ -53,7 +53,7 @@ flowchart TB
         NOV["módulos novos<br/>power_metrics, alerts, workout,<br/>notif_filter, cps/lns/komoot, qry"]
     end
     subgraph SVC["serviços"]
-        PWR["energia<br/>nPM1300, AEM10900, MAX17262"]
+        PWR["energia<br/>nPM1300, MAX17262"]
         GNS["GNSS<br/>u-blox por UBX"]
         SNS["sensores<br/>BMP585, BMI270, MMC5633NJL, OPT3001"]
         RAD["rádio<br/>BLE e ANT+"]
@@ -91,7 +91,7 @@ Os módulos do modelo que não estavam no plano de 2026-09-18 e entraram depois,
 
 | Serviço | Responsável por | Publica | Hardware |
 |---|---|---|---|
-| Energia | ligar e desligar, ship mode, trilhos, carga pelo USB e pelo painel, estado de carga, desligamento automático, botão de ligar | estado da bateria e da carga, pedido de desligar | nPM1300, AEM10900, MAX17262 |
+| Energia | ligar e desligar, ship mode, trilhos, carga pelo USB e pelo painel, estado de carga, desligamento automático, botão de ligar | estado da bateria e da carga, pedido de desligar | nPM1300, MAX17262 (o ADP5091 só pelo medidor) |
 | GNSS | configuração por UBX, sinais de L1 e L5, AssistNow, backup, reinício por falta de dado (LEAP e potência plena só com o M10N) | uma posição por época (NAV-PVT), satélites | u-blox MAX-F10S, direto na UART (a 3,0 V desde 2026-09-26) |
 | Sensores | barômetro a 10 Hz (como o legacy), IMU por FIFO, magnetômetro, luz ambiente | amostras filtradas | BMP585, BMI270, MMC5633NJL, OPT3001 |
 | Rádio | BLE central (sensores e celular), ANT+ (HRM, BSC, FE-C), pareamento, religação | dados de cada sensor, estado de cada ligação | nRF54LM20A |
@@ -114,7 +114,7 @@ Prioridade no Zephyr: número menor ganha. São **9** threads da aplicação na 
 | `ui` | 7 | 6144 B | cópia nova do modelo, botão, notificação, timer do LVGL | compõe e envia a tela, menu, luz |
 | `storage` | 8 | 3584 B | lote de gravação, pedido de carga, comando | FatFs e comandos |
 | `usb` | 8 | 2048 B | interrupção do CDC ACM e mudança de modo | porta serial dos comandos e disco MSC |
-| `power` | 9 | 3072 B | interrupções do nPM1300, do AEM10900 e do MAX17262, timer de 60 s | energia, carga, desligamento |
+| `power` | 9 | 3072 B | interrupções do nPM1300, o MAX17262 a cada 10 s, timer de 60 s | energia, carga, desligamento |
 
 Ficam por conta do Zephyr e do NCS: as threads do BT host e do MPSL, as do `sdk-ant`, a do subsistema de entrada, o workqueue do modem (onde rodam os callbacks do GNSS), o workqueue do sistema, o log e o idle. Cada thread da aplicação tem o seu canal de 4 s no `task_wdt`, como hoje ([05](05-arquitetura-zephyr.md#watchdog)), com `CONFIG_TASK_WDT_CHANNELS=10` no `prj.conf`, acima dos 5 do padrão.
 
@@ -331,8 +331,8 @@ stateDiagram-v2
 ```mermaid
 stateDiagram-v2
     [*] --> Bateria
-    Bateria --> Solar: AEM10900 transferindo
-    Solar --> Bateria: sem luz
+    Bateria --> Solar: 1 mA entrando, duas leituras
+    Solar --> Bateria: abaixo de 0,5 mA, duas leituras
     Bateria --> USBCarregando: VBUS
     Solar --> USBCarregando: VBUS
     USBCarregando --> USBCheia: fim de carga
@@ -347,8 +347,9 @@ stateDiagram-v2
 ```
 
 - A máquina só mostra o que os carregadores fazem sozinhos ([15](15-avaliacao-componentes.md#convivência-das-duas-cargas)): com VBUS, o hardware bloqueia o solar e só o nPM1300 carrega.
-- No código desde 2026-09-19 (`src/svc/power/charge.c`, [05](05-arquitetura-zephyr.md#carregador)): o estado sai dos registradores do nPM1300 e do AEM10900 a cada evento e a cada 10 s, e pausa térmica e falha viram notificação. Não testado na placa.
-- Fontes: estado do carregador e erros do nPM1300, interrupção e APM do AEM10900, estado de carga e corrente do MAX17262.
+- No código desde 2026-09-19 (`src/svc/power/charge.c`, [05](05-arquitetura-zephyr.md#carregador)): o estado sai dos registradores do nPM1300 a cada evento e a cada 10 s, e pausa térmica e falha viram notificação. Não testado na placa.
+- O Solar, desde 2026-12-10 (`src/svc/power/solar.c`, [05](05-arquitetura-zephyr.md#carregador)): o ADP5091 da placa não tem barramento nem linha ao MCU, e a carga dele só aparece como corrente entrando na célula, no MAX17262. Sem VBUS, 1 mA ou mais em duas leituras seguidas do medidor (20 s) liga o Solar, e abaixo de 0,5 mA em duas seguidas o desliga; VBUS ou o medidor mudo o desligam na hora. A corrente é líquida, o painel menos o consumo: o Solar quer dizer que sobra energia para a célula, e a potência na tela é essa sobra. O fim de carga, 3,97 V pelos resistores do `TERM`, vem do devicetree (apelido `solar-harvester`); o DK não tem esse nó, e lá o Solar nunca aparece. Não testado na placa.
+- Fontes: estado do carregador e erros do nPM1300; estado de carga e corrente média do MAX17262, que também dá o Solar.
 
 ### Interface
 
@@ -459,10 +460,10 @@ sequenceDiagram
     participant M as modelo e interface
     P->>B: SHPHLD ou VBUS, BUCK2 a 3,0 V pelo VSET2
     B->>E: aplicação válida
-    E->>E: causa do reset, limites do nPM1300, MAX17262, AEM10900 por I2C
+    E->>E: causa do reset, limites do nPM1300 e do MAX17262 por I2C
     E->>S: ZMS e FatFs
     S->>M: tela inicial e notificação de falha anterior
-    E->>G: BUCK1, configuração UBX, sinais L1 e L5
+    E->>G: configuração UBX, sinais L1 e L5, com o receptor no 3V0
     E->>R: BLE e ANT, religação dos sensores salvos
     E->>M: modo CRS e páginas
 ```
@@ -480,10 +481,9 @@ sequenceDiagram
     E->>M: parar o ciclo
     M->>S: último lote e estado do FDIR
     S->>S: fechar arquivos e desmontar
-    E->>G: UBX-RXM-PMREQ, depois BUCK1 desligado
+    E->>G: UBX-RXM-PMREQ, com o 3V0 ligado
     E->>R: fechar canais ANT e ligações BLE
     E->>U: limpar a tela e DISP baixo
-    E->>E: AEM10900 de volta aos pinos
     alt sem VBUS
         E->>E: ship mode
     else com VBUS
@@ -557,7 +557,7 @@ O que o legacy usa e o que o `sdk-ant` oferece estão em [07](07-radio-ant-ble.m
 
 ```mermaid
 flowchart LR
-    A["1 · base no nRF54LM20 DK<br/>zbus, SMF, threads, watchdog"] --> B["2 · energia<br/>placas de avaliação do nPM1300 e do AEM10900"]
+    A["1 · base no nRF54LM20 DK<br/>zbus, SMF, threads, watchdog"] --> B["2 · energia<br/>placas de avaliação do nPM1300 e do MAX17262"]
     B --> C["3 · GNSS por UBX<br/>placa de avaliação do M10N"]
     C --> D["4 · sensores"]
     D --> E["5 · armazenamento<br/>FatFs, formatos, lotes"]

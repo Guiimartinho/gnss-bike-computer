@@ -64,7 +64,7 @@ O dono do projeto é um desenvolvedor brasileiro de eletrônica embarcada que qu
 - Script (Python, `cmd`) que chama `bash` abre o `bash.exe` do `System32`, o lançador do **WSL**: chame as ferramentas direto (`cmake`, `ctest`) ou o Git Bash pelo caminho completo, e confira o código de saída.
 - O Git Bash transforma `\\n` em quebra de linha: arquivo com `\` (os `.bat`) se edita com a ferramenta de edição, não com `sed`. As ferramentas de escrita gravam LF: depois de editar um `.bat`, volte para CRLF. No Python, `Path.write_text()` grava CRLF no Windows: passe `newline="\n"`.
 - Afirmação sobre `.config`, devicetree ou tamanho só depois de `bash tools/fw/fw.sh build pristine`: o build incremental guarda símbolos Kconfig que saíram.
-- Os quatro avisos do CMake em todo build são esperados (três bibliotecas de driver vazias e a chave de desenvolvimento do MCUboot); **aviso de compilador é que tem de ser zero**.
+- Os três avisos do CMake em todo build são esperados (duas bibliotecas de driver vazias e a chave de desenvolvimento do MCUboot); **aviso de compilador é que tem de ser zero**.
 - Push só quando o dono pedir, com o ramo explícito (`git push origin develop`), nunca com `--force` e nunca criando regra de permissão para você; se for recusado, siga a skill `commit-gnss`.
 
 ## 3. Estado em resumo

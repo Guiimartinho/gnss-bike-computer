@@ -78,6 +78,7 @@
 		pmic = &npm1300_pmic;
 		pmic-charger = &npm1300_charger;
 		pmic-regulators = &npm1300_regulators;
+		solar-harvester = &solar_harvester;
 		watchdog0 = &wdt31;
 		buzzer-a = &buzzer_a_pwm;
 		buzzer-b = &buzzer_b_pwm;
@@ -372,11 +373,25 @@ temp_sensor: &temp {
  * 0x6B and the MAX17262 gauge on the cell at 0x36 (docs/14, Alimentação).
  * The solar harvester, an ADP5091, has no bus and no line to the MCU (its
  * PGOOD and LLD are left open): it works on its resistors alone, and its
- * charge shows only as current into the cell, on the gauge. The USB blocks
- * it in hardware, through VBUSOUT, so no pin of the MCU is spent on it.
- * Until 2026-12-09 this file declared an AEM10900 at 0x41, which the board
- * does not have.
+ * charge shows only as current into the cell, on the gauge (svc/solar.h).
+ * The USB blocks it in hardware, through VBUSOUT, so no pin of the MCU is
+ * spent on it. Until 2026-12-09 this file declared an AEM10900 at 0x41,
+ * which the board does not have.
  */
+/ {
+	/*
+	 * The node tells the firmware that the board has panels and where the
+	 * harvester stops charging, for the screens. TERM is R118 of 4.32 MOhm
+	 * from REF over R119 of 2.67 MOhm to AGND: 3/2 x 1.011 x (1 + 4.32 /
+	 * 2.67) = 3.97 V (datasheet, equation 6; hardware_gnssbike/03, a
+	 * calculation, not measured).
+	 */
+	solar_harvester: solar-harvester {
+		compatible = "adi,adp5091";
+		term-microvolt = <3970000>;
+	};
+};
+
 &i2c30 {
 	status = "okay";
 	clock-frequency = <I2C_BITRATE_FAST>;

@@ -145,11 +145,11 @@ gnss_add_test(test_annunciator SOURCES svc/signal/annunciator.c)
 # The display driver lives in a Zephyr module next to src/
 gnss_add_test(test_memlcd SOURCES ../modules/gnss_drivers/drivers/display/memlcd_frame.c)
 gnss_add_test(test_max17262)
-gnss_add_test(test_aem10900)
 gnss_add_test(test_ubx_m10 SOURCES ../modules/gnss_drivers/drivers/gnss/ubx_m10.c)
 gnss_add_test(test_gnss_power SOURCES svc/gnss/gnss_power.c)
 gnss_add_test(test_battery SOURCES svc/power/battery.c)
 gnss_add_test(test_charge SOURCES svc/power/charge.c)
+gnss_add_test(test_solar SOURCES svc/power/solar.c)
 gnss_add_test(test_power_scheduler
     SOURCES model/power_scheduler.c
     SUPPORT host_kernel.c)

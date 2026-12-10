@@ -240,11 +240,11 @@ void ui_sample_ride(ui_model_t *m)
     m->gnss.hacc_m = 2.1f;
 
     m->energy.mv = 3920U;
-    m->energy.ma = -42;
+    m->energy.ma = 4;                 /* the sun shows as current into the cell */
     m->energy.pct = 91U;
     m->energy.source = UI_CHARGE_SOLAR;
     m->energy.solar_mw = 18U;
-    m->energy.solar_limit_mv = 3900U;
+    m->energy.solar_limit_mv = 3970U;   /* the TERM of the ADP5091, by calculation */
     m->energy.temp_c = 31;
     m->energy.autonomy_h = 290U;
 
@@ -269,7 +269,6 @@ void ui_sample_ride(ui_model_t *m)
     m->settings.gnss_leap = true;
     m->settings.light_auto = true;
     m->settings.sound = true;
-    m->settings.solar_limit_mv = 3900U;
 
     m->debug.seg_loaded = 12U;
     copy(m->debug.version, sizeof(m->debug.version), "3.0.0");

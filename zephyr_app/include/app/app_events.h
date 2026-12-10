@@ -228,8 +228,8 @@ struct app_power_status {
     uint8_t pct;
     uint8_t charge;             /**< enum app_charge */
     bool vbus;
-    uint16_t solar_mw;
-    uint16_t solar_limit_mv;
+    uint16_t solar_mw;          /**< power the panels leave over for the cell (svc/solar.h) */
+    uint16_t solar_limit_mv;    /**< where the solar harvester stops charging, 0 without one */
     int8_t temp_c;
     uint16_t autonomy_h;
     bool critical;              /**< the gauge flags the end of the battery */

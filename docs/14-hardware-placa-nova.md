@@ -299,7 +299,7 @@ Escrever o devicetree derrubou parte do plano anterior desta seção, que repeti
 | botões em P1.26, P1.09 e P1.08 | P1.26, P1.27 e P1.30 | P1.08 e P1.09 passaram a ser o EXTINT e o TIMEPULSE: o plano tinha os dois no mesmo pino |
 | INT1 do IMU em P3.04, mais um INT2 | INT do BMI270 em P1.10, INT do BMP585 em P1.12 | o driver usa uma interrupção só por peça, e P3.04 é pino de clock |
 | microSD com CS em P2.03 e detecção de cartão | não existem | o soquete saiu em 2026-09-20; P2.03 fica livre para um overlay de protótipo |
-| ALRT do MAX17262 e IRQ do AEM10900 | sem pino | nenhum dos dois drivers usa a linha; um pino que a firmware não alcança não entra no devicetree |
+| ALRT do MAX17262 | sem pino | o driver não usa a linha; um pino que a firmware não alcança não entra no devicetree. O IRQ do AEM10900 saiu com a peça, em 2026-09-24: o ADP5091 não tem linha ao MCU |
 | EN do REG710 e luz do display sem pino | P3.07 e P3.08 | — |
 
 Duas regras de pino do nRF54LM20A (ficha 4539_001 v1.0) mandam no mapa:

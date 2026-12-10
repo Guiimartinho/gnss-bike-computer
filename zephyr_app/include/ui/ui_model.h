@@ -231,7 +231,7 @@ typedef struct {
     float score;            /**< suffer score */
     int16_t pwr_w;          /**< estimated power, negative going down */
     uint16_t next_seg_m;    /**< distance to the next segment */
-    uint16_t solar_mw;      /**< power from the panels */
+    uint16_t solar_mw;      /**< power the panels leave over for the cell (solar.h) */
     uint8_t cad_rpm;
     uint8_t hr_bpm;
     int8_t slope_pct;
@@ -363,8 +363,8 @@ typedef struct {
     int16_t ma;             /**< negative when discharging */
     uint8_t pct;
     ui_charge_t source;
-    uint16_t solar_mw;
-    uint16_t solar_limit_mv;
+    uint16_t solar_mw;      /**< power the panels leave over for the cell */
+    uint16_t solar_limit_mv; /**< where the harvester stops charging, 0 without one */
     int8_t temp_c;
     uint16_t autonomy_h;
 } ui_energy_t;
@@ -406,7 +406,6 @@ typedef struct {
     bool gnss_leap;
     bool light_auto;
     bool sound;             /**< the buzzer plays the signals */
-    uint16_t solar_limit_mv;
 } ui_settings_t;
 
 /** Routes on the card, for the PRC list (legacy mes_parcours) */

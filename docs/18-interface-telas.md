@@ -125,7 +125,7 @@ No tema preto e branco, cada papel vira preto sobre branco (ou branco sobre pret
 | GPS | verde com fix, amarelo procurando, apagado com o GNSS desligado (FEC, Zwift) |
 | ANT+ e BLE | ciano com pelo menos um sensor conectado |
 | Ponto vermelho | gravando ([16](16-arquitetura-firmware.md#gravação)) |
-| Sol ou tomada | o AEM10900 carregando, ou USB conectado ([16](16-arquitetura-firmware.md#carga)) |
+| Sol ou tomada | o painel carregando a célula (sobra de 1 mA ou mais, vista no medidor), ou USB conectado ([16](16-arquitetura-firmware.md#carga)) |
 | Bateria | contorno com preenchimento verde acima de 50 %, amarelo até 20 %, vermelho abaixo; a porcentagem em texto |
 
 ## Fontes e textos
@@ -158,7 +158,7 @@ São **44 telas por tema**, 88 imagens em [`docs/telas/`](telas/README.md), onde
 
 | Tela | Quando | Conteúdo | Legacy |
 |---|---|---|---|
-| Página 1 sem segmento | CRS | Dist, Pot, Vel, Subida, Cad, FC, Incl, VA, Próx. segmento, Alt, Média, Score, Solar e Bat | `VueCRS.cpp:116-141`, com Solar (mW do painel) no lugar da corrente do STC3100 |
+| Página 1 sem segmento | CRS | Dist, Pot, Vel, Subida, Cad, FC, Incl, VA, Próx. segmento, Alt, Média, Score, Solar e Bat | `VueCRS.cpp:116-141`, com Solar (os mW que o painel deixa para a célula, [16](16-arquitetura-firmware.md#carga)) no lugar da corrente do STC3100 |
 | Página 1 com 1 segmento | um segmento perto ou ativo | 4 linhas de dados; o mini-mapa do segmento nas linhas 5 e 6 (trilha em magenta, círculo no início chegando, bandeira quadriculada no fim correndo, moldura no fim terminado, ciclista, % percorrido e a diferença para o recorde com sinal, em verde ou vermelho); na linha 7, o `partner` com o segmento ativo ou o próximo segmento na largura toda | `VueCRS.cpp:145-171` |
 | Página 1 com 2 segmentos | dois perto ou ativos | Incl e FC no topo; com os dois chegando, mais 3 linhas de dados, os dois mapas na mesma faixa e o próximo segmento; com um ativo, Vel e Pot, os dois mapas e o `partner` do ativo; com os dois ativos, cada mapa com o seu `partner` | `VueCRS.cpp:173-231` |
 | Página 2 | direita na página 1 | Dist, Pot, Vel, Subida, Cad, FC, PR, VA, próxima curva do Komoot com a distância, o RR por zona com `>` na atual, a rua e a seta da curva | `VueCRS.cpp:239-266`, com a seta desenhada e a rua |
@@ -269,7 +269,7 @@ Os três botões e as funções do legacy ([08](08-interface.md#botões)), com o
 | Barra de estado | não tem | hora, GNSS, rádio, gravação, carga e bateria; cada linha da grade perde 3 px |
 | Idioma | rótulos em inglês | português, com o inglês como opção |
 | Fonte | `Org_01` escalada de 1 a 4 | DejaVu Sans de 1 bit em 11 tamanhos, com acentos |
-| Linha 7 de CRS, GNSS e DBG | STC (corrente em mA) e SOC (`VueCRS.cpp:140-141`, `VueGPS.cpp:40-41`, `VueDebug.cpp:44-45`) | Solar (mW do painel) e Bat |
+| Linha 7 de CRS, GNSS e DBG | STC (corrente em mA) e SOC (`VueCRS.cpp:140-141`, `VueGPS.cpp:40-41`, `VueDebug.cpp:44-45`) | Solar (os mW que o painel deixa para a célula) e Bat |
 | Linha 7 do PRC | Avg (corrente média do STC3100, mA) e SOC (`VuePRC.cpp:94-95`) | Solar e Bat |
 | Subida com segmentos | uma casa decimal (`VueCRS.cpp:151`, `:189`); sem segmento, inteira (`:122`) | inteira em todas as páginas |
 | FEC | grade de 6 linhas (`VUE_FEC_NB_LINES`), vetor de potência em 2 | grade de 7 linhas com a barra de estado, vetor em 3 |
