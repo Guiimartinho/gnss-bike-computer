@@ -184,18 +184,26 @@ static void mode_op_refused(enum app_mode wanted, enum mode_refusal why, void *u
 static void session_start(void);
 
 /**
- * A new ride, entering or leaving ZWIFT (`model/mode_fsm.h`): the activity
- * that was open ends, so its FIT file closes with its session, and the
- * next one starts from nothing, attitude included, as the legacy resets it
- * (`legacy/source/model/BoucleZwift.h:23-36`). The storage opens a file of
- * its own for the new ride at its first point.
+ * The ride ends on purpose: the lap that was open closes and the storage
+ * hears it, which is what finishes the FIT with its session and lets the
+ * card go (`svc/card_gate.h`). The saved ride is forgotten, so a reset
+ * after this does not bring back a ride that was closed
+ * (`legacy power_scheduler__shutdown()`).
  */
-static void mode_op_ride_restart(void *user)
+static void ride_close(void)
 {
-    ARG_UNUSED(user);
-
     activity_finish(&act);
     publish_activity(ACTIVITY_EVENT_NONE, true);
+    crash_recovery_clear_saved_state();
+}
+
+/**
+ * A new ride from nothing, attitude included, as the legacy resets it
+ * (`legacy/source/model/BoucleZwift.h:23-36`); the storage opens a file of
+ * its own for it at its first point.
+ */
+static void ride_open(void)
+{
     activity_init(&act, (uint32_t)CONFIG_GNSS_AUTOLAP_M, IS_ENABLED(CONFIG_GNSS_AUTO_PAUSE));
     act_last_ms = 0U;
     attitude_reset();
@@ -218,6 +226,15 @@ static void mode_op_ride_restart(void *user)
     ctx.have_fix_msg = false;
     publish_activity(ACTIVITY_EVENT_NONE, false);
     LOG_INF("a new ride starts");
+}
+
+/** Entering or leaving ZWIFT (`model/mode_fsm.h`) ends a ride and starts one */
+static void mode_op_ride_restart(void *user)
+{
+    ARG_UNUSED(user);
+
+    ride_close();
+    ride_open();
 }
 
 static const struct mode_fsm_ops mode_ops = {
@@ -484,6 +501,32 @@ static void fix_to_loc(const struct app_gnss_fix *f, loc_data_t *loc)
     loc->timestamp = f->uptime_ms;
 }
 
+/**
+ * The segment list follows the card (`storage.gen`): read again here, in
+ * the only thread that touches the segments, and never under a segment
+ * being ridden, whose run would be lost; dropped while the card is out, so
+ * the allocator opens no file of a card that is not there. Until
+ * 2026-12-10 the storage thread read it, appending to the list the model
+ * was riding on: every reading after the first doubled the segments.
+ */
+static void segments_follow_card(void)
+{
+    if (!ctx.storage.mounted) {
+        if (ctx.seg_count > 0U) {
+            segment_unload_all();
+            ctx.seg_count = 0U;
+        }
+        return;
+    }
+    if ((ctx.storage.gen == ctx.seg_gen) || segment_is_any_active()) {
+        return;
+    }
+    int n = segment_load_all();
+
+    ctx.seg_count = (n > 0) ? (uint16_t)n : 0U;
+    ctx.seg_gen = ctx.storage.gen;
+}
+
 static void on_fix(const struct app_gnss_fix *f)
 {
     uint32_t now = k_uptime_get_32();
@@ -495,6 +538,9 @@ static void on_fix(const struct app_gnss_fix *f)
                            (f->millisecond / 1000U);
         ctx.rx_date.timestamp = f->uptime_ms;
         ctx.rx_time = true;
+    }
+    if (ctx.in_msc) {
+        return;     /* the ride closed with the card going to the PC */
     }
 
     /*
@@ -574,7 +620,8 @@ static void on_fix(const struct app_gnss_fix *f)
     } else {
         return;     /* FEC: the trainer drives the ride, a position means nothing */
     }
-    if (ctx.storage.segments > 0U) {
+    segments_follow_card();
+    if (ctx.seg_count > 0U) {
         /*
          * The allocator first, as the legacy does in its own loop
          * (`legacy/source/model/BoucleCRS.cpp:121`): it opens the file of a
@@ -1004,25 +1051,37 @@ static void on_command(const struct app_system_cmd *cmd)
 
 static void on_system_state(const struct app_system_state *s)
 {
-    if ((s->state != APP_SYS_SHUTDOWN) || ctx.shutting_down) {
+    if (ctx.shutting_down) {
+        return;
+    }
+    if (s->state == APP_SYS_MSC) {
+        /*
+         * The card goes to the PC, and the ride ends there, as the legacy
+         * stops its loop for it (`legacy/source/Model.cpp:246-250`).
+         */
+        if (!ctx.in_msc) {
+            ctx.in_msc = true;
+            ride_close();
+        }
+        return;
+    }
+    if (s->state == APP_SYS_ON) {
+        /* the cable left: where the legacy resets, a new ride starts */
+        if (ctx.in_msc) {
+            ctx.in_msc = false;
+            ride_open();
+        }
+        return;
+    }
+    if (s->state != APP_SYS_SHUTDOWN) {
         return;
     }
     ctx.shutting_down = true;
 
-    /*
-     * The lap that was being ridden closes, and the storage hears that the
-     * ride ended: that is what lets it write the session of the FIT file
-     * and seek back to fix the header.
-     */
-    activity_finish(&act);
-    publish_activity(ACTIVITY_EVENT_NONE, true);
-
-    /*
-     * legacy power_scheduler__shutdown(): forget the saved activity, so the
-     * next boot does not restore a ride that ended on purpose. The storage
-     * service writes the last log batch on its own.
-     */
-    crash_recovery_clear_saved_state();
+    /* already closed on the way into MSC: the FIT was finished then */
+    if (!ctx.in_msc) {
+        ride_close();
+    }
 
     struct app_shutdown_ack ack = {.svc = APP_SVC_MODEL};
 
@@ -1076,6 +1135,7 @@ static void handle(struct model_msg *msg)
         publish_state();
     } else if (chan == &chan_storage_info) {
         (void)zbus_chan_read(chan, &ctx.storage, K_MSEC(10));
+        segments_follow_card();
     } else {
         /* a channel added to the listener without a handler */
     }
@@ -1247,7 +1307,7 @@ void model_svc_init(void)
     if (attitude_init() != APP_OK) {
         LOG_ERR("attitude init failed");
     }
-    /* before the storage thread loads the segments into these modules */
+    /* before the first reading of the card reaches this thread */
     (void)segment_init();
     (void)segment_register_callback(on_segment);
     (void)parcours_init();

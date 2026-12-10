@@ -215,7 +215,7 @@ São **44 telas por tema**, 88 imagens em [`docs/telas/`](telas/README.md), onde
 | Partida | ao ligar | a bicicleta, o nome e a versão | o bitmap `legacy/drivers/lcd/ls027_splash.h` |
 | Notificação | evento | faixa preta no topo com o título em amarelo, a mensagem em branco e o valor com sinal, em verde ou vermelho; fila de até 10, cerca de 5 s cada, qualquer tecla fecha | igual, com cor |
 | Energia | Ajustes, Energia | porcentagem, tensão, corrente, fonte de carga, limite da carga solar, temperatura da célula e autonomia estimada; sem medidor, os valores medidos viram `---` | nova |
-| Modo USB | MSC | "Modo USB", arquivos no computador, "Não desconecte" | nova (o legacy não mostra nada) |
+| Modo USB | MSC | "Modo USB", arquivos no computador, "Ejete e tire o cabo" (tirar o cabo é a saída) | nova (o legacy não mostra nada) |
 | Desligando | pedido de desligar | "Salvando atividade", barra de progresso e "Desligando" | nova (o legacy desliga sem aviso) |
 
 ## Botões

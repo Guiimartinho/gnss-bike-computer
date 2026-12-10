@@ -192,8 +192,8 @@ stateDiagram-v2
     Desligando --> CarregandoDesligado: com VBUS
     CarregandoDesligado --> Desligado: VBUS some
     CarregandoDesligado --> Partida: botão de ligar
-    Ligado --> MSC: comando $DWN,16
-    MSC --> Partida: reset
+    Ligado --> MSC: comando $DWN,16 com o cabo
+    MSC --> Ligado: o cabo sai
     note right of Desligado
         ship mode do nPM1300
         painel carrega até 3,90 V
@@ -207,6 +207,7 @@ stateDiagram-v2
 ```
 
 - **Pedido de desligar:** menu, toque longo do centro numa página de dados (1 s), a tecla de ligar segura 3 s em qualquer tela, 15 min sem ping ou bateria crítica. Fora os 15 min, que só contam no Ligado, o pedido vale também na partida e no MSC (`src/svc/power/sys_fsm.c`).
+- **Modo USB (MSC):** o `$DWN,16` só entra com o cabo; sem ele a ordem é recusada e o pedal segue, porque o disco só existe no barramento e a saída nunca viria. O pedal fecha na entrada, como no legacy, que para o seu laço (`legacy/source/Model.cpp:246-250`), e o cartão só vai ao PC com o FIT inteiro ([Armazenamento](#armazenamento)). O legacy só sai por reset (`legacy/source/usb/usb_cdc.c:485`); desde 2026-12-10 a saída é tirar o cabo: o armazenamento monta o cartão e lê de novo, o modelo lê de novo os segmentos e um pedal novo começa. O tempo no MSC não conta para o desligamento automático, que recomeça os 15 min na volta.
 - **Desligamento automático:** 15 min sem ping desligam, como no legacy. O ping vem de cada localização processada em CRS e PRC (`legacy/source/model/BoucleCRS.cpp:197`), de cada posição do PC no Zwift, que roda o mesmo laço (`legacy/source/model/BoucleZwift.h:38-40`), e de cada dado do rolo em FEC (`legacy/source/model/BoucleFEC.cpp:83`). Parado com fix, o legacy nunca desliga; pingar só em movimento é uma **proposta**, a decidir.
 - **Bateria crítica:** nova. Quando o MAX17262 marca a bateria no fim (0 %, que ele declara na tensão de vazio, 3,3 V), o aparelho grava e desliga antes do PCM cortar a célula. Antes, a 10 %, uma notificação de bateria fraca. No código desde 2026-09-19 (`src/svc/power/battery.c`, [06](06-algoritmos.md#bateria)); não testado na placa.
 - **Carregando desligado:** com o cabo, o nPM1300 recusa o ship mode, e só o MCU dorme, em System OFF. Antes, o serviço de energia confere o cabo no `VBUSINSTATUS` (a leitura da máquina pode ser velha), grava uma marca num byte que sobrevive ao System OFF (`gpregret2`, alias `power-flags`) e arma o SENSE da tecla central (alias `power-key`): no System OFF só um pino com SENSE acorda o MCU, e a interrupção por borda do `gpio-keys` roda no GPIOTE, que fica desligado. A saída do cabo acorda o nRF54LM20A sozinha, porque o VBUS dele deixa a faixa válida (ficha, 5.2). Na partida seguinte, o `main()` chama `power_svc_boot_check()` antes de tudo: com a marca, sem o cabo e sem a tecla, o aparelho volta ao ship mode e espera 100 ms ocupado, para os trilhos caírem antes que algum serviço grave; com o cabo ou com a tecla, liga (`power_key_stays_off()`). Até 2026-12-10 nada acordava o MCU daí: a tecla não ligava o aparelho, e a saída do cabo o ligava, até o desligamento automático. Não testado na placa.
@@ -255,7 +256,7 @@ Duas coisas do legacy ficaram **de fora** de propósito: invalidar o modo antigo
 **O Zwift começa e termina um pedal.** O `BoucleZwift` do legacy zera a atitude ao entrar e ao sair (`legacy/source/model/BoucleZwift.h:23-36`), e o port faz o mesmo com o pedal inteiro: a atividade aberta termina e o FIT dela fecha com a sessão; a atitude, a atividade, os números da sessão e o treino recomeçam; e a barra mostra o GNSS apagado até a primeira posição da fonte nova. A regra 2 garante que o que fecha nunca é um pedal de rua ainda gravando. No Zwift só a posição do PC (`$LOC`) conta, com a altitude tomada como exata, sem barômetro nem Kalman (`legacy/source/model/Attitude.cpp:538-550`); fora dele a posição do PC é ignorada e só segura as outras por 2 s (`legacy/source/model/BoucleCRS.cpp:80-98`). As páginas são as do CRS (`legacy/source/vue/Menuable.cpp:41`), e o rolo só recebe ordem de treino no FEC: no Zwift quem manda nele é o PC. Ao contrário do legacy, entre CRS, PRC e DBG o pedal continua.
 
 - O GNSS segue a família: acorda ao ar livre (`legacy/source/model/BoucleCRS.cpp:38`) e dorme dentro de casa (`legacy/source/model/BoucleFEC.cpp:45`). No u-blox, dormir é mandar `UBX-RXM-PMREQ` e desligar o BUCK1, com o backup mantido.
-- O MSC fica na máquina de sistema, porque desmonta o FatFs e para o modelo.
+- O MSC fica na máquina de sistema, porque tira o cartão do firmware e fecha o pedal ([Sistema e energia](#sistema-e-energia)).
 
 ### Gravação
 
@@ -508,7 +509,9 @@ sequenceDiagram
 | Carregando desligado | System OFF | ligado | desligado | desligado | standby, 46 µA | desligado | desligada | do USB |
 | CRS ou PRC | ativo entre eventos | ligado | desligado | em lotes | rastreio (F10S: potência plena; M10N: LEAP) | ligações e canais abertos | 1 quadro/s | cerca de 58 mW com o F10S, 21 mW com o M10N em LEAP ([15](15-avaliacao-componentes.md#efeito-no-aparelho)) |
 | FEC ou Zwift | ativo entre eventos | ligado | desligado | em lotes | standby, 46 µA | canal FE-C e sensores | 1 quadro/s | a medir |
-| MSC | ativo | ligado | desligado | ligado | standby, 46 µA | desligado | parada | do USB |
+| MSC | ativo | ligado | desligado | ligado | o do modo | o do modo | a do modo USB | do USB |
+
+No MSC o port não mexe no receptor nem no rádio: o aparelho está no cabo, e as posições que chegam não entram em pedal nenhum, porque o modelo fecha o pedal na entrada.
 
 Desde 2026-09-26 o receptor vive no `3V0`, o trilho do MCU, e o `1V8` (BUCK1) fica sem carga e desligado. Fora do rastreio, com o aparelho ligado, o receptor dorme por software (`UBX-RXM-PMREQ`) e gasta **46 µA no `V_IO`** (ficha, a 3,3 V), cerca de 0,14 mW a 3,0 V e 41 µA da célula, em vez de zero com o trilho cortado ([02](../hardware_gnssbike/02-calculos.md#o-receptor-no-3v0-e-o-1v8-sem-carga)). Ele acorda pela borda na RX da UART. No ship mode o `3V0` cai com o resto, e o receptor fica no backup, pelo `V_BCKP`.
 
@@ -516,9 +519,32 @@ Desde 2026-09-26 o receptor vive no `3V0`, o trilho do MCU, e o `1V8` (BUCK1) fi
 
 - **FatFs** sobre a flash NOR **MX25R6435F** de 8 MB soldada, sozinha no `spi00` (CS P2.05, `spi-max-frequency = 8000000`), por `zephyr,flash-disk` numa partição que toma a peça inteira ([15](15-avaliacao-componentes.md#armazenamento)). A placa **não tem cartão nem SD NAND**: a troca é de 2026-09-20. O ponto de montagem continua `/SD:`, para que nem o firmware nem o PC precisem aprender outro nome, e os formatos são os do legacy: segmentos, `*.PAR`, `@DDMMYY.txt` ([09](09-armazenamento-usb.md#arquivos-do-legacy)).
 - **Lotes:** o modelo manda 5 snapshots por vez, como o legacy; a thread de armazenamento liga a LDSW1, grava, sincroniza e pode desligar a chave de novo.
-- **Carga de segmentos e percursos:** pedido do modelo e resposta por evento, fora da thread do modelo, porque ler o armazenamento pode passar de 4 s ([05](05-arquitetura-zephyr.md#watchdog)).
+- **Carga de segmentos e percursos:** o plano era pedido do modelo e resposta por evento, fora da thread do modelo, porque ler o armazenamento pode passar de 4 s ([05](05-arquitetura-zephyr.md#watchdog)). O port lê na thread do modelo o que ela usa: a lista de segmentos, uma passada no diretório a cada leitura do cartão (`storage.gen`, desde 2026-12-10), os pontos de um segmento perto (o alocador) e o percurso ou o treino escolhido. O armazenamento monta, lista e avisa. O tempo dessas leituras sob o canal de 4 s do modelo falta medir na placa, com o armazenamento cheio.
 - **Configurações** no ZMS do RRAM, como o port já faz no nRF54LM20 DK.
-- **MSC:** desmonta o FatFs antes de expor o disco pelo USB, como o legacy faz com `$DWN,16`.
+- **MSC:** o armazenamento espera o modelo fechar o pedal, que manda os totais com que o FIT termina; grava o último lote do log, desmonta e avisa (`chan_storage_info`), e só então o USB põe o disco no barramento. Se o modelo não responde em 2 s, o FIT fecha com os últimos totais que chegaram (`src/svc/storage/card_gate.c`, `test_card_gate`). O mesmo porteiro vale no desligamento: o armazenamento só responde à máquina de sistema com o FIT inteiro. Até 2026-12-10 o disco ia ao barramento com o volume montado e ainda gravado, e o FIT do desligamento fechava só quando o modelo respondia primeiro.
+
+```mermaid
+sequenceDiagram
+    participant PC as PC
+    participant SYS as Energia
+    participant MOD as Modelo
+    participant ARM as Armazenamento
+    participant USB as USB
+    PC->>SYS: $DWN,16 com o cabo
+    SYS->>MOD: estado MSC
+    SYS->>ARM: estado MSC
+    SYS->>USB: estado MSC
+    MOD->>ARM: pedal encerrado, com os totais
+    ARM->>ARM: fecha o FIT e o log, desmonta
+    ARM->>USB: cartão fora
+    USB->>PC: disco no barramento
+    Note over PC,USB: o ciclista ejeta o disco e tira o cabo
+    SYS->>USB: estado Ligado
+    SYS->>ARM: estado Ligado
+    SYS->>MOD: estado Ligado, pedal novo
+    ARM->>MOD: cartão de volta, nova leitura
+    MOD->>MOD: lê de novo os segmentos
+```
 
 ## Comunicação
 
@@ -580,6 +606,7 @@ Encaixa no roteiro de [10](10-status-do-port.md#roteiro): os passos 1 e 2 fecham
 |---|---|---|
 | Desligamento automático parado com fix | como o legacy (não desliga) ou pingar só em movimento | [Sistema e energia](#sistema-e-energia) |
 | Atividade e formato de exportação | log contínuo do legacy, ou atividade com início, pausa e fim e arquivo FIT ou GPX | [Gravação](#gravação) |
-| Saída do MSC | só com reset, como o legacy, ou ao desconectar o USB | [Sistema e energia](#sistema-e-energia) |
+
+**Decidida e implementada em 2026-12-10:** a **saída do MSC** é tirar o cabo, e o MSC só entra com ele ([Sistema e energia](#sistema-e-energia)); o legacy só saía por reset.
 
 **Decidida e implementada:** o **papel periférico** entra junto com o central. O `prj.conf:185-186` liga `CONFIG_BT_PERIPHERAL=y` e `CONFIG_BT_CENTRAL=y`, e o cliente de notificações do iPhone (`rf/ble_ancs_client.c`) só funciona com ele, assim como a atualização sem cabo pelo SMP. Não testado com nenhum celular ([17](17-dispositivos-ble-ant.md#limites-do-rádio)).

@@ -58,6 +58,7 @@ target_sources(app PRIVATE
     src/svc/sensors/sensors_svc.c
     src/svc/sensors/tilt.c
     src/svc/radio/radio_svc.c
+    src/svc/storage/card_gate.c
     src/svc/storage/storage_svc.c
     src/svc/model/model_svc.c
     src/svc/model/model_ui.c

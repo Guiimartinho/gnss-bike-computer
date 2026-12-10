@@ -75,6 +75,13 @@ static void tick_at(int64_t uptime_ms)
     sys_fsm_event(&fsm, SYS_EV_TICK, 0);
 }
 
+/** The cable in and the order of `$DWN,16` */
+static void to_msc(void)
+{
+    sys_fsm_event(&fsm, SYS_EV_VBUS, 1);
+    sys_fsm_event(&fsm, SYS_EV_CMD, APP_CMD_MSC);
+}
+
 static void test_it_starts_in_partida_and_publishes_it(void)
 {
     TEST_ASSERT_EQUAL(APP_SYS_BOOT, sys_fsm_state(&fsm));
@@ -236,7 +243,7 @@ static void test_a_battery_at_its_end_shuts_down(void)
 static void test_msc_has_no_automatic_power_off_but_accepts_shutdown(void)
 {
     to_on();
-    sys_fsm_event(&fsm, SYS_EV_CMD, APP_CMD_MSC);
+    to_msc();
     TEST_ASSERT_EQUAL(APP_SYS_MSC, sys_fsm_state(&fsm));
 
     tick_at(1000 + (2 * LIMIT_MS));
@@ -244,6 +251,67 @@ static void test_msc_has_no_automatic_power_off_but_accepts_shutdown(void)
 
     sys_fsm_event(&fsm, SYS_EV_CMD, APP_CMD_SHUTDOWN);
     TEST_ASSERT_EQUAL(APP_SYS_SHUTDOWN, sys_fsm_state(&fsm));
+}
+
+static void test_without_the_cable_the_disk_stays_inside(void)
+{
+    to_on();
+    sys_fsm_event(&fsm, SYS_EV_CMD, APP_CMD_MSC);
+
+    TEST_ASSERT_EQUAL(APP_SYS_ON, sys_fsm_state(&fsm));
+    TEST_ASSERT_EQUAL_UINT(2U, npublished);
+
+    /* the cable that comes and goes before the order changes nothing */
+    sys_fsm_event(&fsm, SYS_EV_VBUS, 1);
+    sys_fsm_event(&fsm, SYS_EV_VBUS, 0);
+    sys_fsm_event(&fsm, SYS_EV_CMD, APP_CMD_MSC);
+    TEST_ASSERT_EQUAL(APP_SYS_ON, sys_fsm_state(&fsm));
+}
+
+static void test_the_cable_leaving_brings_the_card_back(void)
+{
+    to_on();
+    to_msc();
+    TEST_ASSERT_EQUAL(APP_SYS_MSC, sys_fsm_state(&fsm));
+
+    /* the cable that shows up again, or a second order, keeps the disk out */
+    sys_fsm_event(&fsm, SYS_EV_VBUS, 1);
+    sys_fsm_event(&fsm, SYS_EV_CMD, APP_CMD_MSC);
+    TEST_ASSERT_EQUAL(APP_SYS_MSC, sys_fsm_state(&fsm));
+
+    sys_fsm_event(&fsm, SYS_EV_VBUS, 0);
+    TEST_ASSERT_EQUAL(APP_SYS_ON, sys_fsm_state(&fsm));
+    TEST_ASSERT_EQUAL_UINT(4U, npublished);
+    TEST_ASSERT_EQUAL(APP_SYS_BOOT, published[0]);
+    TEST_ASSERT_EQUAL(APP_SYS_ON, published[1]);
+    TEST_ASSERT_EQUAL(APP_SYS_MSC, published[2]);
+    TEST_ASSERT_EQUAL(APP_SYS_ON, published[3]);
+}
+
+static void test_the_time_on_the_usb_does_not_count_for_the_power_off(void)
+{
+    to_on();
+    to_msc();
+    tick_at(1000 + (2 * LIMIT_MS));
+
+    /* the 15 minutes start over when the card comes back */
+    sys_fsm_event(&fsm, SYS_EV_VBUS, 0);
+    tick_at(1000 + (3 * LIMIT_MS));
+    TEST_ASSERT_EQUAL(APP_SYS_ON, sys_fsm_state(&fsm));
+
+    tick_at(1000 + (3 * LIMIT_MS) + 1);
+    TEST_ASSERT_EQUAL(APP_SYS_SHUTDOWN, sys_fsm_state(&fsm));
+}
+
+static void test_a_shutdown_on_the_usb_keeps_the_charger(void)
+{
+    to_on();
+    to_msc();
+    sys_fsm_event(&fsm, SYS_EV_CMD, APP_CMD_SHUTDOWN);
+    ack_all();
+
+    TEST_ASSERT_EQUAL(APP_SYS_OFF, sys_fsm_state(&fsm));
+    TEST_ASSERT_TRUE(power_off_vbus);
 }
 
 static void test_a_shutdown_during_the_boot_is_taken(void)
@@ -315,7 +383,8 @@ static void test_the_power_key_is_taken_during_the_boot_and_in_msc(void)
 
     sys_fsm_init(&fsm, &ops, ALL_SVC);
     to_on();
-    sys_fsm_event(&fsm, SYS_EV_CMD, APP_CMD_MSC);
+    to_msc();
+    TEST_ASSERT_EQUAL(APP_SYS_MSC, sys_fsm_state(&fsm));
     sys_fsm_event(&fsm, SYS_EV_POWER_KEY, 0);
     TEST_ASSERT_EQUAL(APP_SYS_SHUTDOWN, sys_fsm_state(&fsm));
 }
@@ -354,6 +423,10 @@ int main(void)
     RUN_TEST(test_the_trainer_does_not_count_in_crs);
     RUN_TEST(test_a_battery_at_its_end_shuts_down);
     RUN_TEST(test_msc_has_no_automatic_power_off_but_accepts_shutdown);
+    RUN_TEST(test_without_the_cable_the_disk_stays_inside);
+    RUN_TEST(test_the_cable_leaving_brings_the_card_back);
+    RUN_TEST(test_the_time_on_the_usb_does_not_count_for_the_power_off);
+    RUN_TEST(test_a_shutdown_on_the_usb_keeps_the_charger);
     RUN_TEST(test_a_shutdown_during_the_boot_is_taken);
     RUN_TEST(test_commands_during_the_shutdown_do_not_restart_its_clock);
     RUN_TEST(test_only_the_services_of_the_mask_are_awaited);

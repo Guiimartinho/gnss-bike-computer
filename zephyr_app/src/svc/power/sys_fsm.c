@@ -120,7 +120,16 @@ static enum smf_state_result on_run(void *o)
         return SMF_EVENT_HANDLED;
     case SYS_EV_CMD:
         if (f->arg == APP_CMD_MSC) {
-            smf_set_state(SMF_CTX(f), &sys_states[S_MSC]);
+            /*
+             * The disk lives on the cable: without it there is no bus to
+             * show it on, and the way out of MSC (the cable leaving) could
+             * never come, so the order is refused and the ride goes on.
+             */
+            if (f->vbus) {
+                smf_set_state(SMF_CTX(f), &sys_states[S_MSC]);
+            } else {
+                LOG_WRN("USB disk refused: no cable");
+            }
             return SMF_EVENT_HANDLED;
         }
         break;
@@ -130,7 +139,12 @@ static enum smf_state_result on_run(void *o)
     return SMF_EVENT_PROPAGATE;
 }
 
-/* ---- MSC: the card is on the USB; the legacy leaves it by a reset --------- */
+/*
+ * ---- MSC: the card is on the USB ------------------------------------------
+ * The legacy only leaves it by a reset (`legacy/source/usb/usb_cdc.c:485`);
+ * here the cable leaving brings the card back (decision of 2026-12-10): the
+ * storage mounts it again and lists it again, and a new ride starts.
+ */
 
 static void msc_entry(void *o)
 {
@@ -139,7 +153,13 @@ static void msc_entry(void *o)
 
 static enum smf_state_result msc_run(void *o)
 {
-    (void)o;
+    struct sys_fsm *f = o;
+
+    if ((f->ev == SYS_EV_VBUS) && !f->vbus) {
+        LOG_INF("cable out: the card comes back");
+        smf_set_state(SMF_CTX(f), &sys_states[S_ON]);
+        return SMF_EVENT_HANDLED;
+    }
     return SMF_EVENT_PROPAGATE;
 }
 

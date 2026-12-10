@@ -475,7 +475,12 @@ struct app_dfu {
 
 struct app_storage_info {
     bool mounted;
-    uint16_t segments;          /**< segments loaded */
+    /**
+     * Bumped at each reading of the card: the boot, a file that arrived
+     * over Bluetooth, the card back from the PC. Whoever keeps something
+     * read from the card reads it again (the model, its segment list).
+     */
+    uint8_t gen;
     uint8_t nroutes;
     char route[APP_ROUTE_LIST_MAX][20];
     uint8_t nworkouts;          /**< structured sessions on the card (.WKT) */

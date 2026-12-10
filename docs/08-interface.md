@@ -113,7 +113,7 @@ flowchart LR
 - Árvore em `legacy/source/vue/Menuable.cpp:255-294`; cada página tem "Back" no índice 0 (`MenuObjects.cpp:135-139`).
 - O item selecionado recebe um retângulo arredondado em XOR: texto branco sobre barra preta (`img/menu1.png`).
 - FTP e peso gravam na hora, na FRAM (`UserSettings::writeConfig`).
-- Não há item de MSC: o modo USB Mass Storage entra por comando na serial.
+- Não há item de MSC: o modo USB Mass Storage entra por comando na serial (`$DWN,16`, só com o cabo) e sai quando o cabo sai; a tela pede para ejetar o disco antes.
 
 ### Notificações
 

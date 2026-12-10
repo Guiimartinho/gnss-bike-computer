@@ -3,9 +3,13 @@
  * @brief Storage service: the card, the activity log, segments and routes
  *
  * docs/16-arquitetura-firmware.md (Serviços, Armazenamento). The thread owns
- * the FatFs volume: it mounts the card (disk SD of the devicetree), loads
- * the segments, lists the routes and writes the activity log from the
- * points the model publishes, so no other thread waits on the card. The
+ * the FatFs volume: it mounts the card (disk SD of the devicetree), lists
+ * the routes and the workouts and writes the activity log from the points
+ * the model publishes, so no other thread waits on the card. Each reading
+ * of the card bumps `info.gen`, and the model reads the segment list again
+ * in its own thread, where the segments live. The card leaves the firmware
+ * to the PC (MSC) and at the shutdown only through `svc/card_gate.h`: the
+ * FIT of the ride first, then the unmount, then the word to the others. The
  * log keeps the legacy rhythm through sd_logger: one entry each 15 m, five
  * entries per write. Beside it, and only when CONFIG_GNSS_FIT is on, the
  * same points go into one **FIT** file per ride, which Strava, Garmin
@@ -27,16 +31,18 @@
 
 #include "app/app_channels.h"
 #include "app/app_svc.h"
+#include "svc/card_gate.h"
 #include "model/activity.h"
 #include "model/fit_encode.h"
 #include "model/sd_logger.h"
-#include "model/segment.h"
 
 LOG_MODULE_REGISTER(storage_svc, CONFIG_LOG_DEFAULT_LEVEL);
 
 /*
- * Deepest chain: segment_load_all() through FatFs to the SD SPI, about
- * 2.2 KB with a log call (CONFIG_STACK_USAGE, docs/05); 1 KB margin.
+ * Deepest chain: the start of the text log (sd_logger_start(),
+ * ensure_directory()) through FatFs to the flash, about 2.0 KB, with the
+ * mount close behind (CONFIG_STACK_USAGE on the board, docs/05,
+ * 2026-12-10); 1.5 KB margin.
  */
 #define STORAGE_STACK_SIZE  3584
 #define STORAGE_INBOX_LEN   16
@@ -63,8 +69,8 @@ static void storage_listener(const struct zbus_channel *chan)
     if (chan == &chan_system_cmd) {
         const struct app_system_cmd *cmd = zbus_chan_const_msg(chan);
 
-        if ((cmd->id != APP_CMD_FORMAT) && (cmd->id != APP_CMD_MSC) &&
-            (cmd->id != APP_CMD_STORAGE_RESCAN)) {
+        /* MSC comes as the system state, once the machine took it */
+        if ((cmd->id != APP_CMD_FORMAT) && (cmd->id != APP_CMD_STORAGE_RESCAN)) {
             return;
         }
     }
@@ -83,6 +89,10 @@ ZBUS_CHAN_ADD_OBS(chan_activity, storage_lis, 3);
 
 static sd_logger_t logger;
 static struct app_storage_info info;
+static struct card_gate gate;
+static struct app_activity last_act;    /**< the last totals the model sent */
+static bool shutting_down;
+static bool acked;
 
 #if defined(CONFIG_FAT_FILESYSTEM_ELM)
 
@@ -344,6 +354,11 @@ static void fit_stop(const struct app_activity *a)
 }
 
 /** What the ride is doing: laps, pauses and the end */
+static bool fit_is_open(void)
+{
+    return fit_open;
+}
+
 static void fit_activity(const struct app_activity *a)
 {
     if (a->finished) {
@@ -375,6 +390,8 @@ static void fit_activity(const struct app_activity *a)
 
 static void fit_point(const struct app_log_point *p) { ARG_UNUSED(p); }
 static void fit_activity(const struct app_activity *a) { ARG_UNUSED(a); }
+static void fit_stop(const struct app_activity *a) { ARG_UNUSED(a); }
+static bool fit_is_open(void) { return false; }
 
 #endif /* CONFIG_GNSS_FIT && CONFIG_FAT_FILESYSTEM_ELM */
 
@@ -410,6 +427,82 @@ static void on_point(const struct app_log_point *p)
     fit_point(p);
 }
 
+/** Read the card again: the lists here, the segments in the model (info.gen) */
+static void card_read(bool mount)
+{
+    if (mount) {
+        info.mounted = card_mount();
+    }
+    info.nroutes = 0U;
+    info.nworkouts = 0U;
+    if (info.mounted) {
+        list_routes();
+        info.gen++;
+    }
+    (void)app_publish(&chan_storage_info, &info);
+}
+
+/** The card goes: the last batch of the text log, the unmount, the word */
+static void card_release(void)
+{
+    if (sd_logger_is_active(&logger)) {
+        /* the last batch and the directory entry reach the card */
+        (void)sd_logger_stop(&logger);
+    }
+    if (info.mounted) {
+        card_unmount();
+        info.mounted = false;
+    }
+    /* the lists named files the PC may now change: the menus show none */
+    info.nroutes = 0U;
+    info.nworkouts = 0U;
+    (void)app_publish(&chan_storage_info, &info);
+    LOG_INF("card let go");
+}
+
+/** What the gate asked for, in its order; at the shutdown, the answer after it */
+static void run_gate(uint8_t acts)
+{
+    if ((acts & CARD_GATE_CLOSE_FIT) != 0U) {
+        LOG_WRN("FIT: the ride did not close in time, closed with the last totals");
+        fit_stop(&last_act);
+    }
+    if ((acts & CARD_GATE_RELEASE) != 0U) {
+        card_release();
+    }
+    if ((acts & CARD_GATE_MOUNT) != 0U) {
+        card_read(true);
+        LOG_INF("card back: %u routes, %u workouts", (unsigned int)info.nroutes,
+                (unsigned int)info.nworkouts);
+    }
+    if (shutting_down && !acked && (card_gate_state(&gate) == CARD_GATE_OUT)) {
+        acked = true;
+        struct app_shutdown_ack ack = {.svc = APP_SVC_STORAGE};
+
+        (void)app_publish(&chan_shutdown_ack, &ack);
+    }
+}
+
+static void on_system_state(uint8_t state)
+{
+    switch (state) {
+    case APP_SYS_SHUTDOWN:
+        shutting_down = true;
+        run_gate(card_gate_leave(&gate, fit_is_open(), k_uptime_get_32()));
+        break;
+    case APP_SYS_MSC:
+        /* the PC gets the card once the FIT of the ride is whole */
+        run_gate(card_gate_leave(&gate, fit_is_open(), k_uptime_get_32()));
+        break;
+    case APP_SYS_ON:
+        /* back from MSC: the cable left (sys_fsm.c) */
+        run_gate(card_gate_back(&gate));
+        break;
+    default:
+        break;
+    }
+}
+
 static void storage_thread(void *p1, void *p2, void *p3)
 {
     ARG_UNUSED(p1);
@@ -417,70 +510,51 @@ static void storage_thread(void *p1, void *p2, void *p3)
     ARG_UNUSED(p3);
 
     struct storage_msg msg;
-    bool done = false;
 
     (void)sd_logger_init(&logger);
-    info.mounted = card_mount();
-    if (info.mounted) {
-        int n = segment_load_all();
-
-        info.segments = (n > 0) ? (uint16_t)n : 0U;
-        list_routes();
-    }
-    (void)app_publish(&chan_storage_info, &info);
+    card_gate_init(&gate);
+    card_read(true);
 
     int wdt = app_wdt_add("storage");
 
     for (;;) {
-        if (app_inbox_get(&storage_inbox, &msg, wdt, APP_SVC_TICK_MS) != 0) {
-            continue;
-        }
-        if (msg.chan == &chan_log_point) {
-            if (!done) {
+        if (app_inbox_get(&storage_inbox, &msg, wdt, APP_SVC_TICK_MS) == 0) {
+            if (msg.chan == &chan_log_point) {
+                /* nothing is written once the card is out (on_point) */
                 on_point(&msg.u.point);
-            }
-        } else if (msg.chan == &chan_activity) {
-            if (!done) {
+            } else if (msg.chan == &chan_activity) {
+                last_act = msg.u.act;
                 fit_activity(&msg.u.act);
-            }
-        } else if (msg.chan == &chan_system_state) {
-            if ((msg.u.sys.state == APP_SYS_SHUTDOWN) && !done) {
-                /* the last batch and the directory entry reach the card */
-                done = true;
-                if (sd_logger_is_active(&logger)) {
-                    (void)sd_logger_stop(&logger);
+                if (msg.u.act.finished) {
+                    run_gate(card_gate_ride_closed(&gate));
                 }
-                if (info.mounted) {
-                    card_unmount();
-                }
-
-                struct app_shutdown_ack ack = {.svc = APP_SVC_STORAGE};
-
-                (void)app_publish(&chan_shutdown_ack, &ack);
-            }
-        } else if (msg.chan == &chan_system_cmd) {
-            if (msg.u.cmd.id == APP_CMD_STORAGE_RESCAN) {
-                /*
-                 * A route or a segment arrived over Bluetooth
-                 * (`rf/file_xfer.c`): list the storage again so the rider
-                 * finds it in the menu without a reset.
-                 */
-                if (info.mounted) {
-                    int n = segment_load_all();
-
-                    info.segments = (n > 0) ? (uint16_t)n : 0U;
-                    list_routes();
-                    (void)app_publish(&chan_storage_info, &info);
-                    LOG_INF("storage listed again: %u segments, %u routes",
-                            (unsigned int)info.segments, (unsigned int)info.nroutes);
+            } else if (msg.chan == &chan_system_state) {
+                on_system_state(msg.u.sys.state);
+            } else if (msg.chan == &chan_system_cmd) {
+                if (msg.u.cmd.id == APP_CMD_STORAGE_RESCAN) {
+                    /*
+                     * A route or a segment arrived over Bluetooth
+                     * (`rf/file_xfer.c`): read the card again so the rider
+                     * finds it in the menu without a reset.
+                     */
+                    if (info.mounted) {
+                        card_read(false);
+                        LOG_INF("storage listed again: %u routes, %u workouts",
+                                (unsigned int)info.nroutes, (unsigned int)info.nworkouts);
+                    }
+                } else {
+                    /* the format of the menu: not done yet (docs/10) */
+                    LOG_INF("storage command %u", msg.u.cmd.id);
                 }
             } else {
-                /* format and USB mass storage: the USB step */
-                LOG_INF("storage command %u", msg.u.cmd.id);
+                /* nothing else reaches this inbox */
             }
-        } else {
-            /* nothing else reaches this inbox */
         }
+        /*
+         * After every message too, not only on an empty inbox: a stream of
+         * points must not stretch the wait for the model.
+         */
+        run_gate(card_gate_tick(&gate, k_uptime_get_32()));
     }
 }
 

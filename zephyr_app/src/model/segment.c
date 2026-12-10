@@ -511,6 +511,12 @@ int segment_load_all(void)
     if (!is_initialized) {
         return (int)APP_ERR_NOT_INIT;
     }
+    /*
+     * The list read before goes first: the card may have changed since
+     * (a file over Bluetooth, the PC in MSC), and appending to the list
+     * doubled every segment at each reading after the first.
+     */
+    segment_unload_all();
 
     struct fs_dir_t dir;
     struct fs_dirent entry;

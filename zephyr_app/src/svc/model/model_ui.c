@@ -528,7 +528,7 @@ static void fill_settings(const struct model_ctx *ctx, ui_model_t *m)
     for (uint8_t i = 0U; i < UI_ALERTS; i++) {
         m->alerts.value[i] = alerts_get(&ctx->alerts, (enum alert_id)i).value;
     }
-    m->debug.seg_loaded = (ctx->storage.segments > 255U) ? 255U : (uint8_t)ctx->storage.segments;
+    m->debug.seg_loaded = (ctx->seg_count > 255U) ? 255U : (uint8_t)ctx->seg_count;
     (void)snprintf(m->debug.version, sizeof(m->debug.version), "%u.%u.%u",
                    (unsigned int)APP_VERSION_MAJOR, (unsigned int)APP_VERSION_MINOR,
                    (unsigned int)APP_VERSION_PATCH);

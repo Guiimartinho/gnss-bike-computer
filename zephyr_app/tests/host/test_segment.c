@@ -109,6 +109,26 @@ static void test_a_card_without_segments_loads_nothing(void)
     TEST_ASSERT_EQUAL_UINT16(0U, segment_get_total_count());
 }
 
+static void test_a_second_reading_gives_the_card_as_it_is_now(void)
+{
+    add_segment(BASE_LAT, BASE_LON, 30U, base_name);
+    TEST_ASSERT_EQUAL_INT(1, segment_load_all());
+
+    /* the card read again, as after a file over Bluetooth or the PC */
+    TEST_ASSERT_EQUAL_INT(1, segment_load_all());
+    TEST_ASSERT_EQUAL_UINT16(1U, segment_get_total_count());
+
+    /* a segment added in between counts once, with the one before */
+    add_segment(BASE_LAT + DEG_LAT(5000.0f), BASE_LON, 10U, NULL);
+    TEST_ASSERT_EQUAL_INT(2, segment_load_all());
+    TEST_ASSERT_EQUAL_UINT16(2U, segment_get_total_count());
+
+    /* and a card that lost its segments leaves none behind */
+    host_fs_reset();
+    TEST_ASSERT_EQUAL_INT(0, segment_load_all());
+    TEST_ASSERT_EQUAL_UINT16(0U, segment_get_total_count());
+}
+
 static void test_the_scan_takes_the_names_of_the_legacy(void)
 {
     add_segment(BASE_LAT, BASE_LON, 30U, base_name);
@@ -344,6 +364,7 @@ int main(void)
 {
     UNITY_BEGIN();
     RUN_TEST(test_a_card_without_segments_loads_nothing);
+    RUN_TEST(test_a_second_reading_gives_the_card_as_it_is_now);
     RUN_TEST(test_the_scan_takes_the_names_of_the_legacy);
     RUN_TEST(test_the_scan_does_not_open_the_files);
     RUN_TEST(test_a_segment_far_away_stays_closed);

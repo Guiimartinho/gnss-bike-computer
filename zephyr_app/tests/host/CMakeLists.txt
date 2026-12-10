@@ -151,6 +151,7 @@ gnss_add_test(test_battery SOURCES svc/power/battery.c)
 gnss_add_test(test_charge SOURCES svc/power/charge.c)
 gnss_add_test(test_solar SOURCES svc/power/solar.c)
 gnss_add_test(test_power_key SOURCES svc/power/power_key.c)
+gnss_add_test(test_card_gate SOURCES svc/storage/card_gate.c)
 gnss_add_test(test_power_scheduler
     SOURCES model/power_scheduler.c
     SUPPORT host_kernel.c)

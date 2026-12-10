@@ -56,6 +56,7 @@ struct usb_msg {
     union {
         struct app_system_state sys;
         struct app_power_status power;
+        bool card_out;          /**< chan_storage_info: the storage let the card go */
     } u;
 };
 
@@ -65,16 +66,23 @@ static void usb_listener(const struct zbus_channel *chan)
 {
     struct usb_msg msg = {.chan = chan};
 
-    if (zbus_chan_msg_size(chan) > sizeof(msg.u)) {
+    if (chan == &chan_storage_info) {
+        /* the lists of the card are not ours: only whether it is out */
+        const struct app_storage_info *info = zbus_chan_const_msg(chan);
+
+        msg.u.card_out = !info->mounted;
+    } else if (zbus_chan_msg_size(chan) > sizeof(msg.u)) {
         return;
+    } else {
+        (void)memcpy(&msg.u, zbus_chan_const_msg(chan), zbus_chan_msg_size(chan));
     }
-    (void)memcpy(&msg.u, zbus_chan_const_msg(chan), zbus_chan_msg_size(chan));
     app_inbox_put(&usb_inbox, &msg, "usb");
 }
 
 ZBUS_LISTENER_DEFINE(usb_lis, usb_listener);
 ZBUS_CHAN_ADD_OBS(chan_system_state, usb_lis, 3);
 ZBUS_CHAN_ADD_OBS(chan_power_status, usb_lis, 3);
+ZBUS_CHAN_ADD_OBS(chan_storage_info, usb_lis, 3);
 
 USBD_DEVICE_DEFINE(gnss_usbd, DEVICE_DT_GET(DT_NODELABEL(usbhs)), USB_VID, USB_PID);
 
@@ -100,6 +108,8 @@ static struct cmd_parser usb_parser;
 static bool usb_ready;
 static bool usb_running;
 static bool msc_on;
+static bool want_msc;           /**< the system is in MSC */
+static bool card_out;           /**< the storage unmounted the card */
 
 /* ---- the serial of the commands ------------------------------------------ */
 
@@ -260,17 +270,36 @@ static void usb_thread(void *p1, void *p2, void *p3)
         if (msg.chan == &chan_power_status) {
             /* the bus only exists while the cable is in */
             if (msg.u.power.vbus && !usb_running) {
-                usb_go(msc_on);
+                usb_go(want_msc && card_out);
             } else if (!msg.u.power.vbus && usb_running) {
                 usb_stop();
                 msc_on = false;
             } else {
                 /* nothing changed */
             }
-        } else if (msg.chan == &chan_system_state) {
-            if ((msg.u.sys.state == APP_SYS_MSC) && !msc_on) {
-                /* the storage service has unmounted by now */
+        } else if (msg.chan == &chan_storage_info) {
+            card_out = msg.u.card_out;
+            /*
+             * The PC gets the disk only once the storage let it go, with the
+             * FIT of the ride whole (`svc/card_gate.h`): until 2026-12-10 it
+             * went on the bus with the volume still mounted and written to.
+             */
+            if (want_msc && card_out && !msc_on) {
                 usb_go(true);
+            }
+        } else if (msg.chan == &chan_system_state) {
+            if (msg.u.sys.state == APP_SYS_MSC) {
+                want_msc = true;
+                if (card_out && !msc_on) {
+                    usb_go(true);
+                }
+            } else if (msg.u.sys.state == APP_SYS_ON) {
+                /*
+                 * Back from MSC only when the cable left (sys_fsm.c): its
+                 * own message takes the bus down, and the next cable brings
+                 * the serial alone.
+                 */
+                want_msc = false;
             } else if ((msg.u.sys.state == APP_SYS_SHUTDOWN) && !done) {
                 done = true;
                 usb_stop();

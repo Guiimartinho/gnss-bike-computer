@@ -74,7 +74,11 @@ typedef void (*seg_status_callback_t)(const segment_t *seg);
 app_err_t segment_init(void);
 
 /**
- * @brief Load segments from SD card
+ * @brief Read the segment list from the card, in place of the one there was
+ *
+ * The list read before is dropped first (segment_unload_all()), so a
+ * second reading gives the card as it is now and not the sum of both.
+ *
  * @return Number of segments loaded, or negative error code
  */
 int segment_load_all(void);

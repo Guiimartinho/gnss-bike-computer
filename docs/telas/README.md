@@ -341,7 +341,7 @@ Em todas as listas: esquerda e direita mudam o item (dão a volta nas pontas, co
 |---|---|
 | ![Modo USB em 8 cores](26_usb_cor.png) | ![Modo USB em preto e branco](26_usb_mono.png) |
 
-- **Quando:** o cartão aparece no computador como disco (MSC); o legacy não mostrava nada. Aviso de não desconectar.
+- **Quando:** o cartão aparece no computador como disco (MSC); o legacy não mostrava nada. Pede para ejetar o disco no computador e tirar o cabo, que é a saída do modo (até 2026-12-10, "Não desconecte", quando só um reset saía).
 
 ### 27 Desligando
 

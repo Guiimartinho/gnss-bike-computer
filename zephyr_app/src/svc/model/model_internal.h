@@ -73,6 +73,17 @@ struct model_ctx {
     struct app_phone_nav nav;
     struct app_pair_list pair;
     struct app_storage_info storage;
+    /**
+     * The segment list follows the card: read again in this thread when
+     * the storage reads the card (`storage.gen`), dropped while it is out.
+     */
+    uint16_t seg_count;
+    uint8_t seg_gen;                /**< the reading the list comes from */
+    /**
+     * The card is on the PC (MSC): the ride closed on the way in, nothing
+     * is recorded, and a new ride starts when the cable leaves.
+     */
+    bool in_msc;
     struct app_activity act;        /**< totals, auto-pause and laps (model/activity.h) */
     struct climb_list climbs;       /**< climbs of the loaded route (model/climb.h) */
     struct climb_state climb;       /**< where the rider is on the one ahead */
