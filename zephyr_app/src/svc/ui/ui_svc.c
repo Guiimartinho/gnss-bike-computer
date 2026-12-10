@@ -73,8 +73,6 @@ LOG_MODULE_REGISTER(ui_svc, CONFIG_LOG_DEFAULT_LEVEL);
 #if DT_NODE_EXISTS(DT_ALIAS(backlight)) && defined(CONFIG_PWM)
 #define UI_HAS_LIGHT 1
 static const struct pwm_dt_spec light_pwm = PWM_DT_SPEC_GET(DT_ALIAS(backlight));
-/* brightness, a starting point for the bench */
-#define UI_LIGHT_PCT        50U
 #else
 #define UI_HAS_LIGHT 0
 #endif
@@ -86,6 +84,10 @@ static const struct device *const light_supply = DEVICE_DT_GET(DT_ALIAS(backligh
 #else
 #define UI_HAS_LIGHT_SUPPLY 0
 #endif
+
+/* While the level of the light ramps, the loop turns this often: steps of
+ * 2 % at the ramp of backlight.h, too small to see */
+#define UI_LIGHT_RAMP_TICK_MS 50U
 
 BUILD_ASSERT(DT_NODE_HAS_STATUS_OKAY(UI_DISPLAY_NODE), "the interface needs a zephyr,display");
 /* The actions of the screens are the commands of the application, in the same order */
@@ -198,6 +200,7 @@ static bool in_msc;
 
 static backlight_t light;
 static bool light_shown;
+static uint16_t light_pm_shown;
 
 /* Light and theme asked by a screen, applied after the key is handled */
 static bool want_light_toggle;
@@ -250,33 +253,40 @@ static void on_action(ui_action_t action, int32_t arg, void *user)
     }
 }
 
-/** The light and the COM follow the state machine */
+/** The supply and the COM follow the state machine; the PWM follows the level */
 static void light_apply(void)
 {
     bool on = backlight_is_on(&light);
+    uint16_t pm = backlight_level_pm(&light);
 
-    if (on == light_shown) {
+    if ((on == light_shown) && (pm == light_pm_shown)) {
         return;
     }
-    light_shown = on;
 #if UI_HAS_LIGHT_SUPPLY
     /* supply up before the PWM, down after it */
-    if (on && device_is_ready(light_supply)) {
+    if (on && !light_shown && device_is_ready(light_supply)) {
         (void)regulator_enable(light_supply);
     }
 #endif
 #if UI_HAS_LIGHT
-    (void)pwm_set_pulse_dt(&light_pwm, on ? ((light_pwm.period * UI_LIGHT_PCT) / 100U) : 0U);
+    if (pm != light_pm_shown) {
+        (void)pwm_set_pulse_dt(&light_pwm,
+                               (uint32_t)(((uint64_t)light_pwm.period * pm) / 1000U));
+    }
 #endif
+    light_pm_shown = pm;
 #if UI_HAS_LIGHT_SUPPLY
-    if (!on && device_is_ready(light_supply)) {
+    if (!on && light_shown && device_is_ready(light_supply)) {
         (void)regulator_disable(light_supply);
     }
 #endif
+    if (on != light_shown) {
 #if defined(CONFIG_MEMLCD)
-    (void)memlcd_set_com_hz(display, on ? UI_COM_HZ_LIGHT : UI_COM_HZ_DARK);
+        (void)memlcd_set_com_hz(display, on ? UI_COM_HZ_LIGHT : UI_COM_HZ_DARK);
 #endif
-    LOG_DBG("light %s", on ? "on" : "off");
+        LOG_DBG("light %s", on ? "on" : "off");
+    }
+    light_shown = on;
 }
 
 /** Light and theme toggled by a screen: after ui_key(), not inside it */
@@ -481,6 +491,9 @@ static void ui_thread(void *p1, void *p2, void *p3)
 
         if (wait > APP_SVC_TICK_MS) {
             wait = APP_SVC_TICK_MS;
+        }
+        if (!backlight_settled(&light) && (wait > UI_LIGHT_RAMP_TICK_MS)) {
+            wait = UI_LIGHT_RAMP_TICK_MS;
         }
         if (app_inbox_get(&ui_inbox, &msg, wdt, wait) == 0) {
             handle(&msg, k_uptime_get_32());

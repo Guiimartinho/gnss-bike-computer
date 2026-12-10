@@ -384,13 +384,18 @@ stateDiagram-v2
 
 Nova: a V3 não tem luz. O OPT3001 decide "pouca luz", com histerese para não piscar; limite, tempo e brilho (PWM) se ajustam na bancada. Com a luz acesa, a ficha do JDI pede o COM perto de 60 Hz; como o COM é metade do EXTCOMIN (até 70 e 140 Hz na ficha), o EXTCOMIN vai a cerca de 120 Hz, e volta a 1 Hz com a luz apagada. Na Sharp da [lista de compras](19-lista-de-compras.md#display), a luz é o filme frontal da Azumo (10 mA), alimentado pela LDSW2 em 3,3 V; a frequência do EXTCOMIN com a luz acesa se acerta na bancada, dentro da faixa da ficha da Sharp.
 
-**Pendente, a pedido do dono (2026-12-10): o brilho acompanhar a luz ambiente.** Hoje a luz só acende e apaga: no modo automático, ela acende abaixo de 20 lux e apaga acima de 50 (`BACKLIGHT_DARK_LUX` e `BACKLIGHT_BRIGHT_LUX`), e acesa fica sempre em 50 % de PWM (`UI_LIGHT_PCT`, em `src/svc/ui/ui_svc.c`). Falta:
+**O brilho acompanha a luz ambiente** (desde 2026-12-10, a pedido do dono). Acesa, a luz não fica num nível fixo: uma curva dá o nível para a luz ambiente filtrada, e o nível chega lá por uma rampa, sem degraus.
 
-- no modo automático, uma curva de lux para PWM: fraca no escuro total, para não ofuscar à noite, e mais forte no fim de tarde, com a mudança suavizada, sem degraus;
-- um fator de calibração da janela de TPU translúcido sobre o OPT3001 na leitura em lux, valendo 1 até ser medido na bancada, porque o TPU impresso sai leitoso e muda a leitura ([revisão da caixa](../hardware_gnssbike/12-revisao-da-caixa.md#o-teclado-em-tpu-impresso));
-- os casos novos no `test_backlight`, e este documento e o [18](18-interface-telas.md) atualizados.
+| Luz ambiente (lux) | 0 | 1 | 5 | 20 | 50 ou mais |
+|---|---|---|---|---|---|
+| Nível (% do PWM) | 10 | 15 | 30 | 60 | 90 |
 
-A placa e a caixa não mudam: o PWM do `Q401` aceita qualquer nível, e a janela já fica sobre o sensor. A curva e o fator se acertam na bancada; nada disso foi testado na placa.
+- **A curva** (`backlight_curve_pm()`, em milésimos do período do PWM) liga os pontos em linha reta: fraca no escuro total, onde o olho está adaptado e a tela forte ofusca; mais forte perto dos 50 lux, onde a luz disputa com o céu. Acima de 50 lux a luz automática apaga, e uma tecla acende no nível de cima, 90 %.
+- **A luz ambiente filtrada:** cada leitura (1 Hz) entra com peso de um quarto; acender e apagar continuam olhando a leitura em si. Leitura negativa ou que não é número é ignorada; acima de 100.000 lux, cortada.
+- **A rampa:** acender vai direto ao nível; acesa, o nível anda até 40 % por segundo, e a thread `ui` gira a cada 50 ms enquanto ele anda, em passos de 2 %; um passo atrasado anda no máximo o de 100 ms; apagar é na hora. Antes da primeira leitura, o nível é o de antes, 50 %.
+- **A janela do sensor:** o OPT3001 lê através da janela de TPU translúcido do teclado, que sai leitoso e segura parte da luz ([revisão da caixa](../hardware_gnssbike/12-revisao-da-caixa.md#o-teclado-em-tpu-impresso)). O serviço de sensores multiplica a leitura por `CONFIG_GNSS_LIGHT_WINDOW_PERMILLE` / 1000, que vale 1000 até a janela ser medida na bancada contra um luxímetro.
+
+A placa e a caixa não mudaram: o PWM do `Q401` aceita qualquer nível, e a janela já fica sobre o sensor. A curva, a rampa e o fator são pontos de partida para a bancada; o `test_backlight` tem 29 casos, e nada disso foi testado na placa.
 
 ## Partida e desligamento
 

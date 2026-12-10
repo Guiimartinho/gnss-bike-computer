@@ -54,7 +54,7 @@ Registro que saiu do [`CLAUDE.md`](../../CLAUDE.md) em 2026-10-16 (era a seção
   - **Decisão do dono, no mesmo dia:** a carga pelo USB cai para 400 mA. É o `current-microamp` do carregador no devicetree da placa e do DK, sem mudar a placa (dimensionada para 600); o `IChgTerm` do MAX17262 acompanha o fim de carga do nPM1300, 10 % da corrente: 40 mA. A carga passa de cerca de 3,7 h para 5,0 h.
   - **O manual de montagem** (`tools/docs/assembly_manual.py`) é da caixa de 2026-10-26 e quebra com a nova (`CHANFRO_Y`): refazer ou aposentar, decisão do dono; a montagem de hoje está no 13.
   - **A documentação com a caixa nova:** o README, o README do hardware e o da caixa, o 13 da proposta, o 04 e o 12 mostram as vistas novas e a animação da montagem; os avisos de placa não fabricada (README, 04, 08) dizem que ela chegou, e o chicote de seis módulos (06, docs/12) ficou marcado como o da caixa de 2026-10-26.
-  - **Pendente, a pedido do dono:** o brilho da luz da tela acompanhar a luz ambiente. A placa (OPT3001 `U505`, luz pelo `Q401` com PWM) e a caixa (janela de TPU translúcido sobre o sensor) já servem; o firmware só acende a luz abaixo de 20 lux e apaga acima de 50, sempre em 50 % de PWM. Falta a curva de lux para PWM no modo automático, suavizada, o fator de calibração da janela na leitura em lux (1 até ser medido na bancada) e os casos no `test_backlight`; detalhe no [16](../../docs/16-arquitetura-firmware.md#luz-do-display).
+  - **Feito no mesmo dia, a pedido do dono:** o brilho da luz da tela segue a luz ambiente, por uma curva com rampa, e a leitura do OPT3001 passa pelo fator da janela (`CONFIG_GNSS_LIGHT_WINDOW_PERMILLE`, 1000 até ser medido); [16](../../docs/16-arquitetura-firmware.md#luz-do-display). Não testado na placa.
   - **A seguir:** o pedido das peças de prova, pelo dono.
 - **Em aberto da fase 6:** o teste com cabo (o `$QRY` foi respondido em 2026-09-23).
 - **Ordem proposta do que falta:**
@@ -64,7 +64,7 @@ flowchart LR
     A["1 · base de execução<br/>feito: serviços, zbus, SMF, watchdog, auto-off, GNSS por UBX<br/>feito: board própria<br/>falta: esquemático e placa física"] --> B["2 · fidelidade<br/>Kalman, potência,<br/>distância, FDIR"]
     B --> C["3 · armazenamento<br/>SD, formatos, segmentos"]
     C --> D["4 · rádio<br/>BLE central, ANT+"]
-    D --> E["5 · interface<br/>feito: telas LVGL, driver da tela,<br/>thread, teclas e luz<br/>falta: mapa e segmentos, painel,<br/>brilho pela luz ambiente"]
+    D --> E["5 · interface<br/>feito: telas LVGL, driver da tela,<br/>thread, teclas e luz<br/>falta: mapa e segmentos, painel"]
     E --> F["6 · comandos e USB"]
     F --> G["7 · extras<br/>Komoot, LNS, EPO, WS2812"]
 ```

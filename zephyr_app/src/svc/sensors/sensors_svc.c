@@ -201,7 +201,12 @@ static void publish_second(bool have_imu, bool have_mag, bool have_light)
 
         if ((sensor_sample_fetch(light) == 0) &&
             (sensor_channel_get(light, SENSOR_CHAN_LIGHT, &lux) == 0)) {
-            struct app_ambient m = {.lux = sensor_value_to_float(&lux)};
+            /* what the sensor reads behind the keypad window, back to the
+             * ambient light (Kconfig GNSS_LIGHT_WINDOW_PERMILLE, bench) */
+            struct app_ambient m = {
+                .lux = sensor_value_to_float(&lux) *
+                       ((float)CONFIG_GNSS_LIGHT_WINDOW_PERMILLE / 1000.0f),
+            };
 
             (void)app_publish(&chan_ambient, &m);
         }
