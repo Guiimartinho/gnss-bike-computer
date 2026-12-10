@@ -30,6 +30,9 @@
 #include "model/workout.h"
 #include "model_internal.h"
 
+/* the alert page reads one value per alert of the model (model/alerts.h) */
+BUILD_ASSERT(UI_ALERTS <= (unsigned int)ALERT_COUNT, "the alert page shows more alerts than the model has");
+
 uint32_t model_time_of_day(const struct model_ctx *ctx)
 {
     if (!ctx->have_fix_msg || !ctx->fix.time_valid) {
@@ -512,7 +515,7 @@ static void fill_settings(const struct model_ctx *ctx, ui_model_t *m)
         m->workouts.name[i][UI_NAME_LEN - 1U] = '\0';
     }
     /* what the rider asked to be told about (model/alerts.h) */
-    for (uint8_t i = 0U; (i < UI_ALERTS) && (i < ALERT_COUNT); i++) {
+    for (uint8_t i = 0U; i < UI_ALERTS; i++) {
         m->alerts.value[i] = alerts_get(&ctx->alerts, (enum alert_id)i).value;
     }
     m->debug.seg_loaded = (ctx->storage.segments > 255U) ? 255U : (uint8_t)ctx->storage.segments;

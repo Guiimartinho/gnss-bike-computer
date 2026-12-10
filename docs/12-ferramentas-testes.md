@@ -122,7 +122,7 @@ STEPS="asan coverage" COV_FILTER=backlight bash tools/fw/container/remote_check.
 
 O script cria a imagem e o container se faltarem, manda uma vez os headers do Zephyr e o SMF do NCS, manda o código como está no disco (os arquivos rastreados e os novos, sem os ignorados) e roda o `tools/fw/container/check.sh` lá dentro. `COV_FILTER` e `CPPCHECK_FILTER` listam a cobertura e os achados dos arquivos cujo caminho casa com a expressão. O endereço do servidor e a chave ficam em `.claude/local/servidor-linux.env`, fora do git, porque o repositório é público. Na máquina Windows do dono nada muda: sem WSL e sem Docker local.
 
-Primeira medida, em 2026-12-10: os 53 conjuntos limpos no ASan, no UBSan e no Valgrind; cobertura de 87,4 % das linhas e 75,1 % dos desvios nos 53 arquivos de `src` e `modules` que os testes compilam; 16 achados do cppcheck 2.13, tratados à parte.
+Primeira medida, em 2026-12-10: os 53 conjuntos limpos no ASan, no UBSan e no Valgrind; cobertura de 87,4 % das linhas e 75,1 % dos desvios nos 53 arquivos de `src` e `modules` que os testes compilam; 16 achados do cppcheck 2.13. Dois eram reais e foram corrigidos no mesmo dia: um deslocamento de valor negativo no `ble_fec_client.c` e uma condição sempre verdadeira no `model_ui.c`, que virou `BUILD_ASSERT`. Os 14 que ficam são falsos positivos: macros do Zephyr e do LVGL que o cppcheck não expande, o parâmetro `conn` dos callbacks do Bluetooth, cuja assinatura vem da API, e o `user_settings_load()`, que só escreve no parâmetro com `CONFIG_SETTINGS`.
 
 ## Renderizador de telas
 
