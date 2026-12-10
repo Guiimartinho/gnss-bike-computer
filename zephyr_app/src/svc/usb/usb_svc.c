@@ -39,8 +39,13 @@
 
 LOG_MODULE_REGISTER(usb_svc, CONFIG_LOG_DEFAULT_LEVEL);
 
-/* the thread only reads characters and publishes: the parser is the deepest */
-#define USB_STACK_SIZE      2048
+/*
+ * The deepest chain is a $QRY listing the card from here: app_cmd_handle()
+ * walks the root through FatFs down to the SPI of the flash, about 1.2 KB
+ * measured on 2026-12-10 (docs/05). 2048 B left 0.8 KB, under the 1 KB of
+ * the project; the parser and the zbus are shallower.
+ */
+#define USB_STACK_SIZE      2560
 #define USB_INBOX_LEN       8
 
 /*
