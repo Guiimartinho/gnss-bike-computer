@@ -317,6 +317,12 @@ Revisão completa de 2026-09-18: análise do legacy e do port, migração para o
 
 ### Mudado
 
+- **O gerador da caixa desenha as 11 decisões do lado de fora** (2026-12-10), em 60,2 × 111 × 18 mm ([12, o redesenho](hardware_gnssbike/12-revisao-da-caixa.md#o-redesenho-no-gerador-2026-12-10)). Nada foi impresso.
+  - **O tamanho:** a largura caiu de 68 para 60,2, com a área ativa da tela no meio da caixa (a opção C do dono). O comprimento foi para 111, para a língua da junta passar livre da ponta da placa, dos cantos da tela e do `J101`.
+  - **As peças:** lente de vidro de 0,7 no rebaixo da face; teclado de TPU preto com janelas translúcidas, prensado por um quadro de PA11 com friso e com um pino sobre cada chave; só os dois painéis da faceta; junta de espuma de silicone de 3,2 num canal de 3,5, apertada 30 % até o batente; tampão de TPU com anéis e alça em T; ePTFE nos respiros; o macho Garmin no fundo.
+  - **A torre vedada:** a junta não coube por dentro da torre do canto esquerdo do USB-C, porque a placa passa a 3,5 mm dela. Por decisão do dono em 2026-12-10, essa torre fica dentro da junta, com parafuso de vedação; as outras três ficam fora.
+  - **As regras:** o `caixa_cad.py` cumpre 19 regras, sem nenhuma violada na caixa (o plugue do `J102` sobre o `R114` e o `R606` segue como achado da placa), e grava os STL, STEP e DXF. O `dry_run_caixa.py` cumpre as 12 regras de retângulos, e a CX6 passou a medir quanto a capa de um cabo USB-C entra na abertura (3,3 mm). O PDF da caixa foi refeito. A animação da montagem ainda é a da caixa de 2026-10-26.
+  - **Os cupons:** a caixinha da junta usa as medidas e o caminho da junta da caixa, com a torre vedada, e os pinos do teclado usam a guia de 2,5 da caixa.
 - **O gerador da caixa desenha a caixa arredondada do conceito** (2026-12-09), o passo 3 do redesenho da [parte 12](hardware_gnssbike/12-revisao-da-caixa.md#o-conceito):
   - **O formato:** a caixa tem 68 × 106 × 17,15 mm, com a faceta até 18,05. A tampa de 0,8 mm é o lábio sobre o vidro, a célula fica sobre fita de 0,15 e os cantos têm raio de 10. O chanfro dá a volta no topo, regrado de um pé nivelado: 10 mm a 45° nos módulos, 5,5 ao lado da faceta e 1,2 nas pontas. Os raios são de 1,0 na aresta de cima, 1,2 no pé do chanfro e 2,0 no fundo.
   - **As peças:** a partição é um plano só, a tampa é uma capa funda e a faceta virou um platô de 0,9 mm da tampa, sem pinos. O tampão do USB-C fica rente à ponta inclinada, com uma covinha para a unha.

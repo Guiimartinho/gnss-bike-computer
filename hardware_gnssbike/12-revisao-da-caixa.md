@@ -1128,7 +1128,7 @@ Decididas pelo dono em 2026-12-09, depois da análise.
 | 6 · USB-C | tampão de silicone com alça presa em T | **tampão impresso em TPU, com a alça presa em T** |
 | 7 · respiros | ePTFE: acústico no buzzer, de pressão de vazão alta no barômetro | **como recomendado** |
 | 8 · junta | macho e fêmea com batente e espuma de silicone | **como recomendado** |
-| 9 · parafusos | junta por dentro das bossas, sem vedação neles | **como recomendado** |
+| 9 · parafusos | junta por dentro das bossas, sem vedação neles | **como recomendado**; em 2026-12-10, a torre do canto esquerdo do USB-C passou para dentro da junta, com parafuso de vedação ([o redesenho](#o-redesenho-no-gerador-2026-12-10)) |
 | 10 · encaixe Garmin | as seis medidas de um suporte real e os cupons | **os cupons, provados no suporte do dono, sem paquímetro** |
 | 11 · material | MJF PA11 preto na JLC3DP, com um primeiro pedido de prova | **o fornecedor é do dono; o material e o pedido de prova, como recomendado** |
 
@@ -1174,23 +1174,27 @@ responde.
 |---|---|---|---|
 | macho Garmin | `garmin-<ponta>-<aba>.stl`, 12 tamanhos: pontas de Ø 28,0, 28,3 e 28,6, abas de 1,4, 1,5, 1,6 e 1,75 | PA11 e PA12, com o eixo do macho no Z da máquina, como a caixa | 12 de cada |
 | caixinha da junta | `junta-concha.stl`, `junta-tampa.stl` (tampa A) | PA11 | 1 |
-| anel da junta | `junta-espuma.dxf`, anel de 2,0 mm | espuma de silicone de células fechadas de 1,6 mm (1/16"), cortada | 2 |
+| anel da junta | `junta-espuma.dxf`, anel de 2,0 mm | espuma de silicone de células fechadas de 3,2 mm (1/8"), cortada | 2 |
 | tampa do teclado | `teclado-tampa.stl` (tampa B, na mesma concha) | PA11 | 1 |
 | teclado | `teclado-preto.stl` e `teclado-translucido.stl`, no mesmo referencial | TPU preto e TPU translúcido, numa impressora de dois bicos ou de troca de ferramenta, deitado no fundo, sem suporte | 1 |
 | quadro e pinos | `teclado-quadro.stl`, `teclado-pinos.stl` (3 num galho) | PA11 | 1 |
-| parafusos | — | M2 × 8 autoatarraxante de cabeça panela (4) e M2 × 5 (2) | 6 |
+| parafusos | — | M2 × 8 autoatarraxante de cabeça panela (3), M2 × 8 de vedação, com anel sob a cabeça (1), e M2 × 5 (2) | 6 |
 
 Os números que o script confere:
 - **Encaixe:** o corpo do macho tem Ø 24,9 e 3,0 mm de altura, como o do
   chadkirby. A aba tem 10,5 mm de largura, entre lados paralelos. A aba mais
   grossa deixa um vão mais estreito sob ela para o lábio do suporte: de
   1,6 mm, com a aba de 1,4, a 1,25 mm, com a de 1,75.
-- **Junta:** a canaleta tem 2,2 × 2,4 mm, e o ressalto tem 1,4 de largura e
-  1,28 de altura. O ressalto aperta a espuma de 1,6 até 1,12 mm, ou 30 %,
-  e o batente de nylon na borda de fora fixa esse aperto. Com ± 0,3 mm na
-  canaleta, o aperto fica entre 11 e 49 %. As bossas dos quatro parafusos
-  descem em poços murados, e o caminho da junta contorna cada poço por
-  dentro, com 1,0 mm de parede.
+- **Junta:** desde 2026-12-10 o cupom usa as medidas e o caminho da junta
+  da própria caixa; até então a espuma era de 1,6 num canal de 2,4. A
+  canaleta tem 2,2 × 3,5 mm, e o ressalto tem 1,4 de largura e 1,26 de
+  altura. O ressalto aperta a espuma de 3,2 até 2,24 mm, ou 30 %, e o
+  batente de nylon na borda de fora fixa esse aperto. Com a tolerância do
+  MJF em z na canaleta e no ressalto (± 0,59 mm em quadratura), o aperto
+  fica entre 11 e 49 %. Três bossas descem em poços murados, e o caminho da
+  junta contorna cada poço por dentro, com 1,0 mm de parede e curvas de
+  raio 2,5. A quarta fica dentro da junta, como a do canto esquerdo do
+  USB-C na caixa, e leva o parafuso de vedação.
 - **Teclado:**
   - **Posições:** as teclas, as janelas do `D103`, do `D104` e do `D601` e a
     do sensor de luz ficam onde a placa as põe.
@@ -1199,7 +1203,9 @@ Os números que o script confere:
   - **Membranas:** cada tecla tem a sua (0,6, 0,8 e 1,0 mm) e o lado da tela
     vira dobradiça.
   - **Quadro:** o friso aperta a borda da manta 0,3 mm contra a tampa.
-  - **Pinos:** cada pino tem 2,35 mm da chave à manta.
+  - **Pinos:** cada pino tem 2,35 mm da chave à manta, numa guia de 2,5 e
+    com a cabeça num alojamento de 3,5, como na caixa (2,3 e 3,4 até
+    2026-12-10).
   - **Conferências:** as oito peças montadas não se cruzam, e o teclado de
     TPU imprime sem suporte.
 
@@ -1210,8 +1216,9 @@ Os testes, na ordem:
    - **Orientação:** com o cupom travado, a seta tem de apontar para a frente
      da bicicleta. Se apontar para o lado, o macho gira 90° na caixa.
 2. **Junta.** Corte o anel, ponha-o na canaleta e um lenço de papel seco
-   dentro. Feche com os quatro M2 × 8 e mergulhe pelo menos 30 cm por
-   30 min (o IPX7 pede 1 m). A borda de fora da tampa tem de assentar no
+   dentro. Feche com os três M2 × 8 nas torres de fora e o de vedação na
+   torre de dentro da junta, e mergulhe pelo menos 30 cm por 30 min (o IPX7
+   pede 1 m). A borda de fora da tampa tem de assentar no
    batente sem fresta. O lenço tem de sair seco.
 3. **Teclado.**
    - **Montagem:** cole três TS-1088R nas marcas do suporte da concha. Monte
@@ -1224,14 +1231,61 @@ Os testes, na ordem:
    - **Água:** repita o mergulho do teste 2. Se só o teclado vazar, a junta
      já está provada.
 
+### O redesenho no gerador (2026-12-10)
+
+O gerador desenha agora a caixa com as 11 decisões, e ela passa nas regras
+dos sólidos. **Nada foi impresso.**
+
+| Item | Como ficou |
+|---|---|
+| Tamanho | **60,2 × 111 × 18 mm**. A largura é a da opção C do dono, com a área ativa da tela no meio da caixa (a placa fica 3,07 mm à esquerda do meio). O comprimento cresceu para a junta (abaixo) |
+| 1 · lente | vidro de 0,7 sobre fita de 0,15, num rebaixo de 0,85 da face, rente a ela; borda preta 1,4 mm além da janela; o lábio sob a lente fica com 0,8 |
+| 2 a 4 · teclado | manta de TPU de 1,0 em L, prensada contra a tampa pelo friso de um quadro de PA11 com dois M2 × 5; três capas de 4,6 × 3,5, 1,0 acima da face e 0,5 além das chaves; membranas de 0,6, 0,8 e 1,0; um pino de 2,0 solto no quadro entre a manta e cada chave; janelas de TPU translúcido sobre o `D103`, o `D104`, o `D601` e o `U505`, cada uma sobre um tubo de luz do quadro |
+| 5 · painéis | os dois módulos da faceta; os quatro dos chanfros saíram |
+| 6 · USB-C | tampão de TPU rente à face, com dois anéis de 0,3 × 0,5 e a alça presa em T numa fenda do fundo |
+| 7 · respiros | ePTFE adesivo sobre os furos do buzzer e do barômetro, num rebaixo de 0,4 por dentro |
+| 8 · junta | espuma de silicone de 3,2 × 2,0 num canal de 2,2 × 3,5, apertada 30 % pela língua da tampa até o batente. Com a tolerância do MJF em z na canaleta e na língua (± 0,59 em quadratura), o aperto fica entre 11 e 49 %. Com a espuma de 1,6 do cupom de 2026-12-09, a mesma tolerância levaria o aperto para fora da faixa de 10 a 50 % |
+| 9 · parafusos | três torres fora da junta, que desvia por dentro delas com curvas de raio 2,5; a do canto esquerdo do USB-C fica dentro dela, com parafuso de vedação (abaixo) |
+| 10 · encaixe Garmin | o macho no meio do fundo, com as medidas do meio dos cupons (pontas de 28,3, abas de 1,5) até o dono escolher o dele |
+
+**A torre vedada.** A junta por dentro das quatro torres, como o item 9
+recomendava, não coube no canto esquerdo do USB-C. A borda esquerda da placa
+passa a 3,5 mm do centro daquela torre, e a língua da tampa, no desvio da
+junta em volta dela, chega a 5,8 mm do centro. Mais comprimento de caixa não
+resolve, porque o aperto é na largura. Em 2026-12-10 o dono escolheu a
+alternativa do item 9 só para essa torre: ela fica dentro da junta, com
+bossa de 4,5, e o parafuso dela é de vedação, com anel sob a cabeça num
+assento liso, como o Seelskrew M2. As outras três ficam fora da junta, sem
+vedação. O cupom da junta tem a mesma torre e o mesmo parafuso.
+
+**O comprimento.** A face de dentro da língua fica a 3,0 mm da pele em
+toda a volta, e a tampa desce com ela na montagem. Para a língua passar livre
+da ponta da placa (0,76 mm), dos cantos da tela (0,32) e do `J101` (0,30), a
+caixa cresceu de 107,4 (a primeira passada da opção C) para 111 mm: 2,34 na
+ponta de cima e 1,26 na do USB-C, onde a placa fica a 1,76 da parede. A
+boca do `J101` ficou 1,2 mm para dentro da face de dentro da parede, e a
+capa de um cabo entra 3,3 mm na abertura até ela, contra cerca de 2,0 antes.
+A abertura tem o tamanho da capa da USB-IF (12,35 × 6,5), mas um cabo de
+capa maior perto da ponta não assenta: os cabos do dono vão para o teste de
+bancada.
+
+**As regras.** O `caixa_cad.py` cumpre 19 regras, nenhuma violada na caixa,
+deixa 4 a conferir e grava os arquivos para imprimir. A única violada é da
+placa: o plugue do `J102` sobre o `R114` e o `R606`
+([parte 11](#11--a-caixa-montada-em-sólidos)). O
+`dry_run_caixa.py` cumpre 12 regras, nenhuma violada, e deixa 1 sem medir,
+a da bancada. A CX6 media a boca do `J101` contra um máximo de 1,0 mm da
+parede, um limite do tempo do entalhe de 10 × 4,2, quando a capa não
+entrava. Desde 2026-10-26 a abertura tem o tamanho da capa, e a regra passou
+a medir quanto a capa entra.
+
 ### A ordem agora
 
 1. O primeiro pedido, com as peças de prova acima, no fornecedor do dono.
-2. O redesenho no gerador com as 11 decisões, a partir do gerador em
-   andamento, que ainda tem os seis painéis. A largura cai de 68 para 56 a
-   60 mm, e a face sobe para perto de 18 mm com a lente, no lugar dos 17,2
-   da [parte 12](#decisões-do-dono). O teclado, a junta e o encaixe saem das
-   peças de prova, e as medidas que elas escolherem entram depois.
-3. As regras, a animação e os documentos, como nos passos 2 a 5 da ordem da
-   parte 12. A tolerância parte das fichas da HP até o fornecedor do dono
-   dar a dele.
+   Desde 2026-12-10 elas têm a junta da caixa: a espuma de 3,2 e a torre
+   vedada.
+2. A animação e o [13](13-montagem-da-caixa.md) com a montagem da caixa
+   nova; as imagens da montagem ainda são da caixa de 2026-10-26.
+3. As medidas que as peças de prova escolherem (a membrana, o macho Garmin,
+   o comprimento do pino) entram no gerador. A tolerância parte das fichas
+   da HP até o fornecedor do dono dar a dele.

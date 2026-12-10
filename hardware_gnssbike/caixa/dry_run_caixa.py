@@ -77,11 +77,14 @@ def _x_max_em_z(pol, z) -> float:
 
 def teto(cx: C.Caixa, r) -> float:
     """The lid's underside over a plan rectangle: the plate's, or lower
-    where a pad or the facet's pockets' floor hangs under it."""
+    where the keypad's frame (under its sheet, since 2026-12-09) or the
+    facet's pockets' floor hangs under it. The frame's light channels come
+    down to 0,3 over what is under them by construction, and the solids'
+    rules (caixa_cad CC3) measure them."""
     z = C.TAMPA_Z0
-    for x0, y0, x1, y1, prof in cx.almofadas:
-        if _cruza(r, (x0, y0, x1, y1)):
-            z = min(z, C.TAMPA_Z0 - prof)
+    for m in cx.mantas:
+        if _cruza(r, m):
+            z = min(z, C.Z_QUADRO0)
     if _cruza(r, cx.cobertura_faceta):
         z = min(z, C.T_C + C.FACETA_SOBE - C.COBERTURA_ESP - C.MODULO_BOLSO - C.FACETA_FUNDO)
     return z
@@ -172,39 +175,44 @@ def regras(cx: C.Caixa, r: Relatorio) -> None:
         r.ok("CX3", f"nenhuma peca sob o display passa de {C.DISPLAY_VAO - FOLGA_TAMPA:.1f} mm, e nenhuma "
                     f"sob a barra do Azumo ({teto_barra - C.PLACA_Z1:.2f} mm sobre a placa)")
 
-    # ---- CX4: keys
+    # ---- CX4: keys (items 2 to 4 of 2026-12-09): a TPU cap over each
+    # switch, TECLA_DESLOC off it away from the display, in a hole of the lid
+    # that the keypad's sheet closes from below, its edge clear of the
+    # frame's ridge; a nylon pin from the plunger to the sheet, in a guide of
+    # the frame, which stands over the switch
     if not cx.teclas:
         r.falha("CX4", "a placa nao tem tecla nenhuma para a tampa alcancar")
     else:
-        erros = []
+        erros, margens = [], []
         for (sx, sy), (kx, ky) in zip(cx.teclas, cx.capas):
-            if math.hypot(sx - kx, sy - ky) > 0.3:
-                erros.append(f"capa em ({kx:.1f}; {ky:.1f}) a {math.hypot(sx - kx, sy - ky):.2f} mm da chave")
+            if abs(kx - sx) > 0.05 or abs(ky - sy - C.TECLA_DESLOC) > 0.05:
+                erros.append(f"capa em ({kx:.1f}; {ky:.1f}) fora do lugar: a chave esta em ({sx:.1f}; {sy:.1f})")
         for furo in cx.furos_teclas:
+            nome = tuple(round(v, 1) for v in furo)
             if _cruza(furo, cx.janela, 1.0):
-                erros.append(f"furo de tecla {tuple(round(v, 1) for v in furo)} a menos de 1 mm da janela")
-            if cx.rebaixo_membrana and not _dentro(furo, cx.rebaixo_membrana, 1.0):
-                erros.append(f"furo de tecla {tuple(round(v, 1) for v in furo)} fora do rebaixo da membrana")
-        x0, y0 = cx.capas[0][0] - C.BARRA_LARG / 2, cx.capas[0][1] - C.BARRA_LARG / 2
-        curso = teto(cx, (x0, y0, x0 + C.BARRA_LARG, y0 + C.BARRA_LARG)) - cx.topo_tecla
-        if curso < C.BARRA_ESP + 0.2:
-            erros.append(f"entre o embolo da chave ({cx.topo_tecla:.1f}) e a tampa ({C.TAMPA_Z0:g}) ha {curso:.2f} mm, menos que a aba ({C.BARRA_ESP}) mais 0,2")
-        # the air between the key's top and the membrane: more than the
-        # stack's spread (caixa_cad CC14, 0,24 summed in quadrature), or a
-        # tall stack holds the switch down; at most 0,5, or the press is
-        # mostly dead travel
-        t0 = cx.tecla_3d(0)
-        topo = max(z for tri in t0.tris for (_x, _y, z) in tri)
-        ar = (C.TAMPA_Z0 + C.TAMPA - C.MEMBRANA_REBAIXO) - topo
-        if not 0.3 - 1e-9 <= ar <= 0.5 + 1e-9:
-            erros.append(f"{ar:.2f} mm entre a tecla e a membrana (de 0,3 a 0,5)")
+                erros.append(f"furo de tecla {nome} a menos de 1 mm da janela")
+            mantas = [m for m in cx.mantas if _dentro(furo, m)]
+            if not mantas:
+                erros.append(f"furo de tecla {nome} fora da manta do teclado")
+            else:
+                m = mantas[0]
+                margens.append(min(furo[0] - m[0], furo[1] - m[1], m[2] - furo[2], m[3] - furo[3]))
+        friso = 0.1 + C.FRISO_LARG + 0.1               # the ridge, 0,1 in from the sheet's edge, and 0,1 past it
+        if margens and min(margens) < friso - 1e-9:
+            erros.append(f"um furo de tecla fica a {min(margens):.2f} mm da borda da manta, onde o friso do quadro "
+                         f"aperta (minimo {friso:.1f})")
+        pino = C.Z_MANTA - cx.topo_tecla
+        ar = C.Z_QUADRO0 - cx.topo_tecla
+        if pino < C.PINO_CABECA_ESP + 1.0 - 1e-9:
+            erros.append(f"o pino teria {pino:.2f} mm do embolo a manta, menos que a cabeca ({C.PINO_CABECA_ESP:g}) mais 1,0")
+        if ar < 0.3 - 1e-9:
+            erros.append(f"o quadro passa {ar:.2f} mm sobre o embolo da chave (minimo 0,3)")
         if erros:
             r.falha("CX4", "; ".join(erros))
         else:
-            r.ok("CX4", f"{len(cx.teclas)} capas sobre as chaves (desvio maximo "
-                        f"{max(math.hypot(a[0] - b[0], a[1] - b[1]) for a, b in zip(cx.teclas, cx.capas)):.2f} mm), "
-                        f"furos a mais de 1 mm da janela e dentro do rebaixo, {curso:.1f} mm do embolo a tampa, "
-                        f"{ar:.2f} de ar entre a tecla e a membrana")
+            r.ok("CX4", f"{len(cx.teclas)} capas {C.TECLA_DESLOC:g} alem das chaves, longe do display; furos a mais de 1 mm "
+                        f"da janela e dentro da manta, a {min(margens):.2f} mm da borda dela (o friso pede {friso:.1f}); pino de "
+                        f"{pino:.2f} do embolo a manta, o quadro {ar:.2f} sobre o embolo")
 
     # ---- CX5: the window and the glass
     d = cx.display
@@ -220,6 +228,7 @@ def regras(cx: C.Caixa, r: Relatorio) -> None:
                     f"e {max(margens):.2f} nos longos para a fita; vidro {C.T_C - C.DISPLAY_Z1:.1f} mm abaixo da face da tampa")
 
     # ---- CX6: USB-C, its opening and its TPU plug
+    entra = float("nan")
     j101 = pecas.get("J101")
     if not j101:
         r.falha("CX6", "a placa nao tem J101 para a parede ter entalhe")
@@ -233,8 +242,17 @@ def regras(cx: C.Caixa, r: Relatorio) -> None:
             erros.append(f"entalhe descentrado {abs((ux0 + ux1) / 2 - jx):.2f} mm do J101")
         if uz0 > C.PLACA_Z1 - 0.2 + 1e-9 or uz1 < C.PLACA_Z1 + j101["altura"] + 0.2 - 1e-9:
             erros.append(f"entalhe z {uz0:.1f}-{uz1:.1f} nao cobre o receptaculo z {C.PLACA_Z1:.1f}-{C.PLACA_Z1 + j101['altura']:.2f} com 0,2")
-        if parede - fim > 1.0:
-            erros.append(f"a boca do J101 fica {parede - fim:.2f} mm antes da parede (maximo 1,0)")
+        # how deep a cable's overmold goes into the opening to seat: since
+        # 2026-10-26 the opening is the overmold's size, through the wall, and
+        # the overmold goes in to the mouth (until then a notch kept it out,
+        # and the mouth had to stay within 1,0 of the wall's inside); since
+        # 2026-12-10 the board sits FOLGA_PLACA off the end wall, so that the
+        # lid's tongue passes J101 by 0,3 on its way down (the seal, item 8).
+        # Whether each cable's overmold goes that deep is the bench's (CX13)
+        boca = C.PLACA_Y0 + j101["fab"][3]
+        entra = max(C.H_C - C.secao_fora(z)["ye"] for z in (uz0, uz1)) - boca
+        if fim > parede + 1e-9:
+            erros.append(f"o J101 entra {fim - parede:.2f} mm na parede")
         cw, ch = C.USB_CAPA
         if ux1 - ux0 < cw + 0.4 - 1e-9 or uz1 - uz0 < ch + 0.4 - 1e-9:
             erros.append(f"a abertura de {ux1 - ux0:.2f} x {uz1 - uz0:.2f} nao passa a capa de um cabo ({cw:g} x {ch:g}) com 0,2 de cada lado")
@@ -246,7 +264,6 @@ def regras(cx: C.Caixa, r: Relatorio) -> None:
         # the plug, flush with the sloped face since 2026-10-27: its body
         # off the receptacle's body (its fab outline, not its courtyard, which
         # reaches 0,46 mm past the body) and pressed as deep as it can go
-        boca = C.PLACA_Y0 + j101["fab"][3]
         folga_corpo = C.TAMPAO_LIVRE
         if abs(boca - cx.boca_usb) > 1e-9 or folga_corpo < 0.2 - 1e-9:
             erros.append(f"o corpo do tampao chega a {folga_corpo:.2f} mm da boca do J101 (minimo 0,2)")
@@ -260,7 +277,8 @@ def regras(cx: C.Caixa, r: Relatorio) -> None:
             r.falha("CX6", "; ".join(erros))
         else:
             r.ok("CX6", f"abertura de {ux1 - ux0:g} x {uz1 - uz0:.1f} centrada no J101 (a capa de {cw:g} x {ch:g} passa, "
-                        f"{canto:.2f} nos cantos), boca a {parede - fim:.2f} mm da parede; tampao rente a face, corpo a "
+                        f"{canto:.2f} nos cantos), a boca do J101 {parede - fim:.2f} mm para dentro da parede, a capa de um "
+                        f"cabo entrando {entra:.2f} na abertura ate ela; tampao rente a face, corpo a "
                         f"{folga_corpo:.2f} mm da boca e pelo menos {fundo:.2f} dentro da abertura, longe das bossas")
 
     # ---- CX7: what holds the board
@@ -287,8 +305,10 @@ def regras(cx: C.Caixa, r: Relatorio) -> None:
 
     # ---- CX8: the lid's screws
     erros = []
-    for x, y in C.PARAFUSO_TAMPA:
-        quad = (x - C.BOSSA_D / 2, y - C.BOSSA_D / 2, x + C.BOSSA_D / 2, y + C.BOSSA_D / 2)
+    # each boss its own size: the sealed tower's (TORRE_VEDADA, inside the
+    # seal since 2026-12-10) is BOSSA_VEDADA_D
+    for (x, y), d in zip(C.PARAFUSO_TAMPA, C.BOSSAS_TAMPA_D):
+        quad = (x - d / 2, y - d / 2, x + d / 2, y + d / 2)
         placa = (C.PLACA_X0, C.PLACA_Y0, C.PLACA_X0 + C.PLACA_W, C.PLACA_Y0 + C.PLACA_H)
         for nome, cx_r in (("a placa", placa), ("o display", cx.display), ("a celula", cx.celula)):
             if _cruza(quad, cx_r, FOLGA_GERAL):
@@ -307,44 +327,29 @@ def regras(cx: C.Caixa, r: Relatorio) -> None:
         r.ok("CX8", f"as {len(C.PARAFUSO_TAMPA)} bossas da tampa ficam longe da placa, do display, da celula e a mais de "
                     f"{DIST_PARAFUSO_ANTENA} mm das duas antenas")
 
-    # ---- CX9: windows and holes over the parts that need them
+    # ---- CX9: windows and holes over the parts that need them. Since
+    # 2026-12-09 the LEDs' and the light sensor's windows are translucent TPU
+    # in the keypad's sheet, each over a light channel of the frame
     erros = []
-    # the charge and error LEDs have windows of their own since 2026-10-18
-    for ref, furo, nome in (("D601", cx.furo_led, "janela do LED"),
-                            ("D103", cx.furos_led_carga.get("D103"), "janela do LED de carga"),
-                            ("D104", cx.furos_led_carga.get("D104"), "janela do LED de erro da carga"),
-                            ("U505", cx.furo_sensor, "janela do sensor de luz")):
+    for ref, nome in (("D601", "janela do LED"), ("D103", "janela do LED de carga"),
+                      ("D104", "janela do LED de erro da carga"), ("U505", "janela do sensor de luz")):
         p = pecas.get(ref)
+        jan = cx.janelas.get(ref)
         if not p:
             erros.append(f"{ref} nao esta na placa")
-        elif furo is None:
+        elif jan is None:
             erros.append(f"{ref} sem {nome}: esta {'no verso' if p['atras'] else 'sob o display'}")
         else:
-            cxp, cyp = C.PLACA_X0 + p["x"], C.PLACA_Y0 + p["y"]
-            if math.hypot((furo[0] + furo[2]) / 2 - cxp, (furo[1] + furo[3]) / 2 - cyp) > 0.5:
+            jx, jy, d = jan
+            caixa = (jx - d / 2, jy - d / 2, jx + d / 2, jy + d / 2)
+            if math.hypot(jx - (C.PLACA_X0 + p["x"]), jy - (C.PLACA_Y0 + p["y"])) > 0.05:
                 erros.append(f"{nome} descentrada")
-            if _cruza(furo, cx.janela):
+            if _cruza(caixa, cx.janela):
                 erros.append(f"{nome} entra na janela do display")
-            # a window under the membrane recess has to go through the
-            # recess floor too, which is a plate of its own (2026-10-18)
-            rx = cx.rebaixo_membrana
-            if rx and _dentro(furo, rx) and furo not in cx.furos_rebaixo:
-                erros.append(f"{nome} fechada pelo fundo do rebaixo da membrana")
-    # the light sensor's window is sealed by a clear disk in a counterbore,
-    # which keeps 0,8 mm from the keys' membrane recess and from the solar
-    # facet: not under the membrane, which would carry the LEDs' light to it
-    # (2026-10-19)
-    rs = getattr(cx, "rebaixo_sensor", None)
-    if cx.furo_sensor and not rs:
-        erros.append("janela do sensor de luz aberta, sem rebaixo para o disco transparente")
-    elif rs:
-        rx = cx.rebaixo_membrana
-        if rx and _cruza(rs, rx, 0.8):
-            erros.append("o rebaixo do sensor de luz fica a menos de 0,8 mm do rebaixo da membrana")
-        if _cruza(rs, cx.faceta, 0.8):
-            erros.append("o rebaixo do sensor de luz fica a menos de 0,8 mm da faceta dos paineis")
-        if min(cx.furo_sensor[2] - cx.furo_sensor[0], cx.furo_sensor[3] - cx.furo_sensor[1]) < 2.5 - 1e-9:
-            erros.append("a abertura do sensor de luz tem menos de 2,5 mm")
+            if not any(_dentro(caixa, m, C.JANELA_MARGEM - 1e-6) for m in cx.mantas):
+                erros.append(f"{nome} sem {C.JANELA_MARGEM:g} mm de manta em volta")
+    if "U505" in cx.janelas and cx.janelas["U505"][2] < 2.5 - 1e-9:
+        erros.append("a janela do sensor de luz tem menos de 2,5 mm")
     ls = pecas.get("LS601")
     if ls:
         cb = C.caixa_na_caixa(ls)
@@ -363,15 +368,17 @@ def regras(cx: C.Caixa, r: Relatorio) -> None:
     if erros:
         r.falha("CX9", "; ".join(erros))
     else:
-        r.ok("CX9", "janela do LED e do sensor de luz sobre as pecas, fora da janela do display; a do sensor com disco transparente "
-                    "num rebaixo a 0,8 mm ou mais da membrana e da faceta; 3 furos de som sob o buzzer; respiro sob o barometro")
+        r.ok("CX9", f"as janelas translucidas de D601, D103, D104 e U505 centradas nas pecas, fora da janela do display, com "
+                    f"{C.JANELA_MARGEM:g} mm de manta em volta, a do sensor com {cx.janelas['U505'][2]:g} mm; "
+                    "3 furos de som sob o buzzer; respiro sob o barometro")
 
-    # ---- CX10: the solar modules, their pockets, covers and wire passages,
-    # measured on the facet's rectangles and on the bevel's cross-sections
-    # (the very polygons the STL is extruded from)
+    # ---- CX10: the solar modules, their pockets, cover and wire passages,
+    # measured on the facet's rectangles. Since 2026-12-09 only the facet's
+    # two (the owner's item 5): the bevel's four went, and with them their
+    # pockets in the slope.
     erros = []
     precisa = (C.MODULO_W + 2 * C.MODULO_FOLGA, C.MODULO_H + 2 * C.MODULO_FOLGA_L)
-    if not cx.bolsos_faceta or not cx.modulos_chanfro:
+    if not cx.bolsos_faceta:
         erros.append("sem bolso de modulo para medir")
     # the module's datasheet gives +-0,3: the pocket takes the largest one
     # with 0,1 a side for the print, and its depth the thickest on its tape
@@ -393,70 +400,19 @@ def regras(cx: C.Caixa, r: Relatorio) -> None:
                 erros.append(f"bolso da faceta sem passagem de fio sob o terminal em x {ponta:.1f}-{ponta + 2.0:.1f}")
             elif min(sob[0][2] - sob[0][0], sob[0][3] - sob[0][1]) < 1.5 - 1e-9:
                 erros.append(f"a passagem de fio em x {ponta:.1f} tem {min(sob[0][2] - sob[0][0], sob[0][3] - sob[0][1]):.1f} mm, menos que a solda (1,5)")
-    # the facet is the lid's plateau again since 2026-10-27 (a part of its own
-    # from 2026-10-26): its pocket goes from its floor to the cover's recess
+    # the facet is the lid's plateau: its pocket goes from its floor to the
+    # cover's recess
     fundo_bolso_faceta = C.MODULO_BOLSO
     if fundo_bolso_faceta < bolso_min - 1e-9:
         erros.append(f"o bolso da faceta tem {fundo_bolso_faceta:.2f} de fundo para um modulo de ate {C.MODULO_ESP + C.MODULO_TOL:g} em fita de {C.MODULO_FITA:g}, mais 0,1")
     if C.FACETA_FUNDO < 0.5 - 1e-9:
         erros.append(f"o fundo do bolso da faceta tem {C.FACETA_FUNDO:g} mm (minimo 0,5)")
-    # the bevel, where the modules are: the pocket in slope coordinates
-    g = cx._geo_chanfro()
-    A, s, comp, P = g["A"], g["s"], g["comp"], g["P"]
-    h, k, c = g["h_mod"], C.CHANFRO_DESLOC_MOD, C.COBERTURA_ESP
-
-    def ao_longo(p):
-        return (p[0] - A[0]) * s[0] + (p[1] - A[1]) * s[1]
-    prof = c + C.MODULO_BOLSO
-    if C.MODULO_BOLSO < bolso_min - 1e-9:
-        erros.append(f"o bolso do chanfro tem {C.MODULO_BOLSO:.2f} de fundo, menos que {bolso_min:.2f}")
-    chao = [P(k - h, prof), P(k + h, prof)]
-    a0, a1 = sorted(ao_longo(p) for p in chao)
-    if a1 - a0 < precisa[1] - 1e-6:
-        erros.append(f"o bolso do chanfro tem {a1 - a0:.2f} ao longo da rampa para um modulo de {precisa[1]:.1f}")
-    # the cover's recess, COBERTURA_FOLGA past the pocket, on the flat of the
-    # slope: clear of the round at its foot and of the one at the top edge
-    # (until 2026-10-27 a strip ran from the foot to the top)
-    tg = math.tan(math.radians(22.5))
-    pe = a0 - C.COBERTURA_FOLGA - C.R_PE_CHANFRO * tg
-    alto = comp - C.R_ARESTA * tg - (a1 + C.COBERTURA_FOLGA)
-    if min(pe, alto) < 0.3 - 1e-6:
-        erros.append(f"o rebaixo da cobertura do chanfro chega a {pe:.2f} mm do raio do pe e {alto:.2f} do da aresta (minimo 0,3)")
-    # the wall behind the pocket floor: the floor's corners against the
-    # lid's inside (E-D parallel to the face, D-C upright by the glass)
-    E, D, Cc = g["E"], g["D"], g["C"]
-    sobra = min(_dist_seg(p, E, D) for p in chao) if D != E else float("inf")
-    if D != Cc:
-        sobra = min(sobra, min(_dist_seg(p, D, Cc) for p in chao))
-    if sobra < 0.5 - 1e-6:
-        erros.append(f"o bolso do chanfro deixa {sobra:.2f} mm de parede atras dele (minimo 0,5)")
-    # and over the bevel's foot, where the slope meets the upright wall
-    sob = min(p[1] for p in chao) - g["A"][1]
-    if sob < 0.5 - 1e-6:
-        erros.append(f"o fundo do bolso do chanfro fica {sob:.2f} mm acima do pe do chanfro (minimo 0,5)")
-    # the wire slots, two per pocket, cut its floor through to the lid's inside
-    if C.CHANFRO_ESP - prof < 0.5 - 1e-6:
-        erros.append(f"o fundo do bolso do chanfro tem {C.CHANFRO_ESP - prof:.2f} mm (minimo 0,5)")
-    reta = (C.R_C, C.TRANS[0])                    # the long side's straight run, at 45 degrees
-    for lado, ya, yb in cx.modulos_chanfro:
-        fendas = [(a, b) for l_, a, b in cx.furos_fio_chanfro if l_ == lado and a >= ya - 1e-9 and b <= yb + 1e-9]
-        if len(fendas) < 2:
-            erros.append(f"bolso do chanfro {lado} em y {ya:.1f}-{yb:.1f} com {len(fendas)} fenda(s) de fio (precisa de 2)")
-        if ya - C.COBERTURA_FOLGA < reta[0] - 1e-9 or yb + C.COBERTURA_FOLGA > reta[1] + 1e-9:
-            erros.append(f"modulo do chanfro {lado} em y {ya:.1f}-{yb:.1f} sai do trecho reto do chanfro "
-                         f"({reta[0]:g}-{reta[1]:g}) com a cobertura")
-        if yb - ya < precisa[0] - 1e-9:
-            erros.append(f"bolso do chanfro {lado} com {yb - ya:.1f} mm, menor que o modulo com folga {precisa[0]:.1f}")
-    if C.COBERTURA_FOLGA < COBERTURA_SOBREPOSICAO - 1e-9:
-        erros.append(f"a cobertura do chanfro sobra {C.COBERTURA_FOLGA:g} alem do bolso (minimo {COBERTURA_SOBREPOSICAO})")
     if erros:
         r.falha("CX10", "; ".join(erros))
     else:
         r.ok("CX10", f"modulo de {C.MODULO_W:g} x {C.MODULO_H:g} x {C.MODULO_ESP:g} +-{C.MODULO_TOL:g} em fita de {C.MODULO_FITA:g}; "
-                     f"faceta: 2 bolsos de {precisa[0]:.1f} x {precisa[1]:.1f} x {fundo_bolso_faceta:.2f} sobre {C.FACETA_FUNDO:g} de fundo, "
-                     f"cobertura sobrando {COBERTURA_SOBREPOSICAO} mm, passagem de solda sob cada terminal; chanfro: rampa de {comp:.2f} com o bolso de "
-                     f"{a1 - a0:.1f}, {sobra:.2f} mm de parede atras dele, a cobertura {C.COBERTURA_FOLGA:g} alem do bolso em volta, "
-                     f"{pe:.2f} mm depois do raio do pe e {alto:.2f} antes do da aresta, 2 fendas de fio por bolso ate a face interna")
+                     f"faceta: {len(cx.bolsos_faceta)} bolsos de {precisa[0]:.1f} x {precisa[1]:.1f} x {fundo_bolso_faceta:.2f} sobre "
+                     f"{C.FACETA_FUNDO:g} de fundo, cobertura sobrando {COBERTURA_SOBREPOSICAO} mm, passagem de solda sob cada terminal")
 
     # ---- CX11: the lid, a deep cap since 2026-10-27 (until then the bevels
     # sat on the shell's long walls): the parting plane under the bevel's
@@ -531,8 +487,11 @@ def regras(cx: C.Caixa, r: Relatorio) -> None:
                      f"U.FL a {dist:.0f} mm")
 
     # ---- CX13: things that need the bench or a print
-    r.nao_medido("CX13", "a passagem dos fios dos seis modulos por dentro da tampa ate o J103, a junta da porta e da "
-                         "particao, o aperto das capas na membrana e o encaixe dos parafusos auto-atarraxantes: so uma prova impressa diz")
+    r.nao_medido("CX13", "o aperto da espuma da junta e do friso do quadro na manta, o toque de cada membrana, o tampao do "
+                         f"USB-C, se a capa de cada cabo do dono entra os {entra:.1f} mm da abertura ate a boca do J101, o "
+                         "macho Garmin no suporte do dono e o encaixe dos parafusos auto-atarraxantes: so os cupons e "
+                         "uma prova impressa dizem; o chicote dos dois modulos ate o J103 e a caixa montada em solidos estao "
+                         "nas regras do caixa_cad.py")
 
 
 def main() -> int:

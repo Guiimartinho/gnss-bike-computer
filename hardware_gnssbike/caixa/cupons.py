@@ -13,8 +13,10 @@ file draws them, checks them and writes them to cupons/:
     male's axis along the machine's Z, as the case will be;
   - the parting-line seal (items 8 and 9): a small shell and lid with the
     case's tongue and groove, the hard stop, a ring of closed-cell silicone
-    foam and the four screws from below into bosses that stay outside the
-    seal, in walled pockets. Dunked with a tissue inside;
+    foam and the four screws from below into bosses: three stay outside the
+    seal, in walled pockets, and one, as the case's by the USB-C, inside it,
+    with a sealing screw (an O-ring under its head). Dunked with a tissue
+    inside;
   - the keypad (items 2, 3 and 4): a second lid for the same shell, with the
     case's keys, LED windows and light-sensor window where the board has them
     and the 1,35 mm land the display leaves on one side; the keypad in TPU of
@@ -65,30 +67,30 @@ DISCO_D, DISCO_ESP, DISCO_RAIO = 38.0, 3.0, 1.0
 TEXTO_PROF = 0.4                 # engraved labels: 0,4 deep reads in powder
 
 # ------------------------------------------------------- the parting seal
-# Item 8: a ring of closed-cell silicone foam 1,6 mm thick (a sheet of 1/16
+# Item 8: a ring of closed-cell silicone foam 3,2 mm thick (a sheet of 1/8
 # in), cut 2,0 wide, sits in a groove of the shell and a tongue of the lid
 # squeezes it until the lid lands on the shell's outer edge, nylon on nylon
 # (the hard stop): the squeeze is drawn, not torqued. 30 % nominal, inside
-# the 25 to 35 % Rogers gives for such foam, so that the powder's +-0,3 on
-# the groove's depth still leaves 12 to 49 %.
+# the 25 to 35 % Rogers gives for such foam, and inside 10 to 50 % with the
+# groove's depth and the tongue's height at their MJF tolerance along z.
 # Item 9: the four screws come in from below, as in the case, into bosses
 # hanging from the lid; each boss goes down a walled pocket of the shell
-# (a tower) that opens only outside the seal, so the screws need no seal of
-# their own. The groove's path swings in round each tower, 1,0 of wall from
-# the pocket.
+# (a tower). Three open only outside the seal, so their screws need no seal
+# of their own, and the groove's path swings in round each, 1,0 of wall
+# from the pocket; the fourth, TORRE_VEDADA, stands inside the seal as the
+# case's by the USB-C does (since 2026-12-10), and its screw is a sealing
+# one. The seal's sizes and its path are the case's own (make_caixa.py,
+# caixa_cad.caminho_junta), so that the coupon answers for the case; until
+# 2026-12-10 they were copies, and the foam had stayed at 1,6 in a groove
+# of 2,4.
 CUPOM_W, CUPOM_H, CUPOM_R = 76.0, 50.0, 10.0     # plan, as the case's corners
 CUPOM_PAREDE, CUPOM_FUNDO = 2.0, 1.5
-ESPUMA_ESP, ESPUMA_LARG = 1.6, 2.0
-CANAL_LARG, CANAL_PROF = 2.2, 2.4                # the groove, 0,1 a side round the foam
-RESSALTO_LARG = 1.4                              # the tongue, 0,4 a side in the groove
-APERTO = 0.30                                    # the squeeze, of the foam's thickness
-RESSALTO_ALT = CANAL_PROF - ESPUMA_ESP * (1 - APERTO)
-CANAL_CENTRO = 2.3                               # the groove's middle, in from the skin
-CANAL_PAREDE = 1.1                               # solid each side of the groove
-BORDA_INTERNA_BAIXA = 0.3                        # the groove's inner wall, under the stop
-DEGRAU_TAMPA = 1.0                               # the lid's ledge over the groove, tall
-TORRE_PAREDE = 1.0                               # round each tower's pocket
-CURVA_JUNTA = 1.5                                # the path's bends round the towers
+ESPUMA_ESP, ESPUMA_LARG = C.ESPUMA_JUNTA_ESP, C.ESPUMA_JUNTA_LARG
+CANAL_LARG, CANAL_PROF, RESSALTO_LARG = C.CANAL_LARG, C.CANAL_PROF, C.RESSALTO_LARG
+APERTO, RESSALTO_ALT = C.APERTO, C.RESSALTO_ALT
+CANAL_CENTRO, CANAL_PAREDE = C.CANAL_CENTRO, C.CANAL_PAREDE
+BORDA_INTERNA_BAIXA, DEGRAU_TAMPA, TORRE_PAREDE = C.BORDA_INTERNA_BAIXA, C.DEGRAU_TAMPA, C.TORRE_PAREDE
+TORRE_VEDADA = 0                                 # the (-, -) corner's, inside the seal
 # heights: the coupon's own frame, z = 0 on the shell's floor
 Z_PARTICAO, Z_FACE = 7.0, 12.5
 TAMPA_PLACA = 1.65                               # the case's plate with the lens: face ~18,0
@@ -123,7 +125,7 @@ JANELA_FOLGA = 0.1                               # a side, window in its lid hol
 QUADRO_ESP, QUADRO_VAO = 1.3, 0.2                # under the sheet, 0,2 below it
 FRISO_LARG, FRISO_APERTO = 0.8, 0.3              # the ridge, and how far it squeezes
 PINO_D, PINO_CABECA, PINO_CABECA_ESP = 2.0, 3.0, 0.6
-PINO_GUIA, PINO_ALOJAMENTO = 2.3, 3.4
+PINO_GUIA, PINO_ALOJAMENTO = C.PINO_GUIA, C.PINO_ALOJAMENTO   # the case's (2,3 and 3,4 until 2026-12-10)
 LUZ_PAREDE = 0.9                                 # the light channels' walls: 0,8 left D103 and D104 tangent
 BOSSA_QUADRO_D, BOSSA_QUADRO_FURO = 5.0, 1.7
 QUADRO_PARAFUSO_X = 23.0                         # the frame's two M2 x 5, either end
@@ -222,9 +224,18 @@ def medir_garmin(s: cq.Shape) -> tuple[float, float, float]:
 
 # ================================================== the seal: the outlines
 def torres() -> list[tuple[float, float]]:
-    """The four bosses, as far in from the edges as the case's (6,5)."""
+    """The four bosses, as far in from the edges as the case's (6,5); the
+    sealed one where the case's stands from its corner's round: its pocket
+    at the seal's inner rim, CANAL_PAREDE off the groove."""
     d = 6.5
-    return [(sx * (CUPOM_W / 2 - d), sy * (CUPOM_H / 2 - d)) for sx in (-1, 1) for sy in (-1, 1)]
+    ts = [(sx * (CUPOM_W / 2 - d), sy * (CUPOM_H / 2 - d)) for sx in (-1, 1) for sy in (-1, 1)]
+    ts[TORRE_VEDADA] = (-CUPOM_W / 2 + C.JUNTA_BANDA + C.BOSSA_VEDADA_D / 2 + C.TORRE_FOLGA, -CUPOM_H / 2 + CUPOM_R)
+    return ts
+
+
+def bossas_d() -> list[float]:
+    """Each boss's diameter, the sealed one's as the case's."""
+    return [C.BOSSA_VEDADA_D if i == TORRE_VEDADA else C.BOSSA_D for i in range(len(torres()))]
 
 
 def contornos() -> dict:
@@ -232,24 +243,13 @@ def contornos() -> dict:
     of the wall, the groove's middle and what is offset from it."""
     fora = _ret(0, 0, CUPOM_W, CUPOM_H, CUPOM_R).outerWire()
     parede = _offset(fora, -CUPOM_PAREDE)
-    # the groove's middle: CANAL_CENTRO in from the skin, swinging in round
-    # each tower so that its outer edge keeps TORRE_PAREDE off the pocket
-    r_torre = C.BOSSA_D / 2 + 0.3                          # the pocket: 0,3 round the boss
-    r_desvio = r_torre + TORRE_PAREDE + CANAL_LARG / 2
-    w0, h0 = CUPOM_W - 2 * CANAL_CENTRO, CUPOM_H - 2 * CANAL_CENTRO
-    sk = cq.Sketch().rect(w0, h0)
-    sk = sk.push(torres()).circle(r_desvio, mode="s")
-    # past each tower, out to beyond the corner: else a sliver of the corner
-    # stays outside the bite, cut off from the rest
-    for tx, ty in torres():
-        w, h = w0 / 2 + 5 - abs(tx), h0 / 2 + 5 - abs(ty)
-        sk = sk.push([(math.copysign(abs(tx) + w / 2, tx), math.copysign(abs(ty) + h / 2, ty))]).rect(w, h, mode="s")
-    faces = sk._faces.Faces()
-    assert len(faces) == 1, f"the groove's path came out in {len(faces)} pieces"
-    meio = faces[0].outerWire()
-    meio = _offset(_offset(meio, CURVA_JUNTA), -CURVA_JUNTA)      # round the bends in
+    # the groove's middle, drawn as the case's: each pocket TORRE_FOLGA round
+    # its boss, the path swinging in round the towers outside the seal
+    r_torres = [d / 2 + C.TORRE_FOLGA for d in bossas_d()]
+    fora_da_junta = [i != TORRE_VEDADA for i in range(len(r_torres))]
+    meio = K.caminho_junta(fora, torres(), r_torres, fora_da_junta, (0.0, 0.0))
     return {
-        "fora": fora, "parede": parede, "meio": meio, "r_torre": r_torre,
+        "fora": fora, "parede": parede, "meio": meio, "r_torres": r_torres, "fora_da_junta": fora_da_junta,
         "canal_fora": _offset(meio, CANAL_LARG / 2),
         "canal_dentro": _offset(meio, -CANAL_LARG / 2),
         "borda": _offset(meio, -(CANAL_LARG / 2 + CANAL_PAREDE)),
@@ -331,7 +331,12 @@ def concha(c: dict, g: dict) -> cq.Shape:
     fundo = _prisma(fora, 0, CUPOM_FUNDO)
     muro = _anel(fora, parede, 0, z_aba)
     aro = _anel(fora, _face(c["borda"]), z_aba, Z_PARTICAO)
-    torres_ = [_cil(x, y, 2 * (c["r_torre"] + TORRE_PAREDE), 0, Z_PARTICAO) for x, y in torres()]
+    # each tower's wall; the sealed one's, inside the seal, stops where the
+    # seal's inner rim does and keeps out of the groove, as in the case
+    dentro = _prisma(_face(c["canal_dentro"]), 0, Z_PARTICAO)
+    torres_ = [_cil(x, y, 2 * (r + TORRE_PAREDE), 0, Z_PARTICAO) if fora_ else
+               _cil(x, y, 2 * (r + TORRE_PAREDE), 0, Z_PARTICAO - BORDA_INTERNA_BAIXA).intersect(dentro)
+               for (x, y), r, fora_ in zip(torres(), c["r_torres"], c["fora_da_junta"])]
     # the board's stand-in, where the switches are glued, and the display's
     # edge as a strip: the frame cannot pass it, as in the case
     m = g["manta"]
@@ -343,15 +348,17 @@ def concha(c: dict, g: dict) -> cq.Shape:
     s = s.cut(_anel(_face(c["canal_dentro"]), _face(c["borda"]), Z_PARTICAO - BORDA_INTERNA_BAIXA,
                     Z_PARTICAO + 1))
     # the pockets, the screws' holes and the heads' counterbores
-    for x, y in torres():
-        s = s.cut(_cil(x, y, 2 * c["r_torre"], CUPOM_FUNDO + C.PE_BOSSA, Z_PARTICAO + 1))
+    for (x, y), r in zip(torres(), c["r_torres"]):
+        s = s.cut(_cil(x, y, 2 * r, CUPOM_FUNDO + C.PE_BOSSA, Z_PARTICAO + 1))
         s = s.cut(_cil(x, y, C.FURO_M2, -1, CUPOM_FUNDO + C.PE_BOSSA + 0.01))
         s = s.cut(_cil(x, y, C.REBAIXO_M2[0], -1, C.REBAIXO_M2[1]))
     # where each switch is glued: a 0,2 outline on the stand-in
     for x, y in g["teclas"]:
         s = s.cut(_anel(_ret(x, y, 4.4, 3.5), _ret(x, y, 3.8, 2.9), Z_PLACA - 0.2, Z_PLACA + 1))
-    rot = _texto("junta 2,2 x 2,4", 4.0, 0, 3.0, -0.01, TEXTO_PROF + 0.01, espelhar=True)
-    rot2 = _texto("espuma 1,6 x 2,0", 4.0, 0, -3.0, -0.01, TEXTO_PROF + 0.01, espelhar=True)
+    rot = _texto(f"junta {CANAL_LARG:g} x {CANAL_PROF:g}".replace(".", ","), 4.0, 0, 3.0, -0.01,
+                 TEXTO_PROF + 0.01, espelhar=True)
+    rot2 = _texto(f"espuma {ESPUMA_ESP:g} x {ESPUMA_LARG:g}".replace(".", ","), 4.0, 0, -3.0, -0.01,
+                  TEXTO_PROF + 0.01, espelhar=True)
     return s.cut(rot).cut(rot2).clean()
 
 
@@ -365,7 +372,7 @@ def tampa(c: dict, g: dict | None) -> cq.Shape:
     ressalto = _anel(_face(c["ressalto_fora"]), _face(c["ressalto_dentro"]),
                      Z_PARTICAO - RESSALTO_ALT, Z_PARTICAO + 0.01)
     z_bossa = CUPOM_FUNDO + C.PE_BOSSA + C.VAO_BOSSA
-    bossas = [_cil(x, y, C.BOSSA_D, z_bossa, Z_TAMPA_BAIXO + 0.01) for x, y in torres()]
+    bossas = [_cil(x, y, d, z_bossa, Z_TAMPA_BAIXO + 0.01) for (x, y), d in zip(torres(), bossas_d())]
     s = _uniao(placa, muro, degrau, ressalto, *bossas)
     for x, y in torres():
         s = s.cut(_cil(x, y, C.BOSSA_FURO, z_bossa - 0.01, z_bossa + C.FURO_CEGO_TAMPA))
@@ -540,9 +547,13 @@ def main() -> int:
         falhas.append("a tampa entra na concha")
     vao_espuma = CANAL_PROF - RESSALTO_ALT
     aperto = 1 - vao_espuma / ESPUMA_ESP
-    linhas.append(f"  ok  espuma de {ESPUMA_ESP} apertada a {vao_espuma:.2f}: {aperto * 100:.0f} % "
-                  f"(de {(1 - (vao_espuma + 0.3) / ESPUMA_ESP) * 100:.0f} a "
-                  f"{(1 - (vao_espuma - 0.3) / ESPUMA_ESP) * 100:.0f} % com +-0,3 na canaleta)")
+    tol = math.hypot(K.mjf(CANAL_PROF, True), K.mjf(RESSALTO_ALT, True))
+    lo, hi = 1 - (vao_espuma + tol) / ESPUMA_ESP, 1 - (vao_espuma - tol) / ESPUMA_ESP
+    bom = 0.10 <= lo and hi <= 0.50
+    linhas.append(f"  {'ok ' if bom else 'ERRO'} espuma de {ESPUMA_ESP} apertada a {vao_espuma:.2f}: {aperto * 100:.0f} % "
+                  f"(de {lo * 100:.0f} a {hi * 100:.0f} % com +-{tol:.2f} em z, MJF)")
+    if not bom:
+        falhas.append("o aperto da espuma sai de 10 a 50 %")
     # the keypad lid on the shell, the keypad, the frame and the pins in place
     tt = pecas["teclado-tampa"][0]
     pinos_no_lugar = []
