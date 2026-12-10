@@ -30,7 +30,12 @@ montagem, com a animação e uma imagem por passo, está em
 >   membranas, o encaixe Garmin e os cabos USB-C do dono, cuja capa precisa
 >   entrar 3,3 mm na abertura até a boca do `J101`.
 
-![A caixa aberta, com a placa, o display e a célula dentro](../../docs/img/hardware/gnssbike-3d-caixa-aberta.png)
+| | | |
+|---|---|---|
+| ![A caixa de 2026-12-10 vista de frente: a lente sobre a tela, as três teclas com as janelas dos LEDs entre elas, a janela do sensor de luz e a faceta com os dois módulos solares](../../docs/img/hardware/gnssbike-3d-caixa-frente.png) | ![A caixa aberta, sem a tampa: na concha, a tela deitada sobre a placa, as três teclas, o módulo de rádio e o USB-C com o tampão](../../docs/img/hardware/gnssbike-3d-caixa-aberta.png) | ![A caixa em vista explodida: a tampa, com a lente, as teclas e a faceta, erguida sobre a concha com a placa e o tampão do USB-C](../../docs/img/hardware/gnssbike-3d-caixa-explodida.png) |
+| *De frente* | *Aberta, sem a tampa* | *Explodida* |
+
+![A montagem da caixa animada, em 31 passos: na bancada, a tampa recebe os dois módulos solares, a lente, o teclado e o chicote; na concha entram a célula, a placa e a tela; a tampa vira por cima e os parafusos fecham a caixa](../../docs/img/hardware/montagem/montagem.gif)
 
 | Arquivo | O que é |
 |---|---|
@@ -81,7 +86,8 @@ Resultado de 2026-12-10, com as 11 decisões:
   11 e 49 % com a tolerância do MJF em z.
 - **`animacao.py`:** 31 passos, 59,6 s, com o teclado montado na tampa, o
   chicote dos painéis e a tampa ligada a ele; o GIF tem 596 quadros a 10 por
-  segundo, 672 × 378, 9,8 MB.
+  segundo, que o Pillow grava como 516 ao juntar os repetidos, 672 × 378,
+  9,8 MB.
 
 ## O que a caixa é
 

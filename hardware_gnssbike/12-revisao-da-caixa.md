@@ -1236,6 +1236,13 @@ Os testes, na ordem:
 O gerador desenha agora a caixa com as 11 decisões, e ela passa nas regras
 dos sólidos. **Nada foi impresso.**
 
+| | | |
+|---|---|---|
+| ![A caixa de 2026-12-10 vista de frente: a lente sobre a tela, as três teclas com as janelas dos LEDs entre elas, a janela do sensor de luz e a faceta com os dois módulos solares](../docs/img/hardware/gnssbike-3d-caixa-frente.png) | ![A caixa aberta, sem a tampa: na concha, a tela deitada sobre a placa, as três teclas, o módulo de rádio e o USB-C com o tampão](../docs/img/hardware/gnssbike-3d-caixa-aberta.png) | ![A caixa em vista explodida: a tampa, com a lente, as teclas e a faceta, erguida sobre a concha com a placa e o tampão do USB-C](../docs/img/hardware/gnssbike-3d-caixa-explodida.png) |
+| *De frente: a lente rente à face, o teclado e a faceta com os dois módulos* | *Aberta, sem a tampa: a tela deitada sobre a placa, na concha* | *Explodida: a tampa sobre a concha* |
+
+A montagem dela, em 31 passos, está animada no [13](13-montagem-da-caixa.md#animação).
+
 | Item | Como ficou |
 |---|---|
 | Tamanho | **60,2 × 111 × 18 mm**. A largura é a da opção C do dono, com a área ativa da tela no meio da caixa (a placa fica 3,07 mm à esquerda do meio). O comprimento cresceu para a junta (abaixo) |

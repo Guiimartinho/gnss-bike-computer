@@ -8,20 +8,20 @@ proibidas — está em [04](04-pcb-e-caixa.md); aqui é o **roteamento**.
 **Nesta página:** [Regras de projeto](#regras-de-projeto) · [Ordem de roteamento](#ordem-de-roteamento) · [Terra e retorno](#terra-e-caminhos-de-retorno) · [Os nós críticos](#os-nós-críticos-um-a-um) · [Térmica](#térmica-no-cobre) · [Fabricação](#fabricação) · [Subida da primeira placa](#subida-da-primeira-placa) · [O que o layout não decide](#o-que-o-layout-não-decide)
 
 > [!WARNING]
-> **Nenhuma placa foi fabricada.** O layout, porém, deixou de ser só projeto
-> em 2026-09-23: o arquivo de CAD existe em [`cad/`](cad/), com as peças
-> posicionadas, o plano de terra e parte das trilhas. Este documento
-> continua sendo **as regras**; quem diz o que a placa é de fato são
-> [`cad/check_pcb.py`](cad/check_pcb.py), a verificação de regras do KiCad e
-> o [dry-run das regras das fichas](09-dry-run-da-pcb.md).
+> **A placa foi fabricada, mas nada foi montado nem medido** (as placas
+> nuas da JLCPCB chegaram, registrado em 2026-12-09). O arquivo de CAD
+> existe em [`cad/`](cad/) desde 2026-09-23 e foi roteado por inteiro em
+> 2026-10-19. Este documento continua sendo **as regras**; quem diz o que a
+> placa é de fato são [`cad/check_pcb.py`](cad/check_pcb.py), a verificação
+> de regras do KiCad, o [dry-run das regras das fichas](09-dry-run-da-pcb.md)
+> e a [revisão da placa fabricada](14-revisao-da-placa.md).
 
 ## Regras de projeto
 
 A pilha é de **quatro camadas em 0,8 mm** ([04](04-pcb-e-caixa.md#camadas)),
 e a espessura vem do conector USB-C, não de escolha. Os valores abaixo são
 os que um fabricante comum de protótipo entrega sem custo extra; **quem os
-confirma é a folha de processo do fabricante escolhido**, que ainda não
-existe.
+confirma é a folha de processo da JLCPCB**, que fabricou a placa.
 
 | Regra | Valor de partida | Onde aperta |
 |---|---|---|

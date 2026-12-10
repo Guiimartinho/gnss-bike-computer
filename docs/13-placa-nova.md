@@ -107,15 +107,17 @@ flowchart LR
 
 ## Como fica o aparelho
 
-![A caixa proposta em 2026-09-26, aberta: a concha com a placa, o display e a célula dentro](img/hardware/gnssbike-3d-caixa-aberta.png)
+![A caixa de 2026-12-10 aberta, sem a tampa: na concha, a tela deitada sobre a placa, as três teclas, o módulo de rádio e o USB-C com o tampão](img/hardware/gnssbike-3d-caixa-aberta.png)
 
-![A mesma caixa em vista explodida: tampa com o display colado, teclas, módulos solares nos chanfros e na faceta, a porta do USB-C](img/hardware/gnssbike-3d-caixa-explodida.png)
+![A mesma caixa em vista explodida: a tampa, com a lente, as teclas e a faceta dos dois módulos solares, erguida sobre a concha com a placa](img/hardware/gnssbike-3d-caixa-explodida.png)
 
-O conceito de 2026-09-20 era um desenho em escala a partir da caixa impressa da V3 ([foto](img/front1.png)), com a placa antiga de 55 × 97; foi retirado em 2026-09-26, quando a proposta desenhada em volta da placa real e medida por um dry run próprio o substituiu ([`hardware_gnssbike/caixa/`](../hardware_gnssbike/caixa/README.md), [04](../hardware_gnssbike/04-pcb-e-caixa.md#a-placa-de-hoje-dentro-da-caixa-do-conceito)). As vistas acima são dela. Nada foi impresso.
+![A montagem da caixa animada, em 31 passos: na bancada, a tampa recebe os dois módulos solares, a lente, o teclado e o chicote; na concha entram a célula, a placa e a tela; a tampa vira por cima e os parafusos fecham a caixa](img/hardware/montagem/montagem.gif)
+
+O conceito de 2026-09-20 era um desenho em escala a partir da caixa impressa da V3 ([foto](img/front1.png)), com a placa antiga de 55 × 97; foi retirado em 2026-09-26, quando a proposta desenhada em volta da placa real e medida por um dry run próprio o substituiu ([`hardware_gnssbike/caixa/`](../hardware_gnssbike/caixa/README.md), [04](../hardware_gnssbike/04-pcb-e-caixa.md#a-placa-de-hoje-dentro-da-caixa-do-conceito)). As vistas acima são da caixa de 2026-12-10, com as 11 decisões do dono sobre o lado de fora ([12, o redesenho](../hardware_gnssbike/12-revisao-da-caixa.md#o-redesenho-no-gerador-2026-12-10)), e a animação mostra a montagem dela em 31 passos ([13](../hardware_gnssbike/13-montagem-da-caixa.md)). Nada foi impresso.
 
 - **Caixa:** 62 × 104 × 19 mm, mais 3 mm do engate de quarto de volta; a V3 tem cerca de 60 × 85 mm. A frente mantém a moldura elevada, os três botões e o furo de luz da V3. A proposta desenhada em volta da placa real, em 2026-09-26, ficou em **62 × 106 × 17** (2 mm a mais para o berço de uma antena GNSS externa; 17 porque 19 sobrava) e é medida por [`hardware_gnssbike/caixa/dry_run_caixa.py`](../hardware_gnssbike/caixa/dry_run_caixa.py) ([04](../hardware_gnssbike/04-pcb-e-caixa.md#a-placa-de-hoje-dentro-da-caixa-do-conceito)). Desde 2026-12-10, a caixa do gerador tem **60,2 × 111 × 18**, arredondada, com o encaixe Garmin no fundo ([12](../hardware_gnssbike/12-revisao-da-caixa.md#o-redesenho-no-gerador-2026-12-10)).
 - **Tela:** JDI LPM027M128C com a interface em 8 cores e a luz frontal integrada, decidida em 2026-09-23; a janela é a mesma do LS027. Desde 2026-10-18 a placa aceita também a Sharp LS027B7DH01A, nua ou como o módulo Azumo 11103-06, no mesmo conector, e a caixa abre o bolso na união das duas telas ([lista de compras](19-lista-de-compras.md#display)).
-- **Painéis:** 6 módulos de 3 células de 23 × 8 mm, 2 numa face inclinada abaixo da tela e 2 em cada chanfro de 45° das bordas longas ([painel solar](#painel-solar)).
+- **Painéis:** 6 módulos de 3 células de 23 × 8 mm, 2 numa face inclinada abaixo da tela e 2 em cada chanfro de 45° das bordas longas ([painel solar](#painel-solar)). Desde 2026-12-09 a caixa leva só os 2 da faceta, em paralelo ([12, parte 13](../hardware_gnssbike/12-revisao-da-caixa.md#13--o-lado-de-fora-em-11-itens)).
 - **Antenas:** GNSS L1 e L5 na parede de cima, longe dos painéis; o módulo BM20C (BLE e ANT+) no canto de baixo à direita, com a antena fora da área dos painéis. No CAD, a antena GNSS é de chip, na borda de cima da placa, e o módulo é o ME54BS13, deitado acima das teclas, com a antena na borda direita ([hardware_gnssbike/04](../hardware_gnssbike/04-pcb-e-caixa.md#zonas-proibidas)).
 - **Conectores:** USB-C IPX8 na base, sem tampa; microSD com tampa na lateral esquerda só no protótipo, porque o produto usa SD NAND soldado ([15](15-avaliacao-componentes.md#armazenamento)); respiro do barômetro com membrana na traseira. No CAD, o USB-C é o HRO TYPE-C-31-M-12, com uma porta articulada na caixa, e não há soquete: a memória é a flash NOR soldada.
 
@@ -355,6 +357,12 @@ O nPM1304 não serve: o binding do NCS limita a carga a 4 a 100 mA e a descarga 
 | **Silício monocristalino IBC** | ANYSOLAR KXOB25-05X3F (23 × 8 mm, 3 células, 2,07 V em aberto, 30,7 mW) | 17 a 19 mW/cm² | a linha da antiga IXYS IXOLAR; SMD, com relatório de confiabilidade; a ANYSOLAR indica o AEM10900 para ele |
 | Silício amorfo | PowerFilm ONP (flexível) | cerca de 3 mW/cm² | seis vezes menos por área |
 | Orgânico ou corante | Epishine, Exeger Powerfoyle | não publicado | feitos para luz interna |
+
+> [!NOTE]
+> **A conta abaixo é a da caixa de 62 × 104 mm, com 6 módulos e o
+> AEM10900.** Desde 2026-12-09 a caixa leva só os 2 módulos da faceta, em
+> paralelo ([hardware_gnssbike/13](../hardware_gnssbike/13-montagem-da-caixa.md#o-chicote-dos-painéis)),
+> e o colhedor da placa é o ADP5091 desde 2026-09-24.
 
 Na caixa do [desenho](#como-fica-o-aparelho) (62 × 104 mm) cabem 6 módulos de 3 células e 23 × 8 mm, da classe do ANYSOLAR KXOB25-05X3F (30,7 mW cada a 1 sol, 2,07 V em aberto): 2 na face inclinada abaixo da tela e 2 em cada chanfro de 45° das bordas longas, 11 cm² de módulos. Os chanfros recebem menos sol que a frente, e o conjunto equivale a cerca de 7 a 9 cm² virados para o céu (estimativa); 10 a 15 cm² de frente pediriam uma caixa maior. Cada módulo já é uma string de 3 células: o AEM10900 aceita no máximo 2,73 V de MPPT (3,0 V em aberto), e 3 células dão 2,07 V em aberto a 25 °C e cerca de 2,3 V a −20 °C, enquanto 4 em série chegariam a 2,97 V a −5 °C, no limite do chip. Em paralelo, uma sombra derruba só o módulo atingido, e os 6 somam cerca de 110 mA a 1 sol, abaixo dos 175,5 mA do AEM10900. O painel não precisa entregar a tensão da bateria nem a dos circuitos: o AEM10900 eleva a tensão dos módulos até a de carga da LiPo (4,2 V, ou 4,1 V para vida longa), e os 3,0 V e 1,8 V saem dos reguladores do nPM1300.
 

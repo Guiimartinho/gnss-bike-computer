@@ -19,7 +19,7 @@
 O projeto leva para o nRF Connect SDK o **stravaV10**, firmware aberto de Vincent Gollé para a placa **myStravaB V3**: um aparelho em retrato com LCD de memória Sharp, GNSS MediaTek, barômetro, acelerômetro, medidor de bateria, microSD e rádio BLE + ANT+. O código original fica em [`legacy/`](legacy/) como referência de comportamento; o port em C puro sobre Zephyr fica em [`zephyr_app/`](zephyr_app/) e compila para o nRF54LM20 DK, para a placa do projeto (`gnssbike/nrf54lm20a/cpuapp`) e ainda para o nRF52840-DK, que saiu de uso. A próxima placa é própria, com o nRF54LM20A, GNSS de banda dupla, tela colorida e painéis solares na caixa que estendem a autonomia, sem sustentar o aparelho sozinhos; a especificação e a avaliação dos componentes estão em [`docs/`](docs/README.md).
 
 > [!WARNING]
-> O port **compila e passa nos testes de host, mas nunca rodou em placa nem nos DKs**. Segmentos, percursos, sensores BLE e ANT+, log no SD e a interface do legacy ainda não funcionam de ponta a ponta. A placa nova está roteada e com os arquivos de fábrica prontos, mas não foi fabricada: nenhum componente foi comprado nem medido. O estado de cada área está em [docs/10-status-do-port.md](docs/10-status-do-port.md).
+> O port **compila e passa nos testes de host, mas nunca rodou em placa nem nos DKs**. Segmentos, percursos, sensores BLE e ANT+, log no SD e a interface do legacy ainda não funcionam de ponta a ponta. A placa nova foi fabricada e chegou, mas nada foi montado nem medido: das peças, só o módulo ME54BS13 e a tela JDI foram comprados. O estado de cada área está em [docs/10-status-do-port.md](docs/10-status-do-port.md).
 
 ## Índice
 
@@ -65,16 +65,22 @@ flowchart LR
 | ![A frente da placa: na borda esquerda, os dois conectores da tela, o J402 da luz da JDI em cima e o J401 do sinal embaixo; o receptor GNSS no alto, as três teclas no meio, o USB-C e o módulo de rádio embaixo](docs/img/hardware/gnssbike-3d-frente.png) | ![O verso da placa: o buzzer, o conector do painel solar J103 e as ilhas do J403, da luz do Azumo, vazias na montagem da JDI](docs/img/hardware/gnssbike-3d-tras.png) |
 | *Frente: os dois conectores da tela, na borda esquerda: o `J402`, da luz da JDI (5 vias), e o `J401`, do sinal (10 vias), que serve às duas telas* | *Verso: o buzzer, o `J103` do painel solar e as ilhas do `J403`, que recebe a luz do Azumo na montagem da Sharp* |
 
-| | |
-|---|---|
-| ![A caixa proposta, vista de frente: a lente sobre a tela, três teclas com as janelas dos LEDs e do sensor de luz, e a faceta com os dois módulos solares](docs/img/hardware/gnssbike-3d-caixa-frente.png) | ![A caixa aberta: a tampa com a tela, as teclas e a faceta, sobre a concha com a placa e a porta do USB-C](docs/img/hardware/gnssbike-3d-caixa-explodida.png) |
-| *A caixa proposta, 60,2 × 111 × 18 mm desde 2026-12-10, medida montada em sólidos de CAD* | *Aberta: a tampa com a tela, as teclas e a faceta; a concha com a placa e a porta do USB-C* |
+| | | |
+|---|---|---|
+| ![A caixa de 2026-12-10 vista de frente: a lente sobre a tela, as três teclas com as janelas dos LEDs entre elas, a janela do sensor de luz e a faceta com os dois módulos solares](docs/img/hardware/gnssbike-3d-caixa-frente.png) | ![A caixa aberta, sem a tampa: na concha, a tela deitada sobre a placa, as três teclas, o módulo de rádio e o USB-C com o tampão](docs/img/hardware/gnssbike-3d-caixa-aberta.png) | ![A caixa em vista explodida: a tampa, com a lente, as teclas e a faceta, erguida sobre a concha com a placa e o tampão do USB-C](docs/img/hardware/gnssbike-3d-caixa-explodida.png) |
+| *De frente: a caixa proposta, 60,2 × 111 × 18 mm desde 2026-12-10, medida montada em sólidos de CAD* | *Aberta: a tela deitada sobre a placa, na concha* | *Explodida: a tampa com a lente, as teclas e a faceta sobre a concha* |
 
-A montagem da caixa, em 31 passos com uma imagem 3D cada e uma animação gerada do CAD, está em [`hardware_gnssbike/13`](hardware_gnssbike/13-montagem-da-caixa.md).
+<div align="center">
 
-A caixa foi desenhada em volta da placa real ([`hardware_gnssbike/caixa/`](hardware_gnssbike/caixa/README.md), decisões em [`hardware_gnssbike/04`](hardware_gnssbike/04-pcb-e-caixa.md#a-placa-de-hoje-dentro-da-caixa-do-conceito)); a placa, dimensionada pelo circuito e **não** pela caixa, tem 34 × 95 mm em 4 camadas e a entrada para os módulos solares, dos quais a caixa de 2026-12-10 usa só os dois da faceta. A escolha de cada componente, com os números dos datasheets, está em [docs/15-avaliacao-componentes.md](docs/15-avaliacao-componentes.md); a lista de compras, validada peça a peça, em [docs/19-lista-de-compras.md](docs/19-lista-de-compras.md).
+![A montagem da caixa animada, em 31 passos: na bancada, a tampa recebe os dois módulos solares, a lente, o teclado e o chicote; na concha entram a célula, a placa e a tela; a tampa vira por cima e os parafusos fecham a caixa](docs/img/hardware/montagem/montagem.gif)
 
-A placa existe como **arquivo de CAD**, gerado por programa e **roteado por
+*A montagem da caixa de 2026-12-10, em 31 passos gerados do CAD pelo [`animacao.py`](hardware_gnssbike/caixa/animacao.py); cada passo, com as peças e os materiais, está em [`hardware_gnssbike/13`](hardware_gnssbike/13-montagem-da-caixa.md).*
+
+</div>
+
+A caixa foi desenhada em volta da placa real ([`hardware_gnssbike/caixa/`](hardware_gnssbike/caixa/README.md); as decisões do dono sobre o lado de fora, de 2026-12-09, em [`hardware_gnssbike/12`](hardware_gnssbike/12-revisao-da-caixa.md#as-decisões-dos-11-itens)); a placa, dimensionada pelo circuito e **não** pela caixa, tem 34 × 95 mm em 4 camadas e a entrada para os módulos solares, dos quais a caixa de 2026-12-10 usa só os dois da faceta. A escolha de cada componente, com os números dos datasheets, está em [docs/15-avaliacao-componentes.md](docs/15-avaliacao-componentes.md); a lista de compras, validada peça a peça, em [docs/19-lista-de-compras.md](docs/19-lista-de-compras.md).
+
+A placa saiu de um **arquivo de CAD**, gerado por programa e **roteado por
 inteiro** em 2026-10-19: 138 componentes na montagem da JDI (146 na da
 Sharp), 118 redes, 2.683 trechos de trilha e 769 vias. O DRC completo dá 0
 itens desconectados e 0 erros, e as regras que as fichas dos componentes e a
@@ -84,10 +90,14 @@ pelo dono e conferência de bancada, e nenhuma violada
 Os arquivos de fábrica da JLCPCB e as listas de compra da Mouser, da LCSC e
 da DigiKey saem por script ([19](docs/19-lista-de-compras.md#compra-na-mouser)).
 A caixa existe como proposta em volta da placa, medida por um dry run
-próprio (12 regras cumpridas, nenhuma violada, 1 ainda sem medida). Nenhuma
-placa foi fabricada, nada foi impresso e nenhum componente passou por
-bancada. O esquemático, a placa, a caixa e como se confere cada etapa estão
-em [hardware_gnssbike/](hardware_gnssbike/README.md).
+próprio (12 regras cumpridas, nenhuma violada, 1 ainda sem medida) e
+montada em sólidos de CAD (19 regras cumpridas; só a do plugue do `J102`
+violada, na placa). A placa foi fabricada pela JLCPCB e chegou, mas nada
+foi montado nem impresso, e nenhum componente passou por bancada; a
+revisão da placa fabricada está em
+[`hardware_gnssbike/14`](hardware_gnssbike/14-revisao-da-placa.md). O
+esquemático, a placa, a caixa e como se confere cada etapa estão em
+[hardware_gnssbike/](hardware_gnssbike/README.md).
 
 ```mermaid
 flowchart LR
@@ -192,8 +202,9 @@ flowchart TB
 - **Interface:** os 44 quadros em LVGL, testadas no PC, rodam no firmware desde 2026-09-19 com um driver próprio da tela (JDI LPM027M128B em 8 cores ou Sharp em preto e branco, em retrato), teclas com toque longo e a máquina da luz; nunca vistas num painel.
 - **Placa nova:** desenho do aparelho, especificação ([14](docs/14-hardware-placa-nova.md)) e avaliação dos componentes ([15](docs/15-avaliacao-componentes.md)). Os testes de bancada da carga dupla, do GNSS (C/N0 por banda e isolamento da antena contra o rádio de 2,4 GHz), da coexistência dos rádios e do display ficam para o protótipo.
 - **Hardware da placa nova (2026-09-23 a 10-20):** o esquemático em sete folhas, revisado em 2026-10-18; a placa de 34 × 95 mm colocada por programa e roteada por inteiro em 2026-10-19, que aceita a JDI ou a Sharp; o desenho de montagem, o manual e o chicote solar; os dry runs da placa (as regras das fichas e da IPC-2221 medidas no arquivo) e da caixa (a caixa medida contra a placa); a caixa de 64 × 106 × 18,2 com STL para a primeira prova; os arquivos de fábrica da JLCPCB e as listas de compra. Nada fabricado, nada impresso, nenhum componente na bancada; o que falta antes de mandar fabricar está em [`hardware_gnssbike/README.md`](hardware_gnssbike/README.md#antes-de-mandar-fabricar).
+- **Hardware em 2026-12-09 e 12-10:** as placas nuas da JLCPCB chegaram, e das peças o dono comprou só o módulo ME54BS13 e a tela JDI; a revisão da placa fabricada ([`hardware_gnssbike/14`](hardware_gnssbike/14-revisao-da-placa.md)) não achou bloqueio e achou 7 graves, com o que fazer antes do pedido das peças, na montagem e no firmware; a caixa refeita com as 11 decisões do dono sobre o lado de fora, em 60,2 × 111 × 18 mm, passa nas regras em sólidos, e a montagem dela, em 31 passos, está animada no [`hardware_gnssbike/13`](hardware_gnssbike/13-montagem-da-caixa.md). Nada montado, nada impresso.
 - **Decidido:** ANT+ e BLE juntos (os equipamentos externos falam ANT+) e placa própria com o nRF54LM20A. Decisões e pendências em [docs/10-status-do-port.md](docs/10-status-do-port.md#decisões-do-dono).
-- **Próximo:** as confirmações que faltam antes de mandar fabricar (o mapa de pads do módulo num exemplar real, o domínio de tensão do nPM1300, a pinagem da bateria), a compra das peças e a primeira prova impressa da caixa; depois, os testes de bancada da placa nova (carga dupla, isolamento entre as antenas, o display sobre a antena GNSS); no firmware, fidelidade dos algoritmos, armazenamento, rádio e interface. Roteiro em [docs/10-status-do-port.md](docs/10-status-do-port.md#roteiro).
+- **Próximo:** o teste de continuidade que prova o mapa de pads no módulo comprado ([`hardware_gnssbike/14`](hardware_gnssbike/14-revisao-da-placa.md#m1--o-mapa-de-pads-do-me54bs13)), o domínio de tensão dos pinos do nPM1300, o cabo e o NTC da bateria, o pedido das peças na LCSC e na DigiKey, as peças de prova da caixa e a montagem da primeira placa; depois, os testes de bancada da placa nova (carga dupla, isolamento entre as antenas, o display sobre a antena GNSS); no firmware, fidelidade dos algoritmos, armazenamento, rádio e interface. Roteiro em [docs/10-status-do-port.md](docs/10-status-do-port.md#roteiro).
 
 ## Créditos e licenças
 

@@ -286,6 +286,13 @@ nunca se saberia qual face está rendendo.
 
 ### Como montar o chicote
 
+> [!NOTE]
+> **O desenho e os passos abaixo são do chicote de seis módulos, das caixas
+> até 2026-10-26.** Desde 2026-12-09 a caixa leva só os dois módulos da
+> faceta, em paralelo no `PV_A`: o chicote dela tem dois fios de saída, e as
+> vias 2 e 3 do ZHR-4 ficam vazias
+> ([13](13-montagem-da-caixa.md#o-chicote-dos-painéis)).
+
 São **12 pontos de solda nos módulos** e **4 terminais crimpados** no
 conector.
 

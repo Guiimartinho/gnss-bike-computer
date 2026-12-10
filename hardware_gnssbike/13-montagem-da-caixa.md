@@ -104,7 +104,7 @@ o desenho reserva 54 mm de comprimento com o PCM dobrado na ponta: confira
 isso no anúncio antes de comprar. O cabo da bateria leva a carcaça JST
 SHR-06V-S-B, crimpada pela pinagem do `J102`
 ([06](06-conectores-e-pontos-de-teste.md#j102--bateria)). O chicote dos
-painéis leva a JST ZHR-4 ([desenho](../docs/img/chicote-solar.svg)).
+painéis leva a JST ZHR-4 ([o chicote](#o-chicote-dos-painéis)).
 
 Cada ajuste foi conferido no pior caso, pela regra CC14: o MJF pelas fichas
 da HP (Cpk 1,33), o TPU a 0,1 mm por lado e cada peça comprada no limite da

@@ -52,6 +52,7 @@ Registro que saiu do [`CLAUDE.md`](../../CLAUDE.md) em 2026-10-16 (era a seção
   - **A montagem refeita:** o `animacao.py` e o 13 mostram a montagem da caixa nova, em 31 passos (o GIF tem 9,8 MB). O teclado, o quadro e os pinos vão na tampa, na bancada; o chicote tem só os dois painéis da faceta, e as vias 2 e 3 do `J103` ficam vazias. Por isso o `R114`, um dos dois resistores sob o plugue do `J102`, pode ficar fora da montagem da placa (decisão do dono).
   - **A conta do calor com a caixa nova** ([02](../../hardware_gnssbike/02-calculos.md#calor-da-caixa-inteira)): a envoltória medida nos STL tem 181 cm² (a caixa retangular de 68 × 106 × 18,2 tinha 207), e carregando a 600 mA em ar parado a caixa vai a 45,9 °C com 25 °C de ambiente, acima do corte de 45 °C do JEITA; com 400 mA, 40,4 °C. **Decisão do dono:** baixar o `I_CHG`. Não medido.
   - **O manual de montagem** (`tools/docs/assembly_manual.py`) é da caixa de 2026-10-26 e quebra com a nova (`CHANFRO_Y`): refazer ou aposentar, decisão do dono; a montagem de hoje está no 13.
+  - **A documentação com a caixa nova:** o README, o README do hardware e o da caixa, o 13 da proposta, o 04 e o 12 mostram as vistas novas e a animação da montagem; os avisos de placa não fabricada (README, 04, 08) dizem que ela chegou, e o chicote de seis módulos (06, docs/12) ficou marcado como o da caixa de 2026-10-26.
   - **A seguir:** o pedido das peças de prova, pelo dono.
 - **Em aberto da fase 6:** o teste com cabo (o `$QRY` foi respondido em 2026-09-23).
 - **Ordem proposta do que falta:**

@@ -4,9 +4,9 @@
 
 **Placa `gnssbike`, nRF54LM20A no módulo MinewSemi ME54BS13**
 
-![Estado](https://img.shields.io/badge/estado-esquem%C3%A1tico%2C%20placa%20e%20caixa%20em%20CAD-EF6C00)
+![Estado](https://img.shields.io/badge/estado-placa%20fabricada%2C%20caixa%20em%20CAD-EF6C00)
 ![Placa](https://img.shields.io/badge/placa-34%20%C3%97%2095%20mm%20%C2%B7%204%20camadas-0082FC)
-![Caixa](https://img.shields.io/badge/caixa-64%20%C3%97%20106%20%C3%97%2018%2C2%20mm-0082FC)
+![Caixa](https://img.shields.io/badge/caixa-60%2C2%20%C3%97%20111%20%C3%97%2018%20mm-0082FC)
 ![MCU](https://img.shields.io/badge/MCU-nRF54LM20A-00A9CE)
 ![DRC](https://img.shields.io/badge/DRC-0%20erros-2E7D32)
 ![Regras](https://img.shields.io/badge/regras%20de%20ficha-35%20cumpridas%2C%200%20violadas-2E7D32)
@@ -16,6 +16,15 @@
 </div>
 
 ![A placa vista em ângulo, com o USB-C na borda de cima, o módulo de rádio à esquerda e o receptor GNSS à direita](../docs/img/hardware/gnssbike-3d-angulo.png)
+
+| | | |
+|---|---|---|
+| ![A caixa de 2026-12-10 vista de frente: a lente sobre a tela, as três teclas com as janelas dos LEDs entre elas, a janela do sensor de luz e a faceta com os dois módulos solares](../docs/img/hardware/gnssbike-3d-caixa-frente.png) | ![A caixa aberta, sem a tampa: na concha, a tela deitada sobre a placa, as três teclas, o módulo de rádio e o USB-C com o tampão](../docs/img/hardware/gnssbike-3d-caixa-aberta.png) | ![A caixa em vista explodida: a tampa, com a lente, as teclas e a faceta, erguida sobre a concha com a placa e o tampão do USB-C](../docs/img/hardware/gnssbike-3d-caixa-explodida.png) |
+| *De frente: 60,2 × 111 × 18 mm desde 2026-12-10* | *Aberta: a tela deitada sobre a placa, na concha* | *Explodida: a tampa sobre a concha* |
+
+![A montagem da caixa animada, em 31 passos: na bancada, a tampa recebe os dois módulos solares, a lente, o teclado e o chicote; na concha entram a célula, a placa e a tela; a tampa vira por cima e os parafusos fecham a caixa](../docs/img/hardware/montagem/montagem.gif)
+
+*A caixa de 2026-12-10 ([caixa](caixa/README.md)) e a montagem dela, em 31 passos gerados do CAD ([13](13-montagem-da-caixa.md)).*
 
 O hardware completo do aparelho: cada folha do esquemático, cada ligação, a
 conta que justifica cada valor — e a placa, com as peças postas, o cobre
@@ -72,9 +81,12 @@ fontes, cada um na sua pasta (2026-09-26):
 | [`caixa/`](caixa/README.md) | [`gnssbike-caixa.pdf`](caixa/gnssbike-caixa.pdf) e os `caixa-*.stl` | a proposta de caixa, medida pelo `dry_run_caixa.py`, e as peças para a primeira prova impressa |
 | [`docs/img/hardware/`](../docs/img/hardware/) | `gnssbike-3d-frente.png`, `-tras.png`, `-angulo.png` | a placa vista de cima, de baixo e em ângulo, como sai na montagem da JDI (sem as peças que ela não leva, como o `J202`) |
 | | `gnssbike-3d-montagem.png` | a pilha: display, placa e célula |
-| | `gnssbike-3d-caixa-aberta.png`, `-frente.png`, `-explodida.png` | a caixa com a placa, a célula e o display dentro |
+| | `gnssbike-3d-caixa-aberta.png`, `-frente.png`, `-explodida.png` | a caixa de 2026-12-10, aberta, de frente e explodida, com a placa e a tela dentro, pelo [`caixa_cad.py`](caixa/caixa_cad.py) |
+| | `gnssbike-3d-cupons.png` | as peças de prova do primeiro pedido, pelo [`cupons.py`](caixa/cupons.py) ([12](12-revisao-da-caixa.md#o-primeiro-pedido-as-peças-de-prova)) |
+| | `gnssbike-3d-caixa-conceito.png` | a caixa de 2026-10-27 ao lado do conceito arredondado que o dono aprovou ([12](12-revisao-da-caixa.md#o-conceito)) |
+| [`docs/img/hardware/montagem/`](../docs/img/hardware/montagem/) | `montagem.gif`, `passo-01.png` a `passo-31.png` | a **montagem da caixa** animada e o fim de cada passo, pelo [`animacao.py`](caixa/animacao.py) ([13](13-montagem-da-caixa.md)) |
 | [`docs/img/`](../docs/img/) | [`manual-de-montagem.svg`](../docs/img/manual-de-montagem.svg) | o **manual de montagem**: as peças em escala, o aparelho montado com dois cortes e os oito passos, com as medidas lidas da caixa e da placa. É da caixa de 2026-10-26: o gerador não roda com a de 2026-12-10, e a montagem de hoje, em 31 passos gerados do CAD, está no [13](13-montagem-da-caixa.md) |
-| | [`chicote-solar.svg`](../docs/img/chicote-solar.svg) | como ligar os seis módulos solares na placa, com a caixa e o `J103` lidos dos arquivos |
+| | [`chicote-solar.svg`](../docs/img/chicote-solar.svg) | como ligar os seis módulos solares na placa, com a caixa e o `J103` lidos dos arquivos. É da caixa de 2026-10-26: a de hoje leva só os dois módulos da faceta, e o chicote dela está no [13](13-montagem-da-caixa.md#o-chicote-dos-painéis) |
 
 ## Índice
 

@@ -14,12 +14,13 @@ vem marcado como **ficha** ou **desenho**.
 **Nesta página:** [O contorno](#o-contorno) · [Orçamento de área](#orçamento-de-área) · [Camadas](#camadas) · [Posicionamento](#posicionamento) · [Zonas proibidas](#zonas-proibidas) · [As duas antenas](#as-duas-antenas) · [Montagem](#montagem) · [O que só a bancada decide](#o-que-só-a-bancada-decide)
 
 > [!WARNING]
-> **Não existe placa física e nada foi fabricado nem medido.** Não há
-> gerber, não há pilha de camadas de fabricante e ninguém encostou uma ponta
-> de prova em nada. O que **passou a existir** desde 2026-09-23 é o projeto
-> em KiCad, em [`cad/`](cad/): as 116 peças posicionadas, os planos de terra e
-> parte das trilhas, com a verificação de regras do KiCad e o
-> [dry-run das regras das fichas](09-dry-run-da-pcb.md).
+> **A placa foi fabricada, mas nada foi montado nem medido.** As placas
+> nuas da JLCPCB chegaram (registrado em 2026-12-09), e ninguém encostou
+> uma ponta de prova em nada. O projeto em KiCad, em [`cad/`](cad/), existe
+> desde 2026-09-23 e foi roteado por inteiro em 2026-10-19, com a
+> verificação de regras do KiCad e o
+> [dry-run das regras das fichas](09-dry-run-da-pcb.md); a
+> [revisão da placa fabricada](14-revisao-da-placa.md) conferiu o cobre.
 >
 > Esta página continua sendo **a planta**: os retângulos de zona daqui são o
 > que o layout deve respeitar, e onde a placa de `cad/` diverge deles, a
@@ -362,13 +363,18 @@ na faixa de baixo ou na borda, fora da sombra da célula.
 
 ### A ordem de montagem
 
+![A montagem da caixa animada, em 31 passos: na bancada, a tampa recebe os dois módulos solares, a lente, o teclado e o chicote; na concha entram a célula, a placa e a tela; a tampa vira por cima e os parafusos fecham a caixa](../docs/img/hardware/montagem/montagem.gif)
+
+A montagem de hoje é a da caixa de 2026-12-10, em 31 passos gerados do
+CAD, com uma imagem por passo, as peças e os materiais no
+[13](13-montagem-da-caixa.md). O manual abaixo é o da caixa anterior.
+
 ![Manual de montagem: as peças em escala, o aparelho montado com dois cortes e os oito passos, do chicote solar ao fechamento do aparelho](../docs/img/manual-de-montagem.svg)
 
 > [!NOTE]
 > **O manual é da caixa de 2026-10-26**, com os módulos nos chanfros e as
 > teclas sob a membrana. O gerador não roda com a caixa de 2026-12-10: ele
-> ainda lê o `CHANFRO_Y`, que saiu do `make_caixa.py`. A montagem de hoje,
-> em 31 passos gerados do CAD, está no [13](13-montagem-da-caixa.md).
+> ainda lê o `CHANFRO_Y`, que saiu do `make_caixa.py`.
 
 O manual sai de [`tools/docs/assembly_manual.py`](../tools/docs/assembly_manual.py)
 e **todas as peças estão em escala**: a caixa de 68 × 106 × 18,2, a placa de
@@ -885,6 +891,14 @@ tem de fazer é o ensaio: `UBX-MON-SPAN` com a flash escrevendo e apagando,
 com e sem os resistores.
 
 ### A placa de hoje dentro da caixa do conceito
+
+> [!NOTE]
+> **Esta seção é a proposta de 2026-09-26, no `make_caixa.py`.** Desde
+> 2026-12-10 a caixa tem 60,2 × 111 × 18 mm e as 11 decisões do dono sobre
+> o lado de fora
+> ([12, o redesenho](12-revisao-da-caixa.md#o-redesenho-no-gerador-2026-12-10));
+> as vistas 3D citadas abaixo já mostram essa caixa e saem do
+> [`caixa/caixa_cad.py`](caixa/caixa_cad.py).
 
 O dono pediu, em 2026-09-26, para ver a caixa com a placa dentro; e depois,
 o interior dela: lugar para colar a célula, teclas que batam com as chaves da
