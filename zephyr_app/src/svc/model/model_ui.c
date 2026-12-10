@@ -398,6 +398,7 @@ static void fill_energy(const struct model_ctx *ctx, ui_model_t *m)
 {
     ui_energy_t *e = &m->energy;
 
+    e->gauge = ctx->power.gauge;
     e->mv = ctx->power.mv;
     e->ma = ctx->power.ma;
     e->pct = ctx->power.pct;
@@ -405,8 +406,11 @@ static void fill_energy(const struct model_ctx *ctx, ui_model_t *m)
     e->solar_mw = ctx->power.solar_mw;
     e->solar_limit_mv = ctx->power.solar_limit_mv;
     e->temp_c = ctx->power.temp_c;
+    /* the same value for no estimate on both sides (BUILD_ASSERT below) */
     e->autonomy_h = ctx->power.autonomy_h;
 }
+
+BUILD_ASSERT(UI_AUTONOMY_NONE == APP_AUTONOMY_NONE, "no estimate means the same on both sides");
 
 static void sensor_value(const struct model_ctx *ctx, uint8_t kind, char *buf, size_t size)
 {

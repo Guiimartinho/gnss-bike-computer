@@ -357,8 +357,12 @@ typedef struct {
     float hacc_m;           /**< horizontal accuracy */
 } ui_gnss_info_t;
 
+/** autonomy_h without an estimate (APP_AUTONOMY_NONE): charging, or the gauge does not know */
+#define UI_AUTONOMY_NONE        UINT16_MAX
+
 /** Energy screen */
 typedef struct {
+    bool gauge;             /**< a gauge answered: the measured values hold */
     uint16_t mv;
     int16_t ma;             /**< negative when discharging */
     uint8_t pct;
@@ -366,7 +370,7 @@ typedef struct {
     uint16_t solar_mw;      /**< power the panels leave over for the cell */
     uint16_t solar_limit_mv; /**< where the harvester stops charging, 0 without one */
     int8_t temp_c;
-    uint16_t autonomy_h;
+    uint16_t autonomy_h;    /**< hours left discharging, 0 below one, or UI_AUTONOMY_NONE */
 } ui_energy_t;
 
 /** One paired sensor */

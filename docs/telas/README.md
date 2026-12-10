@@ -333,7 +333,7 @@ Em todas as listas: esquerda e direita mudam o item (dão a volta nas pontas, co
 |---|---|
 | ![Energia em 8 cores](25_energia_cor.png) | ![Energia em preto e branco](25_energia_mono.png) |
 
-- **Mostra:** a carga em % e numa barra; tensão, corrente (negativa descarregando), fonte de carga, até onde o painel carrega, temperatura da célula e a autonomia estimada. Nova.
+- **Mostra:** a carga em % e numa barra; tensão, corrente (negativa descarregando), fonte de carga, até onde o painel carrega, temperatura da célula e a autonomia estimada. A autonomia só existe descarregando: carregando, ou quando o medidor ainda não sabe, mostra `---`, e abaixo de uma hora, "menos de 1 h". Sem medidor, a porcentagem, a tensão, a corrente, a temperatura e a autonomia viram `---` e a barra fica vazia. Nova.
 
 ### 26 Modo USB
 

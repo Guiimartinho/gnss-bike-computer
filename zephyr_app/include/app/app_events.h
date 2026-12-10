@@ -220,6 +220,9 @@ enum app_charge {
     APP_CHARGE_USB_FULL
 };
 
+/** autonomy_h without an estimate: charging, or the gauge does not know */
+#define APP_AUTONOMY_NONE       UINT16_MAX
+
 /** Channel power_status: battery and charge, on change and every 60 s */
 struct app_power_status {
     bool gauge;                 /**< a fuel gauge answered: the values below are measured */
@@ -231,7 +234,7 @@ struct app_power_status {
     uint16_t solar_mw;          /**< power the panels leave over for the cell (svc/solar.h) */
     uint16_t solar_limit_mv;    /**< where the solar harvester stops charging, 0 without one */
     int8_t temp_c;
-    uint16_t autonomy_h;
+    uint16_t autonomy_h;        /**< hours left discharging, 0 below one, or APP_AUTONOMY_NONE */
     bool critical;              /**< the gauge flags the end of the battery */
 };
 

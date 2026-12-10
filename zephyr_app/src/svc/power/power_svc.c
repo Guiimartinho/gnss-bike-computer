@@ -429,11 +429,12 @@ static void read_gauge(void)
     status.ma = (int16_t)CLAMP(ma, INT16_MIN, INT16_MAX);
     status.pct = vals[2].relative_state_of_charge;
     status.temp_c = celsius(vals[3].temperature);
-    /* hours left while discharging; unknown or charging shows nothing */
+    /* hours left while discharging (0 below one); charging or unknown has no estimate */
     if ((vals[4].runtime_to_empty == UINT32_MAX) || (vals[1].avg_current >= 0)) {
-        status.autonomy_h = 0U;
+        status.autonomy_h = APP_AUTONOMY_NONE;
     } else {
-        status.autonomy_h = (uint16_t)MIN(vals[4].runtime_to_empty / 60U, (uint32_t)UINT16_MAX);
+        status.autonomy_h = (uint16_t)MIN(vals[4].runtime_to_empty / 60U,
+                                          (uint32_t)APP_AUTONOMY_NONE - 1U);
     }
     reading.pct = status.pct;
     reading.avg_ua = vals[1].avg_current;
@@ -458,6 +459,7 @@ static void power_thread(void *p1, void *p2, void *p3)
     battery_init(&battery);
     solar_init(&solar);
     (void)memset(&status, 0, sizeof(status));
+    status.autonomy_h = APP_AUTONOMY_NONE;
     if (gauge == NULL) {
         LOG_INF("no fuel gauge (alias fuel-gauge0): no battery readings");
     }

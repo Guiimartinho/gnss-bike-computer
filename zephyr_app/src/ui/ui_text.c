@@ -123,6 +123,7 @@ static const ui_text_pair_t texts[T_COUNT] = {
     [T_VERSION] = {"Versão", "Version"},
     [T_NO_ROUTE] = {"Sem percurso", "No route"},
     [T_ABOUT_H] = {"cerca de", "about"},
+    [T_UNDER_1_H] = {"menos de 1 h", "under 1 h"},
     [T_REMAIN] = {"Restam", "Remain"},
     [T_LAP] = {"Volta", "Lap"},
     [T_LAPS] = {"Voltas", "Laps"},

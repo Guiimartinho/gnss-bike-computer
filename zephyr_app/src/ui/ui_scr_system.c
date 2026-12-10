@@ -87,10 +87,15 @@ static void energy_draw(lv_event_t *e)
 
     lv_obj_get_coords(obj, &a);
     int32_t cx = (a.x1 + a.x2) / 2;
-    uint8_t pct = (en->pct > 100U) ? 100U : en->pct;
+    /* without a gauge nothing below is measured: the legacy dashes, an empty bar */
+    uint8_t pct = !en->gauge ? 0U : ((en->pct > 100U) ? 100U : en->pct);
     ui_role_t level = (pct > 50U) ? UI_C_GOOD : ((pct > 20U) ? UI_C_Z4 : UI_C_BAD);
 
-    (void)snprintf(v, sizeof(v), "%u %%", (unsigned int)pct);
+    if (en->gauge) {
+        (void)snprintf(v, sizeof(v), "%u %%", (unsigned int)pct);
+    } else {
+        (void)snprintf(v, sizeof(v), "---");
+    }
     ui_draw_text(layer, cx, a.y1 + 12, v, UI_FONT_BIG, fg, LV_TEXT_ALIGN_CENTER);
 
     /* battery gauge */
@@ -104,13 +109,21 @@ static void energy_draw(lv_event_t *e)
     int32_t y = a.y1 + 124;
     const int32_t step = 30;
 
-    (void)ui_fmt_float(n, sizeof(n), (float)en->mv / 1000.0f, 2U);
-    (void)snprintf(v, sizeof(v), "%s V", n);
+    if (en->gauge) {
+        (void)ui_fmt_float(n, sizeof(n), (float)en->mv / 1000.0f, 2U);
+        (void)snprintf(v, sizeof(v), "%s V", n);
+    } else {
+        (void)snprintf(v, sizeof(v), "---");
+    }
     ui_draw_text(layer, a.x1 + 10, y, ui_txt(T_VOLTAGE), UI_FONT_SMALL, fg, LV_TEXT_ALIGN_LEFT);
     ui_draw_text(layer, a.x2 - 10, y, v, UI_FONT_SMALL_B, fg, LV_TEXT_ALIGN_RIGHT);
     y += step;
 
-    (void)snprintf(v, sizeof(v), "%d mA", (int)en->ma);
+    if (en->gauge) {
+        (void)snprintf(v, sizeof(v), "%d mA", (int)en->ma);
+    } else {
+        (void)snprintf(v, sizeof(v), "---");
+    }
     ui_draw_text(layer, a.x1 + 10, y, ui_txt(T_CURRENT), UI_FONT_SMALL, fg, LV_TEXT_ALIGN_LEFT);
     ui_draw_text(layer, a.x2 - 10, y, v, UI_FONT_SMALL_B, fg, LV_TEXT_ALIGN_RIGHT);
     y += step;
@@ -140,12 +153,23 @@ static void energy_draw(lv_event_t *e)
     ui_draw_text(layer, a.x2 - 10, y, v, UI_FONT_SMALL_B, fg, LV_TEXT_ALIGN_RIGHT);
     y += step;
 
-    (void)snprintf(v, sizeof(v), "%d °C", (int)en->temp_c);
+    if (en->gauge) {
+        (void)snprintf(v, sizeof(v), "%d °C", (int)en->temp_c);
+    } else {
+        (void)snprintf(v, sizeof(v), "---");
+    }
     ui_draw_text(layer, a.x1 + 10, y, ui_txt(T_TEMPERATURE), UI_FONT_SMALL, fg, LV_TEXT_ALIGN_LEFT);
     ui_draw_text(layer, a.x2 - 10, y, v, UI_FONT_SMALL_B, fg, LV_TEXT_ALIGN_RIGHT);
     y += step;
 
-    (void)snprintf(v, sizeof(v), "%s %u h", ui_txt(T_ABOUT_H), (unsigned int)en->autonomy_h);
+    if (!en->gauge || (en->autonomy_h == UI_AUTONOMY_NONE)) {
+        /* charging, or the gauge does not know */
+        (void)snprintf(v, sizeof(v), "---");
+    } else if (en->autonomy_h == 0U) {
+        (void)snprintf(v, sizeof(v), "%s", ui_txt(T_UNDER_1_H));
+    } else {
+        (void)snprintf(v, sizeof(v), "%s %u h", ui_txt(T_ABOUT_H), (unsigned int)en->autonomy_h);
+    }
     ui_draw_text(layer, a.x1 + 10, y, ui_txt(T_AUTONOMY), UI_FONT_SMALL, fg, LV_TEXT_ALIGN_LEFT);
     ui_draw_text(layer, a.x2 - 10, y, v, UI_FONT_SMALL_B, ui_col(UI_C_NAV), LV_TEXT_ALIGN_RIGHT);
 }

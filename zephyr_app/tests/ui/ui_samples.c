@@ -239,6 +239,7 @@ void ui_sample_ride(ui_model_t *m)
     m->gnss.fix_age_s = 0U;
     m->gnss.hacc_m = 2.1f;
 
+    m->energy.gauge = true;
     m->energy.mv = 3920U;
     m->energy.ma = 4;                 /* the sun shows as current into the cell */
     m->energy.pct = 91U;
@@ -246,7 +247,7 @@ void ui_sample_ride(ui_model_t *m)
     m->energy.solar_mw = 18U;
     m->energy.solar_limit_mv = 3970U;   /* the TERM of the ADP5091, by calculation */
     m->energy.temp_c = 31;
-    m->energy.autonomy_h = 290U;
+    m->energy.autonomy_h = UI_AUTONOMY_NONE;   /* charging: no estimate */
 
     m->sensors.n = 6U;
     m->sensors.s[0] = (ui_sensor_t){UI_SENSOR_HR, UI_LINK_CONNECTED, true, 17334U, "", "147 bpm"};
