@@ -204,16 +204,16 @@ recurso do nPM1300, **ligado de fábrica** e desligável pelo registrador
 Serve de reset de emergência: um firmware travado com o watchdog desligado
 não deixa o ciclista sem saída.
 
-> [!IMPORTANT]
-> **O firmware não escuta o botão pelo PMIC.** O `pmic_init()` se inscreve
-> em `VBUS_DETECTED`, `VBUS_REMOVED`, `CHG_COMPLETED` e `CHG_ERROR`
-> ([`power_svc.c:360-362`](../zephyr_app/src/svc/power/power_svc.c)) — e
-> **não** em `NPM13XX_EVENT_SHIPHOLD_PRESS`. Hoje ele lê a tecla central
-> pelo GPIO P1.27, que é justamente
-> [a ligação em conflito com a especificação](03-netlist.md#interface). Se
-> essa ligação cair, como a especificação pede, **o firmware fica sem a
-> tecla de confirmação** até se inscrever no evento do PMIC. É uma linha de
-> código, mas ela não existe ainda.
+> [!NOTE]
+> **O firmware escuta o botão pelo PMIC desde 2026-12-10.** O `pmic_init()`
+> se inscreve em `VBUS_DETECTED`, `VBUS_REMOVED`, `CHG_COMPLETED`,
+> `CHG_ERROR` e nos dois eventos do `SHPHLD`, `SHIPHOLD_PRESS` e
+> `SHIPHOLD_RELEASE` ([`power_svc.c`](../zephyr_app/src/svc/power/power_svc.c)).
+> A cada um ele lê o `SHPHLDSTATUS`, e a tecla segura 3 s pede o
+> desligamento de qualquer tela, bem antes destes 10 s. Os toques da
+> interface (o curto e o longo de 1 s) continuam vindo do GPIO P1.27, a
+> [ligação dupla](03-netlist.md#interface): se ela cair, o PMIC ainda
+> desliga o aparelho, mas a interface fica sem a tecla de confirmação.
 
 ## Reset e queda de tensão
 

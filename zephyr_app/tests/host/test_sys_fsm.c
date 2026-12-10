@@ -7,7 +7,9 @@
  * (legacy/source/scheduling/power_scheduler.cpp): locations ping it in CRS
  * and PRC (BoucleCRS.cpp:197), trainer data in FEC (BoucleFEC.cpp:83), and
  * 15 min without a ping turn the device off. The shutdown waits for every
- * service to finish its part, 5 s at most, before the power goes.
+ * service to finish its part, 5 s at most, before the power goes. The power
+ * key held 3 s (power_key.c) asks for it like the menu, from any state that
+ * still runs.
  */
 
 #include "unity.h"
@@ -259,6 +261,47 @@ static void test_the_power_goes_once_even_if_the_machine_keeps_running(void)
     TEST_ASSERT_EQUAL(APP_SYS_OFF, sys_fsm_state(&fsm));
 }
 
+static void test_the_power_key_shuts_down_and_waits_for_every_service(void)
+{
+    to_on();
+    sys_fsm_event(&fsm, SYS_EV_POWER_KEY, 0);
+    TEST_ASSERT_EQUAL(APP_SYS_SHUTDOWN, sys_fsm_state(&fsm));
+    TEST_ASSERT_EQUAL_UINT(0U, power_off_calls);
+
+    ack_all();
+    TEST_ASSERT_EQUAL(APP_SYS_OFF, sys_fsm_state(&fsm));
+    TEST_ASSERT_EQUAL_UINT(1U, power_off_calls);
+    TEST_ASSERT_FALSE(power_off_vbus);
+}
+
+static void test_the_power_key_is_taken_during_the_boot_and_in_msc(void)
+{
+    sys_fsm_event(&fsm, SYS_EV_POWER_KEY, 0);
+    TEST_ASSERT_EQUAL(APP_SYS_SHUTDOWN, sys_fsm_state(&fsm));
+
+    sys_fsm_init(&fsm, &ops, ALL_SVC);
+    to_on();
+    sys_fsm_event(&fsm, SYS_EV_CMD, APP_CMD_MSC);
+    sys_fsm_event(&fsm, SYS_EV_POWER_KEY, 0);
+    TEST_ASSERT_EQUAL(APP_SYS_SHUTDOWN, sys_fsm_state(&fsm));
+}
+
+static void test_the_power_key_during_the_shutdown_does_not_restart_its_clock(void)
+{
+    to_on();
+    host_uptime_set(10000);
+    sys_fsm_event(&fsm, SYS_EV_CMD, APP_CMD_SHUTDOWN);
+
+    host_uptime_set(13000);
+    sys_fsm_event(&fsm, SYS_EV_POWER_KEY, 0);
+    TEST_ASSERT_EQUAL(APP_SYS_SHUTDOWN, sys_fsm_state(&fsm));
+
+    tick_at(10000 + SYS_SHUTDOWN_TIMEOUT_MS);
+    TEST_ASSERT_EQUAL(APP_SYS_OFF, sys_fsm_state(&fsm));
+    sys_fsm_event(&fsm, SYS_EV_POWER_KEY, 0);
+    TEST_ASSERT_EQUAL_UINT(1U, power_off_calls);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -278,5 +321,8 @@ int main(void)
     RUN_TEST(test_commands_during_the_shutdown_do_not_restart_its_clock);
     RUN_TEST(test_only_the_services_of_the_mask_are_awaited);
     RUN_TEST(test_the_power_goes_once_even_if_the_machine_keeps_running);
+    RUN_TEST(test_the_power_key_shuts_down_and_waits_for_every_service);
+    RUN_TEST(test_the_power_key_is_taken_during_the_boot_and_in_msc);
+    RUN_TEST(test_the_power_key_during_the_shutdown_does_not_restart_its_clock);
     return UNITY_END();
 }

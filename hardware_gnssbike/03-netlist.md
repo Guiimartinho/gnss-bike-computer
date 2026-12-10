@@ -176,8 +176,10 @@ AEM10900 em 2026-09-25, não tem barramento nenhum: tudo nele é resistor.
 > de queda, abaixo dos 0,9 V de `V_IL`); solta, o catodo fica acima do
 > anodo e o P1.27 só vê o próprio pull-up — e em ship mode o anodo, sem
 > alimentação, não tem por onde grampear o nó ([01](01-esquematico.md#folha-6--interface)).
-> O firmware continua lendo a tecla pelo GPIO; assinar
-> `NPM13XX_EVENT_SHIPHOLD_PRESS` fica como melhoria ([10](../docs/10-status-do-port.md#defeitos-abertos)).
+> O firmware lê a tecla pelo GPIO para os toques da interface e, desde
+> 2026-12-10, também pelos eventos `SHIPHOLD_PRESS` e `SHIPHOLD_RELEASE` do
+> nPM1300: segurada 3 s, ela desliga de qualquer tela
+> ([16](../docs/16-arquitetura-firmware.md#sistema-e-energia)).
 
 ### Console · `uart20`
 

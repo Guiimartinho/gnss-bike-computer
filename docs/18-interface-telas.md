@@ -233,7 +233,7 @@ Os três botões e as funções do legacy ([08](08-interface.md#botões)), com o
 | Notificação | fecha | fecha | fecha | fecha |
 
 - As listas dão a volta nas pontas, como no legacy (`MenuObjects.cpp:153-166`).
-- O botão do centro também vai ao SHPHLD do nPM1300, que liga o aparelho ([14](14-hardware-placa-nova.md#alocação-de-pinos)).
+- O botão do centro também vai ao SHPHLD do nPM1300, que liga o aparelho ([14](14-hardware-placa-nova.md#alocação-de-pinos)). Segurado 3 s, ele desliga de qualquer tela, menus e notificações incluídos: quem conta é o serviço de energia, pelos eventos do nPM1300, e não a interface ([16](16-arquitetura-firmware.md#sistema-e-energia)). Nas páginas de dados o toque longo de 1 s chega antes.
 - Nos primeiros 5 s depois da partida o menu não abre, como no legacy (`Menuable.cpp:326`).
 - A edição de valor vai de 1 até 2000 W no FTP e até 255 kg no peso; o legacy não tem limite.
 - O toque longo e o desligar pelo botão são propostas; o legacy só usa o toque curto e desliga pelo menu.

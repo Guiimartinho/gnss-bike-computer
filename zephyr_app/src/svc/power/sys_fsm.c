@@ -53,6 +53,10 @@ static enum smf_state_result running_run(void *o)
         LOG_WRN("battery at its end: shutting down");
         smf_set_state(SMF_CTX(f), &sys_states[S_SHUTDOWN]);
         break;
+    case SYS_EV_POWER_KEY:
+        LOG_INF("power key held: shutting down");
+        smf_set_state(SMF_CTX(f), &sys_states[S_SHUTDOWN]);
+        break;
     default:
         break;
     }

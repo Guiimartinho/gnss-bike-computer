@@ -186,6 +186,8 @@ stateDiagram-v2
     Desligado --> Partida: botão de ligar ou VBUS
     Partida --> Ligado: serviços prontos
     Ligado --> Desligando: pedido de desligar
+    Partida --> Desligando: pedido de desligar
+    MSC --> Desligando: pedido de desligar
     Desligando --> Desligado: sem VBUS
     Desligando --> CarregandoDesligado: com VBUS
     CarregandoDesligado --> Desligado: VBUS some
@@ -204,10 +206,10 @@ stateDiagram-v2
     end note
 ```
 
-- **Pedido de desligar:** menu, botão de ligar mantido apertado, 15 min sem ping ou bateria crítica.
+- **Pedido de desligar:** menu, toque longo do centro numa página de dados (1 s), a tecla de ligar segura 3 s em qualquer tela, 15 min sem ping ou bateria crítica. Fora os 15 min, que só contam no Ligado, o pedido vale também na partida e no MSC (`src/svc/power/sys_fsm.c`).
 - **Desligamento automático:** 15 min sem ping desligam, como no legacy. O ping vem de cada localização processada em CRS e PRC (`legacy/source/model/BoucleCRS.cpp:197`) e de cada dado do rolo em FEC (`legacy/source/model/BoucleFEC.cpp:83`). Parado com fix, o legacy nunca desliga; pingar só em movimento é uma **proposta**, a decidir.
 - **Bateria crítica:** nova. Quando o MAX17262 marca a bateria no fim (0 %, que ele declara na tensão de vazio, 3,3 V), o aparelho grava e desliga antes do PCM cortar a célula. Antes, a 10 %, uma notificação de bateria fraca. No código desde 2026-09-19 (`src/svc/power/battery.c`, [06](06-algoritmos.md#bateria)); não testado na placa.
-- **Botão de ligar:** o nPM1300 liga pelo SHPHLD e avisa o MCU pelo GPIO3, como a amostra `npm13xx_one_button`; o desligamento pelo botão longo sai da mesma amostra.
+- **Botão de ligar:** o nPM1300 liga pelo SHPHLD. Ligado, ele avisa o MCU pelo GPIO3 a cada toque e a cada soltura (`SHIPHOLD_PRESS` e `SHIPHOLD_RELEASE`), e o serviço de energia lê o pino no `SHPHLDSTATUS`. Segurada **3 s** (`POWER_KEY_OFF_MS`, `src/svc/power/power_key.c`), a tecla pede o desligamento de qualquer tela; a que ligou o aparelho não conta, e antes de pedir o serviço confere o pino de novo, para um evento de soltura perdido não desligar ninguém. Os 3 s ficam acima do toque longo de 1 s da interface e abaixo dos 10 s em que o nPM1300 reinicia sozinho (`tRESETBUT`, ficha 7.4.1): com o desligamento ordenado de até 5 s, os serviços terminam antes. O corte espera a tecla subir, por até 10 s, porque com o SHPHLD em baixo o nPM1300 sai do ship mode em 96 ms (`tshipToActive`). A amostra `npm13xx_one_button` age na soltura, pela duração do toque; aqui a conta corre com a tecla apertada, e o aviso de desligar vem sem esperar o dedo sair. Os toques da interface continuam pelo GPIO P1.27. Não testado na placa.
 
 ### Modo
 
@@ -477,13 +479,14 @@ sequenceDiagram
     participant R as rádio
     participant U as interface
     participant E as energia
-    X->>E: desligar (menu, 15 min, bateria crítica)
+    X->>E: desligar (menu, tecla, 15 min, bateria crítica)
     E->>M: parar o ciclo
     M->>S: último lote e estado do FDIR
     S->>S: fechar arquivos e desmontar
     E->>G: UBX-RXM-PMREQ, com o 3V0 ligado
     E->>R: fechar canais ANT e ligações BLE
     E->>U: limpar a tela e DISP baixo
+    E->>E: espera a tecla de ligar subir
     alt sem VBUS
         E->>E: ship mode
     else com VBUS

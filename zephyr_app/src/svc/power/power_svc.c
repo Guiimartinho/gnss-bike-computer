@@ -20,7 +20,10 @@
  * USB-C current of the source raises the VBUS limit, and charge.c turns
  * the charger registers into the charge state of the screens. The PMIC
  * events (VBUS in and out, charge done, charger error) arrive from its
- * work item as inbox messages and trigger a new reading.
+ * work item as inbox messages and trigger a new reading. The press and the
+ * release of the key on its SHPHLD, the centre key, arrive the same way:
+ * held 3 s it shuts the device down from any screen (power_key.c), and the
+ * power never goes while it is down, since a low SHPHLD wakes the nPM1300.
  *
  * The solar harvester (alias solar-harvester, an ADP5091 set by its
  * resistors) has no bus: solar.c finds the sun in the gauge, as current into
@@ -46,6 +49,7 @@
 #include "app/app_svc.h"
 #include "svc/battery.h"
 #include "svc/charge.h"
+#include "svc/power_key.h"
 #include "svc/solar.h"
 #include "svc/sys_fsm.h"
 
@@ -55,7 +59,9 @@ LOG_MODULE_REGISTER(power_svc, CONFIG_LOG_DEFAULT_LEVEL);
  * The critical battery runs the system machine from the gauge reading into a
  * zbus publication with a log (about 1.1 KB measured with CONFIG_STACK_USAGE);
  * the gauge read over I2C takes about 0.3 KB and the power-off flushes the
- * log with LOG_PANIC (about 0.75 KB).
+ * log with LOG_PANIC (about 0.75 KB). The power key read before the cut
+ * (I2C through RTIO, and a log) stays near 0.8 KB with its callers
+ * (measured 2026-12-10).
  */
 #define POWER_STACK_SIZE        3072
 #define POWER_INBOX_LEN         16
@@ -105,6 +111,16 @@ static const struct device *const charger = DEVICE_DT_GET(CHARGER_NODE);
 #define NPM1300_NTCSTATUS       0x32U
 /* VBUSINSTATUS.VBUSINPRESENT */
 #define NPM1300_VBUS_PRESENT    0x01U
+/* nPM1300 datasheet 7.4.2: SHIP block, SHPHLDSTATUS bit 0 high with the key up */
+#define NPM1300_SHIP_BASE       0x0BU
+#define NPM1300_SHPHLDSTATUS    0x05U
+#define NPM1300_SHPHLD_HIGH     0x01U
+/** The events of the key on SHPHLD */
+#define PMIC_KEY_EVENTS     (BIT(NPM13XX_EVENT_SHIPHOLD_PRESS) | BIT(NPM13XX_EVENT_SHIPHOLD_RELEASE))
+/** How often power_off() looks at the key while it waits for it to come up */
+#define POWER_KEY_POLL_MS       20U
+/** Longest wait for the key to come up: at 10 s held the nPM1300 power-cycles anyway */
+#define POWER_KEY_UP_WAIT_MS    10000U
 
 enum power_msg_kind {
     PM_CMD = 0,
@@ -113,7 +129,7 @@ enum power_msg_kind {
     PM_TRAINER,
     PM_MODE,
     PM_READY,
-    PM_PMIC                     /**< arg: the event bit of the nPM1300 */
+    PM_PMIC                     /**< arg: the event bits of the nPM1300 */
 };
 
 struct power_msg {
@@ -187,14 +203,68 @@ static void publish_state(enum app_sys_state state, void *user)
     (void)app_publish(&chan_system_state, &s);
 }
 
+/** The power key on SHPHLD (power_key.c) */
+static power_key_t key;
+/** Watchdog channel of the thread, fed while power_off() waits for the key */
+static int power_wdt = -1;
+
+#if POWER_HAS_PMIC
+/** Whether the key on SHPHLD is down now; a failed read counts as up */
+static bool key_down(void)
+{
+    uint8_t st = NPM1300_SHPHLD_HIGH;
+
+    if (!device_is_ready(pmic) ||
+        (mfd_npm13xx_reg_read(pmic, NPM1300_SHIP_BASE, NPM1300_SHPHLDSTATUS, &st) != 0)) {
+        return false;
+    }
+    return (st & NPM1300_SHPHLD_HIGH) == 0U;
+}
+
+/**
+ * A low SHPHLD brings the nPM1300 out of ship mode after 96 ms (datasheet
+ * 7.4.1, tshipToActive, the reset value the driver keeps): entered with the
+ * key still down, the device would come back at once. Wait for the key to
+ * come up, feeding the watchdog, no longer than the nPM1300 takes to
+ * power-cycle by itself on a held key (tRESETBUT, long-press reset on by
+ * default).
+ */
+static void wait_key_up(void)
+{
+    uint32_t start = k_uptime_get_32();
+
+    if (!key_down()) {
+        return;
+    }
+    LOG_INF("waiting for the power key to come up");
+    while (key_down() && ((k_uptime_get_32() - start) < POWER_KEY_UP_WAIT_MS)) {
+        app_wdt_feed(power_wdt);
+        k_msleep(POWER_KEY_POLL_MS);
+    }
+}
+#else
+/* no nPM1300: no key on SHPHLD, nothing to wait for */
+static bool key_down(void)
+{
+    return false;
+}
+
+static void wait_key_up(void)
+{
+}
+#endif
+
 /**
  * Cut the power. Ship mode takes everything down but the backup rails
  * (docs/14, Estados de energia); the nPM1300 refuses it with VBUS, and then
- * the MCU sleeps in System OFF (docs/16: CarregandoDesligado).
+ * the MCU sleeps in System OFF (docs/16: CarregandoDesligado). Never with
+ * the power key down: it would wake the device again.
  */
 static void power_off(bool vbus, void *user)
 {
     ARG_UNUSED(user);
+
+    wait_key_up();
 
 #if DT_NODE_HAS_STATUS(PMIC_REGULATORS, okay)
     if (!vbus) {
@@ -359,9 +429,24 @@ static void pmic_init(void)
     }
     gpio_init_callback(&pmic_cb, pmic_event,
                        BIT(NPM13XX_EVENT_VBUS_DETECTED) | BIT(NPM13XX_EVENT_VBUS_REMOVED) |
-                           BIT(NPM13XX_EVENT_CHG_COMPLETED) | BIT(NPM13XX_EVENT_CHG_ERROR));
+                           BIT(NPM13XX_EVENT_CHG_COMPLETED) | BIT(NPM13XX_EVENT_CHG_ERROR) |
+                           PMIC_KEY_EVENTS);
     if (mfd_npm13xx_add_callback(pmic, &pmic_cb) != 0) {
         LOG_WRN("nPM1300 events not enabled");
+    }
+    /* a key down now is the one that turned the device on: it does not count */
+    power_key_init(&key, key_down());
+}
+
+/** Events of the nPM1300: the power key, then the charger */
+static void pmic_events(uint32_t events)
+{
+    if ((events & PMIC_KEY_EVENTS) != 0U) {
+        /* the pin as it is now: a press and a release in one batch end with the key up */
+        power_key_set(&key, key_down(), k_uptime_get_32());
+    }
+    if ((events & ~PMIC_KEY_EVENTS) != 0U) {
+        read_charger();
     }
 }
 #else
@@ -373,6 +458,13 @@ static void read_charger(void)
 static void pmic_init(void)
 {
     LOG_INF("no nPM1300 (aliases pmic, pmic-charger): no charger readings");
+    power_key_init(&key, false);
+}
+
+static void pmic_events(uint32_t events)
+{
+    ARG_UNUSED(events);
+    read_charger();
 }
 #endif
 
@@ -469,10 +561,13 @@ static void power_thread(void *p1, void *p2, void *p3)
     read_solar();
     publish_status();
 
-    int wdt = app_wdt_add("power");
+    power_wdt = app_wdt_add("power");
 
     for (;;) {
-        if (app_inbox_get(&power_inbox, &msg, wdt, APP_SVC_TICK_MS) == 0) {
+        /* a key held down shortens the wait to the moment it is due */
+        uint32_t wait_ms = MIN(APP_SVC_TICK_MS, power_key_wait_ms(&key, k_uptime_get_32()));
+
+        if (app_inbox_get(&power_inbox, &msg, power_wdt, wait_ms) == 0) {
             switch (msg.kind) {
             case PM_CMD:
                 sys_fsm_event(&fsm, SYS_EV_CMD, msg.arg);
@@ -493,13 +588,20 @@ static void power_thread(void *p1, void *p2, void *p3)
                 sys_fsm_event(&fsm, SYS_EV_READY, 0);
                 break;
             case PM_PMIC:
-                read_charger();
+                pmic_events((uint32_t)msg.arg);
                 break;
             default:
                 break;
             }
         } else {
             sys_fsm_event(&fsm, SYS_EV_TICK, 0);
+        }
+        if (power_key_wait_ms(&key, k_uptime_get_32()) == 0U) {
+            /* the hold has run its time: a lost release event must not shut it down */
+            power_key_set(&key, key_down(), k_uptime_get_32());
+        }
+        if (power_key_due(&key, k_uptime_get_32())) {
+            sys_fsm_event(&fsm, SYS_EV_POWER_KEY, 0);
         }
         if ((k_uptime_get_32() - last_gauge_ms) >= POWER_GAUGE_PERIOD_MS) {
             read_charger();

@@ -49,6 +49,7 @@ target_sources(app PRIVATE
 target_sources(app PRIVATE
     src/svc/power/battery.c
     src/svc/power/charge.c
+    src/svc/power/power_key.c
     src/svc/power/power_svc.c
     src/svc/power/solar.c
     src/svc/power/sys_fsm.c

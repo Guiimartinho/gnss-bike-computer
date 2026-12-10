@@ -7,9 +7,11 @@
  * (publish the state, cut the power), so the rules run on the host tests.
  *
  *   Partida -> Ligado: the boot finished
- *   Ligado -> Desligando: menu, long centre key, 15 min without a ping
- *                         (legacy power_scheduler), battery at its end
- *   Ligado -> MSC: $DWN,16 or the menu; only a reset leaves it
+ *   Ligado -> Desligando: menu, long centre key, battery at its end, the
+ *                         power key held 3 s (these also from Partida and
+ *                         MSC), and 15 min without a ping (legacy
+ *                         power_scheduler, only in Ligado)
+ *   Ligado -> MSC: $DWN,16 or the menu; a reset or a shutdown leaves it
  *   Desligando -> Desligado: every service acknowledged, or 5 s passed
  *
  * The ping of the automatic power-off follows the legacy: each location in
@@ -44,7 +46,8 @@ enum sys_ev {
     SYS_EV_TRAINER,             /**< trainer data */
     SYS_EV_MODE,                /**< arg: enum app_mode */
     SYS_EV_VBUS,                /**< arg: 1 present, 0 absent */
-    SYS_EV_BATT_CRITICAL        /**< the gauge flags the end of the battery */
+    SYS_EV_BATT_CRITICAL,       /**< the gauge flags the end of the battery */
+    SYS_EV_POWER_KEY            /**< the power key held POWER_KEY_OFF_MS (power_key.h) */
 };
 
 /** What the machine asks of the energy service */
