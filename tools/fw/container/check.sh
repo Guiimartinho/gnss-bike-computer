@@ -77,6 +77,11 @@ step_cppcheck() {
         --inline-suppr --quiet -j "$JOBS" \
         --suppress=missingIncludeSystem --suppress=missingInclude --suppress=unusedFunction \
         "-DDT_NODE_HAS_STATUS(n,s)=1" "-DDT_ALIAS(a)=a" \
+        "-DDT_INST_FOREACH_STATUS_OKAY(x)=" "-DDT_FOREACH_STATUS_OKAY_VARGS(...)=" \
+        "-DMODEM_UBX_MATCH_ARRAY_DEFINE(_name,...)=struct modem_ubx_match _name[] = {__VA_ARGS__}" \
+        "-DMODEM_UBX_MATCH_DEFINE(c,i,h)={0}" -DCONFIG_GNSS_SATELLITES=1 \
+        "-DBT_GATT_SERVICE_DEFINE(_name,...)=static const int _name = 0" \
+        "-DBT_DATA_BYTES(_type,...)={0}" "-DLV_FONT_DECLARE(x)=" \
         -I zephyr_app/include -I zephyr_app/modules/gnss_drivers/include \
         --template='{file}:{line}: {severity} {id}: {message}' \
         zephyr_app/src zephyr_app/modules/gnss_drivers > "$out" 2>&1)
