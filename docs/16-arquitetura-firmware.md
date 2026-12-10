@@ -124,7 +124,7 @@ O zbus passa mensagens por canais com cópia: quem publica não espera quem lê,
 
 | Canal | Quem publica | Quem assina | Ritmo | Conteúdo |
 |---|---|---|---|---|
-| `gnss_fix` | GNSS | modelo | 1 Hz | posição, velocidade, rumo, altitude, hora, precisão, satélites |
+| `gnss_fix` | GNSS | modelo, energia, rádio | 1 Hz | posição, velocidade, rumo, altitude, hora, precisão, satélites; o rádio manda a do receptor ao celular pelo LNS |
 | `baro` | sensores | modelo | 10 Hz | pressão e temperatura |
 | `imu` | sensores | modelo | 1 Hz (lote da FIFO) | inclinação, rugosidade, movimento |
 | `mag` | sensores | modelo | 1 Hz | rumo magnético |

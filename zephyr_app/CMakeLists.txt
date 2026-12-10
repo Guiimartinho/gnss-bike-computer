@@ -93,6 +93,7 @@ target_sources(app PRIVATE
     src/model/cps_parse.c
     src/model/power_metrics.c
     src/model/komoot_turn.c
+    src/model/lns_build.c
     src/model/lns_parse.c
     src/model/qry.c
     src/model/csc_calc.c

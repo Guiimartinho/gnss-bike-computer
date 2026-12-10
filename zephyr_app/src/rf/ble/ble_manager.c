@@ -110,6 +110,7 @@ static const struct bt_data ad[] = {
     BT_DATA_BYTES(BT_DATA_UUID16_ALL,
         BT_UUID_16_ENCODE(BT_UUID_BAS_VAL),     /* Battery Service */
         BT_UUID_16_ENCODE(BT_UUID_DIS_VAL),     /* Device Information */
+        BT_UUID_16_ENCODE(BT_UUID_LNS_VAL),     /* the device's position (ble_lns.c) */
     ),
 };
 
@@ -152,6 +153,8 @@ static bool ad_contains_uuid128(struct bt_data *data, void *user_data)
 /**
  * @brief Check if advertisement contains a specific 16-bit UUID
  */
+/* the signature is the bt_data_parse() callback of Zephyr: `data` cannot be const */
+/* cppcheck-suppress constParameterCallback */
 static bool ad_contains_uuid16(struct bt_data *data, void *user_data)
 {
     uint16_t *target_uuid = user_data;
@@ -308,6 +311,8 @@ static void connect_to_sensor(const bt_addr_le_t *addr, uint8_t sensor_type)
  * @brief Scan callback
  */
 static void scan_recv(const struct bt_le_scan_recv_info *info,
+                      /* the recv callback of bt_le_scan_cb: `buf` cannot be const */
+                      /* cppcheck-suppress constParameterCallback */
                       struct net_buf_simple *buf)
 {
     char addr_str[BT_ADDR_LE_STR_LEN];

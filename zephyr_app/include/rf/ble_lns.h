@@ -1,9 +1,12 @@
 /**
  * @file ble_lns.h
- * @brief BLE Location and Navigation Service for stravaV10
+ * @brief The device's own position for a phone, over the Bluetooth
+ *        Location and Navigation Service
  *
- * Implements the LNS for transmitting GPS data to connected devices.
- * Follows MISRA C:2012 guidelines.
+ * The server side of the service (0x1819): LN Feature, Location and Speed
+ * and Position Quality. The fields and the reasons are in
+ * `model/lns_build.h`; the other direction, the phone's position for the
+ * device, is `rf/ble_lns_client.h`.
  */
 
 #ifndef RF_BLE_LNS_H
@@ -17,50 +20,25 @@
 extern "C" {
 #endif
 
-/* ==========================================================================
- * Type Definitions
- * ========================================================================== */
-
-/** LNS Location and Speed flags */
-typedef enum {
-    LNS_FLAG_SPEED_PRESENT      = (1U << 0),
-    LNS_FLAG_DISTANCE_PRESENT   = (1U << 1),
-    LNS_FLAG_LOCATION_PRESENT   = (1U << 2),
-    LNS_FLAG_ELEVATION_PRESENT  = (1U << 3),
-    LNS_FLAG_HEADING_PRESENT    = (1U << 4),
-    LNS_FLAG_ROLLING_TIME       = (1U << 5),
-    LNS_FLAG_UTC_TIME           = (1U << 6),
-    LNS_FLAG_POSITION_STATUS    = (1U << 7),
-} lns_flags_t;
-
-/* ==========================================================================
- * Public Functions
- * ========================================================================== */
+struct app_gnss_fix;
 
 /**
- * @brief Initialize LNS service
+ * @brief Check the table of the service once, before the first epoch
  * @return APP_OK on success, error code otherwise
  */
 app_err_t ble_lns_init(void);
 
 /**
- * @brief Update location and speed
- * @param loc Location data
- * @return APP_OK on success, error code otherwise
+ * @brief One epoch of the receiver, from the radio thread
+ *
+ * Kept for Position Quality, and notified as Location and Speed when a
+ * client asked and the epoch is still current. Epochs from the phone or
+ * from a PC are ignored.
  */
-app_err_t ble_lns_update_location(const loc_data_t *loc);
+void ble_lns_on_fix(const struct app_gnss_fix *fix);
 
 /**
- * @brief Update position quality
- * @param hdop Horizontal DOP
- * @param vdop Vertical DOP
- * @param satellites Number of satellites
- * @return APP_OK on success, error code otherwise
- */
-app_err_t ble_lns_update_quality(float hdop, float vdop, uint8_t satellites);
-
-/**
- * @brief Check if notifications are enabled
+ * @brief Whether a client asked for Location and Speed
  * @return true if notifications enabled
  */
 bool ble_lns_notifications_enabled(void);
