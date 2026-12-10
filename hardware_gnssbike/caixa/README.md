@@ -28,9 +28,7 @@ montagem, com a animação e uma imagem por passo, está em
 >   ([13](../13-montagem-da-caixa.md#o-que-ainda-falta));
 > - o que só a peça impressa diz: o aperto da espuma e do friso, o toque das
 >   membranas, o encaixe Garmin e os cabos USB-C do dono, cuja capa precisa
->   entrar 3,3 mm na abertura até a boca do `J101`;
-> - a animação e as imagens da montagem ainda mostram a caixa de 2026-10-26
->   (68 × 106 × 18,2), até serem refeitas.
+>   entrar 3,3 mm na abertura até a boca do `J101`.
 
 ![A caixa aberta, com a placa, o display e a célula dentro](../../docs/img/hardware/gnssbike-3d-caixa-aberta.png)
 
@@ -39,7 +37,7 @@ montagem, com a animação e uma imagem por passo, está em
 | [`make_caixa.py`](make_caixa.py) | desenha a caixa em volta de `cad/gnssbike.kicad_pcb` (o courtyard, a altura e a face de cada peça, e o GLB da placa): o PDF e as três vistas 3D |
 | [`dry_run_caixa.py`](dry_run_caixa.py) | mede a mesma `Caixa` com 13 regras de retângulos: folga sob a tampa, o quadro do teclado e o fundo da faceta, sobre a célula e sob o display; capas, furos e pinos das teclas; janela e vidro; abertura, tampão e a profundidade que a capa de um cabo entra no USB-C; bossas e pilares; bossas da tampa contra as antenas; janelas translúcidas dos LEDs e do sensor; furos do buzzer e do barômetro; bolsos, cobertura e fendas de fio dos módulos; a tampa como capa funda; o berço da antena |
 | [`caixa_cad.py`](caixa_cad.py) | a mesma `Caixa` em sólidos de CAD (CadQuery), montada com os corpos reais dos componentes, a tela JDI, a célula, a lente, o teclado com o quadro e os pinos, os módulos, a espuma da junta, os ePTFE, as espumas, os parafusos, os plugues encaixados e a capa de um cabo USB-C. Mede 16 regras: sólidos fechados, furos nas bossas, folgas exatas de cada par, a lente e o rebaixo, conectores, parafusos, a ordem de montagem (a tela girando na dobra até deitar, a tampa descendo com a língua da junta), a luz pelos tubos do quadro, a vedação, a impressão, a mesa, STL estanques, as duas fitas da tela dobradas até os conectores, cada ajuste no pior caso do MJF, o chicote dos painéis fio a fio e a caixa fechada estanque em voxels. Só grava os arquivos para imprimir se todas as regras da caixa passarem |
-| [`animacao.py`](animacao.py) | a montagem inteira animada, como uma pessoa monta, sobre as peças do `caixa_cad.py` e a placa colorida do GLB: `docs/img/hardware/montagem/montagem.gif` e um quadro do fim de cada passo (`passo-01.png` a `passo-27.png`) |
+| [`animacao.py`](animacao.py) | a montagem inteira animada, como uma pessoa monta, sobre as peças do `caixa_cad.py` e a placa colorida do GLB: `docs/img/hardware/montagem/montagem.gif` e um quadro do fim de cada passo (`passo-01.png` a `passo-31.png`), na ordem que a regra CC7 confere |
 | [`cupons.py`](cupons.py) | as peças de prova do primeiro pedido (2026-12-09): os 12 machos do encaixe Garmin, a caixinha da junta com o anel de espuma, e o teclado de TPU com a tampa, o quadro e os pinos. Desde 2026-12-10 a junta é a da caixa, com o mesmo caminho (`caixa_cad.caminho_junta`) e a torre vedada. Confere cada peça de volta no sólido e grava os STL e o DXF em [`cupons/`](cupons/) e a vista em `docs/img/hardware/gnssbike-3d-cupons.png`. Os testes estão em [12, o primeiro pedido](../12-revisao-da-caixa.md#o-primeiro-pedido-as-peças-de-prova) |
 | [`gnssbike-caixa.pdf`](gnssbike-caixa.pdf) | três páginas: frente com a lente, o teclado e o tampão; por dentro com a junta, as torres e o berço; os cortes A-A e B-B com a junta; a tecla da chave à capa e o bolso de um módulo; as premissas, o que não bate e as peças |
 | `caixa-concha`, `caixa-tampa` (`.stl` e `.step`) | a concha, com o canal da junta, as torres e o macho Garmin, e a tampa, com a língua, a faceta e o rebaixo da lente: sólidos fechados para imprimir em PA11 por MJF |
@@ -81,8 +79,9 @@ Resultado de 2026-12-10, com as 11 decisões:
   o ar de fora chegar ao miolo. Levou 250 s.
 - **`cupons.py`:** 19 peças, nenhuma falha; o aperto da espuma fica entre
   11 e 49 % com a tolerância do MJF em z.
-- **`animacao.py`** (de 2026-10-26, da caixa de antes): 27 passos, 57 s, com o chicote dos painéis e a tampa
-  ligada a ele; o GIF tem 572 quadros a 10 por segundo, 720 × 405, 9,4 MB.
+- **`animacao.py`:** 31 passos, 59,6 s, com o teclado montado na tampa, o
+  chicote dos painéis e a tampa ligada a ele; o GIF tem 596 quadros a 10 por
+  segundo, 672 × 378, 9,8 MB.
 
 ## O que a caixa é
 

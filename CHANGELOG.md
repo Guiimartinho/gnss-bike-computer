@@ -317,6 +317,11 @@ Revisão completa de 2026-09-18: análise do legacy e do port, migração para o
 
 ### Mudado
 
+- **A montagem animada e o [13](hardware_gnssbike/13-montagem-da-caixa.md) refeitos para a caixa de 2026-12-10**, na ordem que a regra CC7 confere, em 31 passos:
+  - **Na bancada:** a tampa recebe por fora os dois módulos da faceta, a cobertura e a lente. Virada, recebe por dentro o teclado de TPU, os pinos, o quadro e os parafusos dele, e o chicote.
+  - **Na concha:** entram o ePTFE dos respiros, a célula, a placa com o ZHR-4, a bateria, as espumas e a tela, e depois o anel da junta. A tampa vira por cima e desce. Os quatro parafusos entram por baixo, o de vedação na torre de dentro da junta, e o tampão por último.
+  - **O chicote:** com só os dois painéis da faceta, o chicote tem quatro fios dos módulos (111 mm medidos), duas emendas e dois fios de saída de 60 mm, nas vias 1 e 4 do `J103`; as vias 2 e 3 ficam vazias. Por isso o `R114`, um dos dois resistores sob o plugue do `J102`, pode ficar fora da montagem da placa. O [06](hardware_gnssbike/06-conectores-e-pontos-de-teste.md#j103--painel-solar) ganhou uma nota sobre isso.
+  - **O GIF:** 596 quadros, 672 × 378, 9,8 MB, abaixo dos 10 MB que o GitHub mostra sem problema.
 - **O gerador da caixa desenha as 11 decisões do lado de fora** (2026-12-10), em 60,2 × 111 × 18 mm ([12, o redesenho](hardware_gnssbike/12-revisao-da-caixa.md#o-redesenho-no-gerador-2026-12-10)). Nada foi impresso.
   - **O tamanho:** a largura caiu de 68 para 60,2, com a área ativa da tela no meio da caixa (a opção C do dono). O comprimento foi para 111, para a língua da junta passar livre da ponta da placa, dos cantos da tela e do `J101`.
   - **As peças:** lente de vidro de 0,7 no rebaixo da face; teclado de TPU preto com janelas translúcidas, prensado por um quadro de PA11 com friso e com um pino sobre cada chave; só os dois painéis da faceta; junta de espuma de silicone de 3,2 num canal de 3,5, apertada 30 % até o batente; tampão de TPU com anéis e alça em T; ePTFE nos respiros; o macho Garmin no fundo.

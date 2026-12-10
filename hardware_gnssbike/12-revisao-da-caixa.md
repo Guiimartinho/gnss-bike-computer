@@ -1284,8 +1284,8 @@ a medir quanto a capa entra.
 1. O primeiro pedido, com as peças de prova acima, no fornecedor do dono.
    Desde 2026-12-10 elas têm a junta da caixa: a espuma de 3,2 e a torre
    vedada.
-2. A animação e o [13](13-montagem-da-caixa.md) com a montagem da caixa
-   nova; as imagens da montagem ainda são da caixa de 2026-10-26.
+2. Feito em 2026-12-10: a animação e o [13](13-montagem-da-caixa.md)
+   mostram a montagem da caixa nova, em 31 passos.
 3. As medidas que as peças de prova escolherem (a membrana, o macho Garmin,
    o comprimento do pino) entram no gerador. A tolerância parte das fichas
    da HP até o fornecedor do dono dar a dele.

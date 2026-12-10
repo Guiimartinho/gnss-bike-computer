@@ -246,6 +246,16 @@ SZH-002T-P0.5. Série ZH, passo de 1,5 mm, 4 vias, SMD lateral, com trava.
 > por **um único conector de 4 vias**. Quem junta os módulos é o chicote,
 > não a placa.
 
+> [!NOTE]
+> **Na caixa de 2026-12-10 vão só os dois módulos da face inclinada**
+> (`PV101` e `PV102`), por decisão do dono de 2026-12-09
+> ([12, parte 13](12-revisao-da-caixa.md#13--o-lado-de-fora-em-11-itens)).
+> As vias 2 e 3 do ZHR-4 ficam vazias, e o `R114` e o `R115` ligam vias sem
+> módulo. A placa continua pronta para os seis. O chicote dos dois, com o
+> caminho e o comprimento de cada fio, está em
+> [13, o chicote dos painéis](13-montagem-da-caixa.md#o-chicote-dos-painéis);
+> o desenho e o passo a passo abaixo são os do chicote de seis.
+
 ### Pinagem
 
 | Contato | Sinal | O que chega nele |
