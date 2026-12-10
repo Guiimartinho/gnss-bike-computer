@@ -13,6 +13,15 @@ regras estão na
 [parte 11 da revisão](12-revisao-da-caixa.md#11--a-caixa-montada-em-sólidos).
 **Nada foi impresso nem montado ainda.**
 
+> [!WARNING]
+> **Esta página mostra a caixa de 2026-10-26.** Desde 2026-12-09 o gerador
+> desenha a caixa arredondada, com a faceta como um platô da tampa e a tampa
+> como uma capa funda ([12, o conceito](12-revisao-da-caixa.md#o-conceito)).
+> As 11 decisões do lado de fora do mesmo dia
+> ([12, parte 13](12-revisao-da-caixa.md#13--o-lado-de-fora-em-11-itens))
+> mudam a montagem de novo: a animação e os passos são refeitos quando o
+> redesenho fechar.
+
 **Nesta página:** [Animação](#animação) · [Peças e materiais](#peças-e-materiais) · [Parte 1 · a tampa, na bancada](#parte-1--a-tampa-na-bancada) · [Parte 2 · na concha](#parte-2--na-concha) · [O chicote dos painéis](#o-chicote-dos-painéis) · [Fixar e vedar os painéis](#fixar-e-vedar-os-painéis) · [Prova de água](#prova-de-água) · [O que ainda falta](#o-que-ainda-falta)
 
 > [!IMPORTANT]
@@ -59,9 +68,8 @@ flowchart LR
 
 | Peça | Arquivo | Material e impressão | Qtd. |
 |---|---|---|---|
-| Concha | [`caixa-concha.stl`](caixa/caixa-concha.stl) e `.step` | PETG ou ASA, camada de 0,2, quatro perímetros, fundo na mesa, sem suporte; o teto dos quatro rebaixos dos parafusos sai em duas camadas de ponte desenhadas para a camada de 0,2 | 1 |
-| Tampa | [`caixa-tampa.stl`](caixa/caixa-tampa.stl) e `.step` | idem, de cabeça para baixo, sobre o topo plano; o fundo do rebaixo da membrana sai em ponte de 10 mm a 0,4 mm da mesa | 1 |
-| Faceta | [`caixa-faceta.stl`](caixa/caixa-faceta.stl) e `.step` | idem, fundo na mesa | 1 |
+| Concha | [`caixa-concha.stl`](caixa/caixa-concha.stl) e `.step` | nylon MJF ou SLS (PA11 ou PA12) num serviço, sem suporte | 1 |
+| Tampa | [`caixa-tampa.stl`](caixa/caixa-tampa.stl) e `.step` | idem; a faceta é um platô dela desde 2026-12-09 | 1 |
 | Teclas | `caixa-tecla-1.stl` a `-3.stl` e `.step` | PETG ou resina, aba na mesa | 3 |
 | Tampão do USB-C | [`caixa-tampao-usb.stl`](caixa/caixa-tampao-usb.stl) e `.step` | TPU 95A, aba na mesa | 1 |
 | Coberturas dos módulos | [`caixa-cobertura-faceta.dxf`](caixa/caixa-cobertura-faceta.dxf) (1×) e [`caixa-cobertura-chanfro.dxf`](caixa/caixa-cobertura-chanfro.dxf) (4×) | PC ou PET transparente de 0,5, cortado a laser | 5 |

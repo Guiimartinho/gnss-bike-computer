@@ -311,6 +311,12 @@ Revisão completa de 2026-09-18: análise do legacy e do port, migração para o
 
 ### Mudado
 
+- **O gerador da caixa desenha a caixa arredondada do conceito** (2026-12-09), o passo 3 do redesenho da [parte 12](hardware_gnssbike/12-revisao-da-caixa.md#o-conceito):
+  - **O formato:** a caixa tem 68 × 106 × 17,15 mm, com a faceta até 18,05. A tampa de 0,8 mm é o lábio sobre o vidro, a célula fica sobre fita de 0,15 e os cantos têm raio de 10. O chanfro dá a volta no topo, regrado de um pé nivelado: 10 mm a 45° nos módulos, 5,5 ao lado da faceta e 1,2 nas pontas. Os raios são de 1,0 na aresta de cima, 1,2 no pé do chanfro e 2,0 no fundo.
+  - **As peças:** a partição é um plano só, a tampa é uma capa funda e a faceta virou um platô de 0,9 mm da tampa, sem pinos. O tampão do USB-C fica rente à ponta inclinada, com uma covinha para a unha.
+  - **As regras:** o `caixa_cad.py` cumpre 19, viola 0 na caixa e deixa 2 a conferir, as vedações e as chapas finas que dependem das regras do serviço. O dry run cumpre 12 e deixa 1 não medida.
+  - **O que saiu:** o `conceito.py`, que o gerador substitui, e os STL e STEP da faceta à parte.
+  - **O que falta:** o macho Garmin e as 11 decisões do lado de fora ([12, parte 13](hardware_gnssbike/12-revisao-da-caixa.md#13--o-lado-de-fora-em-11-itens)). A animação e os documentos fora da caixa ainda mostram a caixa de 2026-10-26.
 - **A caixa cabe tudo e passa em todas as regras da medição em sólidos** (2026-10-26). O dono pediu a caixa com a tela JDI que comprou, a placa, a bateria 705050, os seis painéis, as teclas à prova d'água e as janelas do sensor de luz e do LED RGB, validada como o gabinete da BC-250. O que mudou:
   - **Largura e chanfro:** a caixa foi de 64 para **68** mm de largura e o chanfro de 7,5 para 9,5 mm, com o módulo 1,3 mm acima do meio da rampa. O bolso de cada módulo dos chanfros furava o pé do chanfro: o canto ficava 1,38 mm abaixo dele, e o módulo apoiava na parede da concha.
   - **Faceta:** virou peça à parte, colada na tampa plana com dois pinos de filamento. A tampa imprime de cabeça para baixo sem suporte, e os dois parafusos de canto que a faceta enterrava ficaram livres.

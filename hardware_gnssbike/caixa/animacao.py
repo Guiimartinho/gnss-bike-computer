@@ -1132,6 +1132,13 @@ def fazer_gif():
 
 
 def main() -> int:
+    # The case became the rounded one on 2026-10-27 (step 3 of part 12 of
+    # 12-revisao-da-caixa.md): a deep lid, the facet part of it, the plug
+    # flush, the harness rerouted. The animation still walks the case before
+    # that, and is redone with the documents in step 5.
+    if "--so-gif" not in sys.argv:
+        raise SystemExit("animacao.py: a montagem animada ainda e a da caixa de antes de 2026-10-27; ela se refaz "
+                         "no passo 5 do redesenho (12-revisao-da-caixa, parte 12). Os quadros e o GIF de hoje ficam.")
     teste = "--teste" in sys.argv
     if "--so-gif" not in sys.argv:
         renderizar(teste)

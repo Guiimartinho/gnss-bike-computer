@@ -1,23 +1,28 @@
 """The case as real solids: a dry run of the device assembled with every
-part at its real size, the files to print, and the assembly in pictures.
+part at its real size, the files to print, and the views.
 
-make_caixa.py draws the case as boxes, wall segments and prisms. This
-script replays that same drawing code with each primitive made a CadQuery
-solid (MalhaCQ), so the geometry still lives in one place, and puts in it
-everything the device holds: the board with every component's own body
-(kicad-cli's GLB, one node per reference), the display, the AliExpress
-705050 cell, the keys and their membrane, the six solar modules and their
-covers, the facet, the TPU plug of the USB-C, the screws, and the mated
-plugs of J102 and J103 and a USB-C cable's overmold, at the sizes of JST's
-assembly layouts and of the USB-IF's overmold. Then, as the BC-250 case's
-dry run does:
+make_caixa.py says where every feature of the case is. Since 2026-10-27
+the shell and the lid are built here, as the rounded case the owner
+approved that day: a ruled bevel round the top with rounds, the body less
+its inside, split at one level parting plane, each feature added or cut as
+a solid ('the rounded case'). The small parts (keys, membrane, covers,
+modules) replay make_caixa's drawing code with each primitive made a
+CadQuery solid (MalhaCQ). In it goes everything the device holds: the
+board with every component's own body (kicad-cli's GLB, one node per
+reference), the display, the AliExpress 705050 cell, the keys and their
+membrane, the six solar modules and their covers, the TPU plug of the
+USB-C, the external antenna's patch, the screws, and the mated plugs of
+J102 and J103 and a USB-C cable's overmold, at the sizes of JST's assembly
+layouts and of the USB-IF's overmold. Then, as the BC-250 case's dry run
+does:
 
   CC1   every printed part is one closed solid
   CC2   the board's holes on the case's screw bosses (the board file's own
         H1 and H2, not the case's copy of them)
   CC3   every pair that meets: OCCT's exact distance, a clash being a shared
         volume or a body's vertex inside a solid
-  CC4   the bevel modules in their pockets, off the shell
+  CC4   the bevel modules: off the lid, solid behind each pocket, each
+        cover's recess on the flat of the slope, clear of the rounds
   CC5   the connectors mated: the USB-C cable home, the battery's and the
         panels' plugs with their wires, the display's tails folded home
   CC6   the screws: how much bites, their heads, the screwdriver's way in
@@ -25,9 +30,9 @@ dry run does:
         before it without passing through any
   CC8   the light: the LEDs' and the light sensor's windows over them
   CC9   the seals: the glue lands of the covers, the membrane, the sensor's
-        disk and the USB-C plug
-  CC10  printing: the regions each part would hang over the bed in the
-        orientation it prints in
+        disk and the USB-C plug's press fit
+  CC10  printing: the shell and the lid in powder (no closed void), the
+        small parts' overhangs in the orientation they print in
   CC11  each part on a printer's bed
   CC12  every STL written is watertight: each edge in exactly two faces
   CC13  the display's two tails: their reach folded in a C, and the room the fold takes
@@ -39,8 +44,10 @@ A rule on the case stops the print files; a rule on the board (a plug that
 lands on a component) is reported apart, for the board's next revision.
 Only when every case rule passes are the files written: each printed part
 as STEP and STL, lying as it prints, and the outlines of the parts cut
-from film or sheet as DXF. The assembly in pictures and the animation are
-animacao.py's, which builds on this module.
+from film or sheet as DXF. The three views of the case (open, from above,
+exploded) are rendered from the solids at the end, whatever the rules say;
+the assembly in pictures and the animation are animacao.py's, which builds
+on this module.
 
 The frame: make_caixa.py works in the board's plan, y down and z up, a
 mirror image of the real thing. Here every point goes to (x, H_C - y, z):
@@ -54,6 +61,7 @@ PyMuPDF only for its PDF, so a stand-in module takes its place here.
 from __future__ import annotations
 
 import fnmatch
+import functools
 import math
 import pathlib
 import sys
@@ -71,6 +79,7 @@ from OCP.BRep import BRep_Builder  # noqa: E402
 from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon  # noqa: E402
 from OCP.BRepClass3d import BRepClass3d_SolidClassifier  # noqa: E402
 from OCP.BRepExtrema import BRepExtrema_DistShapeShape  # noqa: E402
+from OCP.BRepOffsetAPI import BRepOffsetAPI_ThruSections  # noqa: E402
 from OCP.gp import gp_Pnt  # noqa: E402
 from OCP.TopAbs import TopAbs_IN  # noqa: E402
 from OCP.TopoDS import TopoDS_Compound  # noqa: E402
@@ -218,64 +227,332 @@ def _prisma_xz(pol, y0: float, y1: float) -> cq.Solid:
     return _extrudir(wire, cq.Vector(0, y1 - y0, 0))
 
 
-def chanfro_cq(self, m: MalhaCQ, lado: str, dz: float) -> None:
-    """Caixa._chanfro as solids: the plain bevel minus the cover recess, the
-    module pockets and the wire slots, each cut out of it. make_caixa.py
-    draws each y span's section as one polygon; a cut keeps the drawing's
-    meaning even where a pocket would reach out of the bevel, so CC4 sees
-    it, where the polygon would cross itself."""
-    g = self._geo_chanfro(dz)
-    P, c, e, t, h, k = g["P"], C.COBERTURA_ESP, C.MODULO_BOLSO, g["t"], g["h_mod"], C.CHANFRO_DESLOC_MOD
+# ------------------------------------------------------- the rounded case
+# Since 2026-10-27 (part 12 of 12-revisao-da-caixa.md, the concept the owner
+# approved that day) the shell and the lid are the case's outer body less its
+# inside, split at one level parting plane, each feature added or cut as a
+# solid: a ruled bevel with rounds is nothing a pile of boxes can draw.
+# make_caixa.Caixa still says where everything is.
+LADO = math.sqrt(0.5)
+
+
+def _arco(c, r, a0, a1):
+    """Mid and end points of an arc about c from angle a0 to a1 (degrees)."""
+    am, ae = math.radians((a0 + a1) / 2), math.radians(a1)
+    return ((c[0] + r * math.cos(am), c[1] + r * math.sin(am)),
+            (c[0] + r * math.cos(ae), c[1] + r * math.sin(ae)))
+
+
+def contorno(xl: float, xf: float, ye: float, ra: float, rb: float, z: float) -> cq.Wire:
+    """A cross-section of the case at height z, in the printer's frame: 14
+    edges counter-clockwise from the USB-C end, so that any two make a ruled
+    loft edge by edge. The long sides xl in from the case's sides where the
+    modules are and xf in beside the facet, an S of two arcs between them
+    (two straight edges when xl = xf); both ends ye in; the corners of
+    radius ra at the far end and rb at the USB-C end."""
+    W, H = C.W_C, C.H_C
+    y1, y2 = H - C.TRANS[0], H - C.TRANS[1]
+    ya, yb = H - ye, ye
+    curva = abs(xl - xf) > 1e-6
+    if curva:
+        th = 2 * math.degrees(math.atan2(xl - xf, y1 - y2))
+        rs = (y1 - y2) / (2 * math.sin(math.radians(th)))
+    w = cq.Workplane("XY", origin=(0, 0, z)).moveTo(xf + rb, yb).lineTo(W - xf - rb, yb)
+    m, e = _arco((W - xf - rb, yb + rb), rb, -90, 0)
+    w = w.threePointArc(m, e).lineTo(W - xf, y2)
+    if curva:
+        m, e = _arco((W - xf - rs, y2), rs, 0, th)
+        w = w.threePointArc(m, e)
+        m, e = _arco((W - xl + rs, y1), rs, 180 + th, 180)
+        w = w.threePointArc(m, e)
+    else:
+        w = w.lineTo(W - xf, (y1 + y2) / 2).lineTo(W - xl, y1)
+    w = w.lineTo(W - xl, ya - ra)
+    m, e = _arco((W - xl - ra, ya - ra), ra, 0, 90)
+    w = w.threePointArc(m, e).lineTo(xl + ra, ya)
+    m, e = _arco((xl + ra, ya - ra), ra, 90, 180)
+    w = w.threePointArc(m, e).lineTo(xl, y1)
+    if curva:
+        m, e = _arco((xl - rs, y1), rs, 0, -th)
+        w = w.threePointArc(m, e)
+        m, e = _arco((xf + rs, y2), rs, 180 - th, 180)
+        w = w.threePointArc(m, e)
+    else:
+        w = w.lineTo(xl, (y1 + y2) / 2).lineTo(xf, y2)
+    w = w.lineTo(xf, yb + rb)
+    m, e = _arco((xf + rb, yb + rb), rb, 180, 270)
+    return w.threePointArc(m, e).close().val()
+
+
+def _secao(p: dict, z: float) -> cq.Wire:
+    return contorno(p["xl"], p["xf"], p["ye"], p["ra"], p["rb"], z)
+
+
+def _loft(secoes: list) -> cq.Solid:
+    """A ruled loft through wires, edge by edge."""
+    ts = BRepOffsetAPI_ThruSections(True, True, 1e-6)
+    ts.CheckCompatibility(False)
+    for w in secoes:
+        ts.AddWire(w.wrapped)
+    ts.Build()
+    return cq.Solid(ts.Shape())
+
+
+@functools.lru_cache(maxsize=1)
+def corpo() -> cq.Solid:
+    """The closed case's outside: the plan up to the bevel's foot, the ruled
+    bevel up to the top face, and the rounds (the foot's, then the top
+    edge's; the floor's edge with the plan's corners)."""
+    zc, t = C.Z_CINTURA, C.T_C
+    base = (cq.Workplane("XY").box(C.W_C, C.H_C, zc, centered=False)
+            .edges("|Z").fillet(C.R_C).edges("<Z").fillet(C.R_FUNDO)).val()
+    s = base.fuse(_loft([_secao(C.secao_fora(zc), zc), _secao(C.secao_fora(t), t)])).clean()
+    pe = [e for e in s.Edges() if abs(e.BoundingBox().zmin - zc) < 0.01 and abs(e.BoundingBox().zmax - zc) < 0.01]
+    s = s.fillet(C.R_PE_CHANFRO, pe)
+    return s.fillet(C.R_ARESTA, [e for e in s.Edges() if e.BoundingBox().zmin > t - 0.001])
+
+
+def cavidades(cx) -> tuple[cq.Solid, cq.Solid]:
+    """The shell's inside, the plan less PAREDE from the floor up past the
+    parting plane; and the lid's, a ruled loft through its sections from
+    under the parting plane, at the bevel's foot, where the module sides turn
+    upright and at the plate's underside."""
+    p = C.PAREDE
+    plano_dentro = dict(xl=p, xf=p, ye=p, ra=C.R_C - p, rb=C.R_C - p)
+    concha = _extrudir(_secao(plano_dentro, C.FUNDO), cq.Vector(0, 0, C.Z_PARTICAO - C.FUNDO + 1.0))
+    zs = (C.Z_PARTICAO - 1.0, C.Z_PARTICAO, C.Z_CINTURA, cx.z_vertical(), C.TAMPA_Z0)
+    return concha, _loft([_secao(cx.secao_dentro(z), z) for z in zs])
+
+
+def _cilindro(x: float, y: float, r: float, z0: float, z1: float) -> cq.Solid:
+    """A cylinder at a plan point, from z0 to z1."""
+    return cq.Solid.makeCylinder(r, z1 - z0, plano(x, y, z0), cq.Vector(0, 0, 1))
+
+
+def ret_arred(x0, y0, x1, y1, r, z0, z1) -> cq.Solid:
+    """A rectangle given in the plan, its upright edges rounded, z0 to z1."""
+    x0, x1 = sorted((x0, x1))
+    y0, y1 = sorted((y0, y1))
+    return (cq.Workplane("XY", origin=(0, 0, z0)).center((x0 + x1) / 2, C.H_C - (y0 + y1) / 2)
+            .rect(x1 - x0, y1 - y0).extrude(z1 - z0).edges("|Z").fillet(r).val())
+
+
+def caixa_chanfro(lado: str, s0, s1, y0, y1, t0, t1) -> cq.Solid:
+    """A box on a long bevel, in _geo_chanfro's terms: s up the slope from
+    its foot, y along the case (the plan's), t out of the face."""
+    ya, yb = C.H_C - max(y0, y1), C.H_C - min(y0, y1)
+    if lado == "L":
+        pl = cq.Plane(origin=(0, 0, C.Z_CINTURA), xDir=(LADO, 0, LADO), normal=(-LADO, 0, LADO))
+    else:
+        pl = cq.Plane(origin=(C.W_C, 0, C.Z_CINTURA), xDir=(-LADO, 0, LADO), normal=(LADO, 0, LADO))
+        ya, yb = -yb, -ya
+    return cq.Solid.makeBox(s1 - s0, yb - ya, t1 - t0, pnt=cq.Vector(s0, ya, t0)).transformShape(pl.rG)
+
+
+def sulco() -> cq.Solid:
+    """The groove that marks the parting line all round."""
+    fundo, alto = C.SULCO
+    z0 = C.Z_PARTICAO - alto / 2
+    fora_ = dict(xl=-1.0, xf=-1.0, ye=-1.0, ra=C.R_C + 1.0, rb=C.R_C + 1.0)
+    dentro_ = dict(xl=fundo, xf=fundo, ye=fundo, ra=C.R_C - fundo, rb=C.R_C - fundo)
+    return _extrudir(_secao(fora_, z0), cq.Vector(0, 0, alto)).cut(
+        _extrudir(_secao(dentro_, z0 - 0.1), cq.Vector(0, 0, alto + 0.2)))
+
+
+def abertura_usb(cx, folga: float = 0.0) -> cq.Solid:
+    """The USB-C opening (folga more a side), its corners rounded: from
+    outside the case to past the lid's end wall."""
+    ux0, ux1, uz0, uz1 = cx.usb
+    b = cq.Solid.makeBox(ux1 - ux0 + 2 * folga, 6.0, uz1 - uz0 + 2 * folga,
+                         pnt=cq.Vector(ux0 - folga, -2.0, uz0 - folga))
+    return cq.Workplane("XY").add(b).edges("|Y").fillet(C.R_ABERTURA + folga).val()
+
+
+def _retangulo(x0, y0, x1, y1, r, z) -> cq.Wire:
+    """A rounded rectangle in the printer's frame at height z, 8 edges."""
+    w = cq.Workplane("XY", origin=(0, 0, z)).moveTo(x0 + r, y0).lineTo(x1 - r, y0)
+    m, e = _arco((x1 - r, y0 + r), r, -90, 0)
+    w = w.threePointArc(m, e).lineTo(x1, y1 - r)
+    m, e = _arco((x1 - r, y1 - r), r, 0, 90)
+    w = w.threePointArc(m, e).lineTo(x0 + r, y1)
+    m, e = _arco((x0 + r, y1 - r), r, 90, 180)
+    w = w.threePointArc(m, e).lineTo(x0, y0 + r)
+    m, e = _arco((x0 + r, y0 + r), r, 180, 270)
+    return w.threePointArc(m, e).close().val()
+
+
+def chanfro_janela(cx, ch: float = 0.5, r: float = 1.0) -> cq.Solid:
+    """What chamfers the window's edge on the face, ch at 45 degrees: a
+    ruled frustum from the window's outline ch under the face to it grown
+    by ch at the face, and on up. OCCT's own chamfer fails where the edge
+    runs into the membrane's recess; this one is cut short there."""
+    jx0, jy0, jx1, jy1 = cx.janela
+    x0, y0, x1, y1 = jx0, C.H_C - jy1, jx1, C.H_C - jy0
+    t, d = C.T_C, ch + 1.0
+    return _loft([_retangulo(x0, y0, x1, y1, r, t - ch),
+                  _retangulo(x0 - d, y0 - d, x1 + d, y1 + d, r + d, t + 1.0)])
+
+
+def concha_cq(cx, s: cq.Solid, cav: cq.Solid) -> cq.Shape:
+    """The shell: the body under the parting plane less its inside; the
+    floor's corners thick round the lid's screws, the board's bosses and
+    posts, the cell's ribs and the antenna's cradle; the screws'
+    counterbores and holes, the floor's holes and the groove cut."""
+    out = s.intersect(caixa_xyz((-5, -5, -5), (C.W_C + 5, C.H_C + 5, C.Z_PARTICAO))).cut(cav)
+    mais, menos = [], []
+    for x, y in C.PARAFUSO_TAMPA:
+        mais.append(_cilindro(x, y, C.PE_BOSSA_R, C.FUNDO - 0.01, C.FUNDO + C.PE_BOSSA))
+        menos.append(_cilindro(x, y, C.REBAIXO_M2[0] / 2, -1.0, C.REBAIXO_M2[1]))
+        menos.append(_cilindro(x, y, C.FURO_M2 / 2, -1.0, C.FUNDO + C.PE_BOSSA + 0.1))
+    for x, y in cx.bossas_placa:
+        mais.append(_cilindro(x, y, C.BOSSA_PLACA_D / 2, C.FUNDO - 0.01, C.PLACA_Z0))
+        menos.append(_cilindro(x, y, C.BOSSA_FURO / 2, C.FUNDO, C.PLACA_Z0 + 0.1))
+    for x, y in cx.pilares:
+        mais.append(_cilindro(x, y, C.PILAR_D / 2, C.FUNDO - 0.01, C.PLACA_Z0))
+    for x0, y0, x1, y1 in cx.nervuras:
+        mais.append(caixote(x0, y0, C.FUNDO - 0.01, x1, y1, C.FUNDO + 5.0))
+    # the cradle: two ribs as tall as the patch's slot, a low lip each side
+    for i, (x0, y0, x1, y1) in enumerate(cx.nervuras_berco):
+        mais.append(caixote(x0, y0, C.FUNDO - 0.01, x1, y1, cx.berco[5] if i < 2 else C.FUNDO + 3.0))
+    for x0, y0, x1, y1 in cx.furos_fundo:
+        menos.append(caixote(x0, y0, -1.0, x1, y1, C.FUNDO + 0.1))
+    menos.append(sulco())
+    return out.fuse(*mais).clean().cut(*menos).clean()
+
+
+def tampa_cq(cx, s: cq.Solid, cav: cq.Solid) -> cq.Shape:
+    """The lid: the body over the parting plane with the facet's plateau,
+    less its inside; the screws' bosses, the display's tabs, the pads under
+    the recesses and the facet's pocket floor added; the window, the keys'
+    holes, the membrane's and the light sensor's recesses, the LED windows,
+    the facet's and the bevels' covers, pockets and wire slots, the USB-C
+    opening with the dimple under it, the screws' blind holes and the groove
+    cut; the window's edge chamfered."""
+    W, H, T = C.W_C, C.H_C, C.T_C
+    out = s.intersect(caixa_xyz((-5, -5, C.Z_PARTICAO), (W + 5, H + 5, T + 5)))
+    fx0, fy0, fx1, fy1 = cx.faceta
+    out = out.fuse(ret_arred(fx0, fy0, fx1, fy1, C.R_FACETA, T - 0.5, T + C.FACETA_SOBE)).clean()
+    out = out.fillet(0.5, [e for e in out.Edges() if e.BoundingBox().zmin > T + C.FACETA_SOBE - 0.001])
+    out = out.cut(cav)
+    zb = C.FUNDO + C.PE_BOSSA + C.VAO_BOSSA
+    mais = [_cilindro(x, y, C.BOSSA_D / 2, zb, T + 1.0).intersect(s) for x, y in C.PARAFUSO_TAMPA]
+    m = MalhaCQ()
+    for eixo, a, b, perfil in cx.abas_tela:
+        (m.prisma_yz if eixo == "y" else m.prisma_xz)(perfil, a, b, None)
+    mais += m.solidos
+    for x0, y0, x1, y1, prof in cx.almofadas:
+        mais.append(caixote(x0, y0, C.TAMPA_Z0 - prof, x1, y1, C.TAMPA_Z0 + 0.01))
+    topo = T + C.FACETA_SOBE
+    z_bolso = topo - C.COBERTURA_ESP - C.MODULO_BOLSO
+    cf = cx.cobertura_faceta
+    mais.append(caixote(cf[0], cf[1], z_bolso - C.FACETA_FUNDO, cf[2], cf[3], C.TAMPA_Z0 + 0.01))
+    out = out.fuse(*mais).clean()
+    menos = []
+    # the window, but where the membrane's recess is: the recess's floor
+    # covers the strip of the window it reaches into, as it always did
+    jx0, jy0, jx1, jy1 = cx.janela
+    janela = ret_arred(jx0, jy0, jx1, jy1, 1.0, C.TAMPA_Z0 - 1.0, T + 1.0).fuse(chanfro_janela(cx))
+    rx = cx.rebaixo_membrana
+    if rx:
+        janela = janela.cut(caixote(rx[0], rx[1], C.TAMPA_Z0 - 2.0, rx[2], rx[3], T + 2.0))
+        menos.append(caixote(rx[0], rx[1], T - C.MEMBRANA_REBAIXO, rx[2], rx[3], T + 1.0))
+    menos.append(janela)
+    for f in cx.furos_teclas + [cx.furo_led, cx.furo_sensor] + list(cx.furos_led_carga.values()):
+        if f:
+            menos.append(caixote(f[0], f[1], C.TAMPA_Z0 - 1.0, f[2], f[3], T + 1.0))
+    rs = cx.rebaixo_sensor
+    if rs:
+        menos.append(caixote(rs[0], rs[1], T - C.SENSOR_REBAIXO_ESP, rs[2], rs[3], T + 1.0))
+    # the facet: the cover's recess, the two pockets and the wire slots
+    menos.append(caixote(cf[0], cf[1], topo - C.COBERTURA_ESP, cf[2], cf[3], topo + 1.0))
+    for b in cx.bolsos_faceta:
+        menos.append(caixote(b[0], b[1], z_bolso, b[2], b[3], topo - C.COBERTURA_ESP + 0.01))
+    for f in cx.furos_fio:
+        menos.append(caixote(f[0], f[1], z_bolso - C.FACETA_FUNDO - 1.0, f[2], f[3], z_bolso + 0.01))
+    # the bevels: each module's cover recess and pocket, and the wire slots
+    g = cx._geo_chanfro()
+    c, e, h, fc = C.COBERTURA_ESP, C.MODULO_BOLSO, g["h_mod"], C.COBERTURA_FOLGA
+    sm = g["comp"] / 2 + C.CHANFRO_DESLOC_MOD
+    for lado, ya, yb in cx.modulos_chanfro:
+        menos.append(caixa_chanfro(lado, sm - h - fc, sm + h + fc, ya - fc, yb + fc, -c, 2.0))
+        menos.append(caixa_chanfro(lado, sm - h, sm + h, ya, yb, -c - e, -c + 0.01))
     fs = C.FIO_CHANFRO_S / 2
-    y0, y1 = C.CHANFRO_Y
-    corpo = _prisma_xz(self._espelhar(lado, self._limpar([g["A"], g["B"], g["C"], g["D"], g["E"]])), y0, y1)
-    # past the slope's ends, so the cuts leave no skin
-    ext = 0.5
-    sa, sb = (g["A"][0] - g["s"][0] * ext, g["A"][1] - g["s"][1] * ext), \
-             (g["B"][0] + g["s"][0] * ext, g["B"][1] + g["s"][1] * ext)
-    sa_, sb_ = (g["A_"][0] - g["s"][0] * ext, g["A_"][1] - g["s"][1] * ext), \
-               (g["B_"][0] + g["s"][0] * ext, g["B_"][1] + g["s"][1] * ext)
-    fora = [(sa[0] + g["nrm"][0], sa[1] + g["nrm"][1]), (sb[0] + g["nrm"][0], sb[1] + g["nrm"][1])]
-    faixa = self._espelhar(lado, [fora[0], fora[1], sb_, sa_])
-    bolso = self._espelhar(lado, [P(k - h, c - 0.01), P(k + h, c - 0.01), P(k + h, c + e), P(k - h, c + e)])
-    fenda = self._espelhar(lado, [P(k - fs, c + e - 0.01), P(k + fs, c + e - 0.01), P(k + fs, t + 1.0),
-                                  P(k - fs, t + 1.0)])
-    cortes = []
-    for l_, a, b in self.modulos_chanfro:
-        if l_ == lado:
-            cortes.append(_prisma_xz(faixa, a - C.COBERTURA_FOLGA, b + C.COBERTURA_FOLGA))
-            cortes.append(_prisma_xz(bolso, a, b))
-    for l_, a, b in self.furos_fio_chanfro:
-        if l_ == lado:
-            cortes.append(_prisma_xz(fenda, a, b))
-    m._mais(corpo.cut(*cortes) if cortes else corpo)
+    for lado, ya, yb in cx.furos_fio_chanfro:
+        menos.append(caixa_chanfro(lado, sm - fs, sm + fs, ya, yb, -g["t"] - 1.0, -c - e + 0.01))
+    # the USB-C opening and the dimple under it, for a fingernail
+    menos.append(abertura_usb(cx))
+    ux0, ux1, uz0, _uz1 = cx.usb
+    menos.append(cq.Solid.makeSphere(C.COVINHA, pnt=cq.Vector((ux0 + ux1) / 2, -0.9, uz0 - 0.2)))
+    for x, y in C.PARAFUSO_TAMPA:
+        menos.append(_cilindro(x, y, C.BOSSA_FURO / 2, zb - 0.1, zb + C.FURO_CEGO_TAMPA))
+    menos.append(sulco())
+    return out.cut(*menos).clean()
+
+
+def tampao_cq(cx, s: cq.Solid) -> cq.Shape:
+    """The TPU plug: the case's own skin where the opening is, TAMPAO_INTERF
+    over it a side, from the face in to TAMPAO_LIVRE off the receptacle."""
+    fim = C.H_C - cx.boca_usb - C.TAMPAO_LIVRE
+    return s.intersect(abertura_usb(cx, C.TAMPAO_INTERF)).intersect(
+        caixa_xyz((-5, -5, -5), (C.W_C + 5, fim, 40.0))).clean()
 
 
 def construir(cx) -> dict[str, cq.Shape]:
     """Each part of the case in place, in the printer's frame."""
+    s = corpo()
+    cav_concha, cav_tampa = cavidades(cx)
+    pecas = {"concha": concha_cq(cx, s, cav_concha), "tampa": tampa_cq(cx, s, cav_tampa),
+             "tampao": tampao_cq(cx, s)}
     original = C.Malha
     C.Malha = MalhaCQ
-    cx._chanfro = types.MethodType(chanfro_cq, cx)
     try:
-        pecas = {"concha": cx.concha().solido(), "tampa": cx.tampa(C.TAMPA_Z0).solido(),
-                 "faceta": cx.faceta_3d().solido()}
-        pecas["pinos"] = cq.Compound.makeCompound(cx.pinos_faceta_3d().solidos)
         for i in range(len(cx.teclas)):
             pecas[f"tecla-{i + 1}"] = cx.tecla_3d(i).solido()
         pecas["membrana"] = cx.membrana_3d().solido()
-        pecas["tampao"] = cx.tampao_3d().solido()
         cob, mod = cx.coberturas_e_modulos_3d()
         nomes = ["cobertura-faceta"] + [f"cobertura-chanfro-{k + 1}" for k in range(len(cx.modulos_chanfro))]
         if cx.rebaixo_sensor:
             nomes.append("disco-sensor")
-        for nome, s in zip(nomes, cob.solidos):
-            pecas[nome] = s
-        for k, s in enumerate(mod.solidos):
-            pecas[f"modulo-{k + 1}"] = s
+        for nome, sol in zip(nomes, cob.solidos):
+            pecas[nome] = sol
+        for k, sol in enumerate(mod.solidos):
+            pecas[f"modulo-{k + 1}"] = sol
     finally:
         C.Malha = original
-        del cx._chanfro
     return pecas
+
+
+def triangulos(s: cq.Shape, cor) -> tuple[np.ndarray, np.ndarray]:
+    """A solid as make_caixa's triangles: tessellated, in the plan's frame."""
+    v, f = s.tessellate(0.02, 0.2)
+    p = np.array([(q.x, C.H_C - q.y, q.z) for q in v])
+    t = p[np.array(f)]
+    return t, np.tile(np.asarray(cor, float), (len(t), 1))
+
+
+def vistas(cx, pecas: dict) -> None:
+    """The three views of the case, from its solids and the board's GLB:
+    open (the shell and what it holds), from above, and exploded with the
+    lid up (the display goes up with it: it is glued under it). make_caixa
+    drew them until 2026-10-27, when the shell and the lid became solids
+    only."""
+    concha = triangulos(pecas["concha"], C.COR_CAIXA)
+    tampao = triangulos(pecas["tampao"], C.COR_TECLA)
+    placa = C.placa_3d()
+    antena = cx.antena_externa_3d()
+    teclas, membrana = cx.teclas_3d(), cx.membrana_3d()
+    cob, mod = cx.coberturas_e_modulos_3d()
+    t, c = C.juntar(concha, placa, cx.celula_e_display_3d(), teclas, tampao, antena)
+    C.renderizar(t, c, "gnssbike-3d-caixa-aberta.png", 1600, 1500, 200.0, 40.0)
+    t, c = C.juntar(concha, placa, cx.celula_e_display_3d(), triangulos(pecas["tampa"], C.COR_TAMPA),
+                    teclas, membrana, cob, mod, tampao)
+    C.renderizar(t, c, "gnssbike-3d-caixa-frente.png", 1100, 1800, 0.0, 90.0)
+    dz = 24.0
+    tampa = triangulos(pecas["tampa"].translate(cq.Vector(0, 0, dz)), C.COR_TAMPA)
+    cob_a, mod_a = cx.coberturas_e_modulos_3d(dz)
+    t, c = C.juntar(concha, placa, cx.celula_e_display_3d(dz_display=dz), tampa, cx.teclas_3d(dz),
+                    cx.membrana_3d(dz), cob_a, mod_a, tampao, antena)
+    C.renderizar(t, c, "gnssbike-3d-caixa-explodida.png", 1600, 1600, 200.0, 32.0)
 
 
 def em_malha(fn, *a, **k) -> cq.Shape:
@@ -443,12 +720,13 @@ def medir(pares, solidos: dict, malhas: dict, perto: float = 1.0) -> list[dict]:
 
 # --------------------------------------------------- the parts bought in
 def comprados(cx) -> dict[str, cq.Solid]:
-    """The board's laminate, the display's glass, the cell and the foam
-    pads, where make_caixa.py places them (the cell with its protection
-    board's end)."""
+    """The board's laminate, the display's glass, the cell, the foam pads
+    and the external antenna's patch (an option), where make_caixa.py places
+    them (the cell with its protection board's end)."""
     dx0, dy0, dx1, dy1 = cx.display
     cel = cx.celula
     return {
+        "antena": em_malha(cx.antena_externa_3d),
         "placa": caixote(C.PLACA_X0, C.PLACA_Y0, C.PLACA_Z0,
                          C.PLACA_X0 + C.PLACA_W, C.PLACA_Y0 + C.PLACA_H, C.PLACA_Z1),
         "display": caixote(dx0, dy0, C.DISPLAY_Z0, dx1, dy1, C.DISPLAY_Z1),
@@ -568,21 +846,20 @@ class Regras:
 
 # pairs that are meant to touch, and gaps below FOLGA_MIN that are the
 # design: a tape under a module, the air between a key and its membrane
-CONTATOS = ["concha|tampa", "concha|placa", "membrana|tampa", "concha|tampao", "tampa|tampao",
-            "tampa|faceta", "pinos|tampa", "pinos|faceta", "cobertura-chanfro-*|tampa",
-            # the bevel's strip runs from the shell wall's top to the lid's
-            "cobertura-chanfro-*|concha",
-            "cobertura-faceta|faceta", "disco-sensor|tampa", "parafuso-tampa-*|tampa",
-            "parafuso-tampa-*|concha", "parafuso-placa-*|placa", "parafuso-placa-*|concha",
-            "tecla-*|SW6*",
+CONTATOS = ["concha|tampa", "concha|placa", "membrana|tampa", "tampa|tampao",
+            "cobertura-chanfro-*|tampa", "cobertura-faceta|tampa", "disco-sensor|tampa",
+            "parafuso-tampa-*|tampa", "parafuso-tampa-*|concha", "parafuso-placa-*|placa",
+            "parafuso-placa-*|concha", "tecla-*|SW6*",
             # the tail leaves the glass's edge; the foam pads sit on the board
             # and the glass rests on them
             "fita-*|display", "espuma-*|placa", "espuma-*|display",
             # the harness is taped to the lid and ends in J103's plug; its
             # slack lies on the shell's floor
-            "fio-*|tampa", "emenda-*|tampa", "fio-J103-*|plugue-J103", "rolo|concha"]
-JUSTAS = {"modulo-*|tampa": 0.15, "modulo-*|faceta": 0.15, "tecla-*|membrana": C.TECLA_FOLGA,
-          "display|tampa": 0.2, "tampa|display": 0.2}
+            "fio-*|tampa", "emenda-*|tampa", "fio-J103-*|plugue-J103", "rolo|concha",
+            # the external antenna's patch stands on the floor in its cradle
+            "antena|concha"]
+JUSTAS = {"modulo-*|tampa": 0.15, "tecla-*|membrana": C.TECLA_FOLGA,
+          "display|tampa": 0.2, "tampa|display": 0.2, "concha|celula": C.FITA_CELULA}
 FOLGA_MIN = 0.2
 
 
@@ -620,7 +897,7 @@ def _lista(rs) -> str:
 
 def regra_solidos(R: Regras, pecas: dict) -> None:
     ruins = []
-    for nome in ("concha", "tampa", "faceta", "tampao") + tuple(k for k in pecas if k.startswith("tecla-")):
+    for nome in ("concha", "tampa", "tampao") + tuple(k for k in pecas if k.startswith("tecla-")):
         s = pecas[nome]
         if len(s.Solids()) != 1 or not s.isValid():
             ruins.append(f"{nome} sai em {len(s.Solids())} solido(s), valido {s.isValid()}")
@@ -628,7 +905,7 @@ def regra_solidos(R: Regras, pecas: dict) -> None:
     if ruins:
         R.falha("CC1", "; ".join(ruins))
     else:
-        R.ok("CC1", "concha, tampa, faceta, tampao e as teclas: um solido fechado cada")
+        R.ok("CC1", "concha, tampa, tampao e as teclas: um solido fechado cada")
 
 
 def regra_furos(R: Regras, cx) -> None:
@@ -646,6 +923,39 @@ def regra_furos(R: Regras, cx) -> None:
         R.ok("CC2", "os furos da placa (do arquivo dela) caem no eixo das bossas: " + ", ".join(ok))
 
 
+def regra_chanfros(R: Regras, cx, res: list[dict]) -> None:
+    """CC4: the bevel modules in their pockets, off the lid (CC3's measure);
+    each pocket with solid behind it, off the lid's inside; each cover's
+    recess on the flat of the slope, clear of the rounds at its foot and at
+    the top edge (until 2026-10-27, with the bevel a part of its own on the
+    shell's walls, the module's distance to the shell)."""
+    g = cx._geo_chanfro()
+    h, fc, c = g["h_mod"], C.COBERTURA_FOLGA, C.COBERTURA_ESP
+    sm = g["comp"] / 2 + C.CHANFRO_DESLOC_MOD
+    _cc, cav = cavidades(cx)
+    fundos = [distancia(caixa_chanfro(lado, sm - h, sm + h, ya, yb, -c - C.MODULO_BOLSO, -c), cav)[0]
+              for lado, ya, yb in cx.modulos_chanfro]
+    tg = math.tan(math.radians(22.5))            # a round between faces 45 degrees apart
+    pe = sm - h - fc - C.R_PE_CHANFRO * tg
+    alto = g["comp"] - C.R_ARESTA * tg - (sm + h + fc)
+    n_faceta = len(cx.bolsos_faceta)
+    nomes = {f"modulo-{n_faceta + k + 1}" for k in range(len(cx.modulos_chanfro))}
+    rm = [r for r in res if r["a"] in nomes and r["b"] == "tampa"]
+    erros = []
+    if min(fundos) < 0.5 - 1e-3:
+        erros.append(f"o bolso de um modulo fica a {min(fundos):.2f} mm do lado de dentro da tampa (minimo 0,5)")
+    if min(pe, alto) < 0.3:
+        erros.append(f"o rebaixo da cobertura chega a {pe:.2f} mm do raio do pe e {alto:.2f} do da aresta (minimo 0,3)")
+    if any(r["dentro"] or r["comum"] > 1e-3 for r in rm):
+        erros.append("um modulo do chanfro entra na tampa")
+    if erros:
+        R.falha("CC4", "; ".join(erros))
+    else:
+        R.ok("CC4", f"os modulos dos chanfros no bolso, {C.CHANFRO_DESLOC_MOD:g} mm acima do meio da rampa de "
+                    f"{g['comp']:.2f}; atras de cada bolso {min(fundos):.2f} mm ate o lado de dentro; o rebaixo da "
+                    f"cobertura para {pe:.2f} mm depois do raio do pe e {alto:.2f} antes do da aresta")
+
+
 def regra_conectores(R: Regras, cx, solidos, malhas, refs) -> None:
     pc = cx.pecas
     pares_caixa, pares_placa = [], []
@@ -653,7 +963,7 @@ def regra_conectores(R: Regras, cx, solidos, malhas, refs) -> None:
         corpo, fios = plugue(pc[ref], m)
         for nome, s in ((f"plugue-{ref}", corpo), (f"fios-{ref}", fios)):
             solidos[nome] = s
-            pares_caixa += [(nome, p) for p in ("concha", "tampa", "display", "celula", "faceta")]
+            pares_caixa += [(nome, p) for p in ("concha", "tampa", "display", "celula")]
             pares_placa += [(nome, r) for r in refs if r != ref]
     rc, rp = medir(pares_caixa, solidos, malhas), medir(pares_placa, solidos, malhas)
     ch, to, ju = classificar(rc)
@@ -808,33 +1118,46 @@ def regra_fitas(R: Regras, cx, solidos, malhas, refs) -> None:
 # "como os painéis chegam à placa"): the six modules in parallel, each with
 # a pair of AWG 28 wires (silicone, 0,9 over the insulation) soldered on the
 # + and - of its back and led out through the slots under its ends. Inside,
-# the wires lie taped to the lid: along the inner face of each bevel to its
-# end, the right face's and the facet's across under the plate in a lane
-# clear of the light sensor's window, the keys' stems and the facet's
-# slots. Four heat-shrink splices under the plate in the corner past the
-# cell's end join each face's two + (A the facet, B the left bevel, C the
-# right one) and the six -; from them four wires go down the left wall to
-# the ZHR-4 in J103 (1 PV_A, 2 PV_B, 3 PV_C, 4 GND), and what the lid needs
-# to lie open beside the shell while J103 is plugged is coiled on the floor
-# of that corner when the case closes. Each module's + is at its end
-# toward the splices. Plan coordinates.
+# the wires lie taped to the lid. Four heat-shrink splices join each face's
+# two + (A the facet, B the left bevel, C the right one) and the six -; from
+# them four wires go to the ZHR-4 in J103 (1 PV_A, 2 PV_B, 3 PV_C, 4 GND),
+# and what the lid needs to lie open beside the shell while J103 is plugged
+# is coiled on the floor of the corner by the USB-C when the case closes.
+# Each module's + is at its end toward the splices. Plan coordinates.
+#
+# Since 2026-10-27 the lid is a deep cap whose walls lean in over the
+# bevel's foot, and the facet hangs its pockets' floor under the plate, down
+# to 0,75 mm over J102; until then the splices lay along x under the plate by
+# the left wall, and the wires crossed under the plate. Now the splices lie
+# along y in the corner by the USB-C, off the board, under the facet and
+# over the coil, each a pigtail open toward the far end (every wire in and
+# the one out at the same end). The left bevel's wires run along its inner
+# face and then along the case to them; the right bevel's cross between the
+# keys and the light sensor's window, in two lanes and two layers under the
+# plate and the membrane's pad; the facet's run under its floor (over U201,
+# never over J102) out to three lanes over J102 and U201, between the light
+# sensor's pad and the facet's floor.
 FIO_D, FIO_PASSO = 0.9, 0.95
-EMENDA_D, EMENDA_X = 2.0, (3.6, 13.6)            # the splices lie along x, clear of the wall
-EMENDA_Z = C.TAMPA_Z0 - EMENDA_D / 2 - 0.15
-EMENDAS = {"B": 80.0, "N": 82.5, "C": 85.0, "A": 87.5}   # y of each splice
-FAIXA_Z = C.TAMPA_Z0 - FIO_D / 2 - 0.05          # a wire taped under the plate
-FAIXA_DIREITA = 85.9                             # first lane across, right face
-FAIXA_FACETA = 89.9                              # first lane across, the facet
-ROLO = (3.0, 88.5, C.FUNDO + 0.1, 9.0, 96.5, 7.6)  # where the slack lies, closed
+EMENDA_D, EMENDA_Y, EMENDA_Z = 2.0, (88.4, 96.4), 10.0
+EMENDAS = {"A": 6.6, "B": 8.8, "C": 11.0, "N": 13.2}     # x of each splice
+FAIXAS_DIREITA = ((78.8, 14.4), (79.75, 14.4), (78.8, 15.35), (79.75, 15.35))   # (y, z) across
+FAIXAS_FACETA = (85.9, 86.85, 87.8)                      # y across, at FAIXA_FACETA_Z
+FAIXA_FACETA_Z = 14.7                                    # 0,27 over J102's 3D body
+ROLO = (3.0, 88.5, C.FUNDO + 0.1, 9.0, 96.5, 7.6)        # where the slack lies, closed
 COR_FIO = {"A": "vermelho", "B": "laranja", "C": "amarelo", "N": "preto"}
 
 
 def chicote(cx) -> dict:
     """The harness, closed: each wire as (name, plan points, splice it goes
-    to), the splices, the four wires to J103 and the coil."""
+    to), the splices as (name, (x, y0, z, y1)), the four wires to J103 and
+    the coil."""
     g = cx._geo_chanfro()
     k, t = C.CHANFRO_DESLOC_MOD, g["t"]
     fios = []
+
+    def entra(sinal, j):
+        """Where a wire ends, at its splice's open end."""
+        return (EMENDAS[sinal] + 0.5 * (j % 2 - 0.5), EMENDA_Y[0] - 0.3, EMENDA_Z)
 
     def lado_x(lado, x):
         return x if lado == "L" else C.W_C - x
@@ -844,37 +1167,49 @@ def chicote(cx) -> dict:
             sinal = "N" if j % 2 == 0 else face           # the low end of each module is its -
             sx, sz = g["P"](k, t)
             lx, lz = g["P"](k + (j - 1.5) * FIO_PASSO, t + FIO_D / 2 + 0.05)
-            pts = [(lado_x(lado, sx), ys, sz), (lado_x(lado, lx), ys + 1.0, lz), (lado_x(lado, lx), 76.5, lz)]
+            # along the bevel's inner face, up to where its straight run ends
+            pts = [(lado_x(lado, sx), ys, sz), (lado_x(lado, lx), ys + 1.0, lz),
+                   (lado_x(lado, lx), C.TRANS[0] - 0.5, lz)]
             if lado == "L":
-                pts += [(11.0 + 0.6 * j, 78.0, 14.4), (EMENDA_X[1] + 0.6, EMENDAS[sinal] + 0.5 * (j % 2 - 0.5),
-                                                       EMENDA_Z)]
+                pts += [(9.6 + 0.5 * j, C.TRANS[0] + 2.5, 10.9), entra(sinal, j)]
             else:
-                yl = FAIXA_DIREITA + FIO_PASSO * j
-                xl = C.W_C - 8.5 - FIO_PASSO * j
-                pts += [(xl, 78.5, FAIXA_Z), (xl, yl, FAIXA_Z), (EMENDA_X[1] + 2.0 + 0.6 * j, yl, FAIXA_Z),
-                        (EMENDA_X[1] + 0.6, EMENDAS[sinal] + 0.5 * (j % 2 - 0.5), EMENDA_Z)]
+                yl, zl = FAIXAS_DIREITA[j]
+                fim = entra(sinal, j)
+                pts += [(C.W_C - 12.0, C.TRANS[0] + 2.5, 12.5), (C.W_C - 12.5, yl, zl), (max(fim[0], 10.0), yl, zl),
+                        fim]
             fios.append((f"fio-{lado}{j + 1}", np.array(pts), sinal))
-    fendas = sorted((f[0] + f[2]) / 2 for f in cx.furos_fio)
+    # the facet's: down through its slot to just under its pockets' floor
+    topo = C.T_C + C.FACETA_SOBE
+    z_sob = topo - C.COBERTURA_ESP - C.MODULO_BOLSO - C.FACETA_FUNDO - FIO_D / 2 - 0.05
     yf = (cx.furos_fio[0][1] + cx.furos_fio[0][3]) / 2
-    for j, xs in enumerate(fendas):
+    y_fim_fenda = cx.furos_fio[0][3] - FIO_D / 2 - 0.2
+    j102 = C.PLACA_X0 + cx.pecas["J102"]["fab"][2]
+    for j, xs in enumerate(sorted((f[0] + f[2]) / 2 for f in cx.furos_fio)):
         sinal = "A" if j % 2 == 0 else "N"                  # each module's + at its end toward the splices
-        yl = FAIXA_FACETA + FIO_PASSO * (3 - j)
-        pts = [(xs, yf, C.TAMPA_Z0 - 0.05), (xs, yf, FAIXA_Z), (xs, yl, FAIXA_Z)]
-        if xs > EMENDA_X[1] + 2.0:
-            pts.append((EMENDA_X[1] + 2.0 + 0.6 * j, yl, FAIXA_Z))
-        pts.append((EMENDA_X[1] + 0.6, EMENDAS[sinal] + 0.5 * (j % 2 - 0.5), EMENDA_Z))
+        if j == 0:                                          # off the board: straight to its splice
+            pts = [(xs, yf, z_sob), (xs, yf, 12.0), (xs, EMENDA_Y[0] - 0.8, 12.0), entra(sinal, j)]
+        else:
+            yl = FAIXAS_FACETA[3 - j]
+            pts = [(xs, yf, z_sob)]
+            if xs < j102 + 1.5:
+                # its slot is over J102: out at the slot's far end, then
+                # under the floor over U201 only
+                pts = [(xs, y_fim_fenda, z_sob), (j102 + 1.1, y_fim_fenda, z_sob)]
+            x_, fim = pts[-1][0], entra(sinal, j)
+            pts += [(x_, cx.cobertura_faceta[1] - FIO_D / 2 - 0.2, z_sob), (x_, yl, FAIXA_FACETA_Z),
+                    (max(fim[0], 10.0), yl, FAIXA_FACETA_Z), fim]
         fios.append((f"fio-F{j + 1}", np.array(pts), sinal))
-    # the four wires out of the splices' left ends, down the wall, into the plug
+    # the four wires out of the splices' open ends, down into the plug
     p = cx.pecas["J103"]
     boca = C.PLACA_X0 + p["fab"][0] - PLUGUES["J103"]["sai"] - PLUGUES["J103"]["cabo"]
     z_plugue = C.PLACA_Z0 - PLUGUES["J103"]["alt"] / 2
     saida = []
     for j, s in enumerate(("A", "B", "C", "N")):
         y_pino = C.PLACA_Y0 + p["y"] + (j - 1.5) * 1.5
-        pts = [(EMENDA_X[0] - 0.5, EMENDAS[s], EMENDA_Z), (C.PAREDE + 1.0 + FIO_D * (j % 2), 85.0 + 0.5 * j, 13.0),
-               (C.PAREDE + 1.0 + FIO_D * (j % 2), 86.0 + 0.5 * j, 9.5), (boca, y_pino, z_plugue)]
+        pts = [(EMENDAS[s], EMENDA_Y[0] - 0.3, EMENDA_Z), (EMENDAS[s], EMENDA_Y[0] - 1.4, EMENDA_Z - 0.6),
+               (boca, y_pino, z_plugue)]
         saida.append((f"fio-J103-{j + 1}", np.array(pts), s))
-    emendas = [(f"emenda-{s}", (EMENDA_X[0], y, EMENDA_Z, EMENDA_X[1])) for s, y in EMENDAS.items()]
+    emendas = [(f"emenda-{s}", (x, EMENDA_Y[0], EMENDA_Z, EMENDA_Y[1])) for s, x in EMENDAS.items()]
     return dict(fios=fios, saida=saida, emendas=emendas, rolo=ROLO)
 
 
@@ -922,8 +1257,8 @@ def regra_chicote(R: Regras, cx, solidos, malhas, refs) -> None:
     for nome, pts, _s in ch["fios"] + ch["saida"]:
         solidos[nome] = tubo_plano(pts, FIO_D / 2)
         nomes.append(nome)
-    for nome, (x0, y, z, x1) in ch["emendas"]:
-        solidos[nome] = tubo_plano(np.array([(x0, y, z), (x1, y, z)]), EMENDA_D / 2)
+    for nome, (x, y0, z, y1) in ch["emendas"]:
+        solidos[nome] = tubo_plano(np.array([(x, y0, z), (x, y1, z)]), EMENDA_D / 2)
         nomes.append(nome)
     x0, y0, z0, x1, y1, z1 = ch["rolo"]
     solidos["rolo"] = caixote(x0, y0, z0, x1, y1, z1)
@@ -933,6 +1268,10 @@ def regra_chicote(R: Regras, cx, solidos, malhas, refs) -> None:
     pares = [(n, a) for n in nomes for a in alvos if a in solidos] + [(n, r) for n in nomes for r in refs]
     res = medir(pares, solidos, malhas)
     choques, toques, justas = classificar(res)
+    # taped to the lid is touching it, not running inside it: until
+    # 2026-10-27 the contact let a wire through the lid's solid unseen
+    choques += [r for r in res if r["b"] == "tampa" and r["comum"] > 0.05]
+
     def fenda(pts):
         x, y = pts[0][0], pts[0][1]
         return next((f for f in cx.furos_fio if f[0] <= x <= f[2] and f[1] <= y <= f[3]), None)
@@ -1013,22 +1352,16 @@ def _inundar(livre: np.ndarray) -> np.ndarray:
 
 
 def envoltoria(cx) -> cq.Shape:
-    """The case's outer shape, solid: the rounded box less its chamfers,
-    with the facet, less the window's opening above the glass."""
-    caixa = _prisma(list(cx.fora), 0.0, C.T_C)
-    for lado in ("L", "R"):
-        cunha = [(0.0, cx.z_parede_chanfro), (C.CHANFRO, C.T_C), (0.0, C.T_C)]
-        if lado == "R":
-            cunha = [(C.W_C - x, z) for x, z in cunha]
-        caixa = caixa.cut(_prisma_xz(cunha, C.CHANFRO_Y[0], C.CHANFRO_Y[1]))
-    x0, y0, x1, y1 = cx.faceta
-    caixa = caixa.fuse(caixote(x0, y0, C.T_C - 0.1, x1, y1, C.T_C + C.FACETA_ALT))
+    """The case's outer shape, solid: the rounded body with the facet's
+    plateau, less the window's opening above the glass."""
+    fx0, fy0, fx1, fy1 = cx.faceta
+    caixa = corpo().fuse(ret_arred(fx0, fy0, fx1, fy1, C.R_FACETA, C.T_C - 0.5, C.T_C + C.FACETA_SOBE))
     jx0, jy0, jx1, jy1 = cx.janela
     return caixa.cut(caixote(jx0, jy0, C.DISPLAY_Z1, jx1, jy1, C.T_C + 1.0)).clean()
 
 
 def regra_estanque(R: Regras, cx, solidos) -> None:
-    pecas = ["concha", "tampa", "faceta", "membrana", "disco-sensor", "tampao", "pinos", "display"]
+    pecas = ["concha", "tampa", "membrana", "disco-sensor", "tampao", "display"]
     pecas += [k for k in solidos if k.startswith(("cobertura-", "parafuso-tampa"))]
     formas = [solidos[k] for k in pecas if k in solidos]
     dx0, dy0, dx1, dy1 = cx.display
@@ -1039,7 +1372,7 @@ def regra_estanque(R: Regras, cx, solidos) -> None:
         formas.append(caixote(x0, y0, -0.05, x1, y1, C.FUNDO + 0.05))
     origem = (-3.0, -3.0, -3.0)
     n = (int((C.W_C + 6.0) / VOXEL) + 1, int((C.H_C + 6.0) / VOXEL) + 1,
-         int((C.T_C + C.FACETA_ALT + 6.0) / VOXEL) + 1)
+         int((C.T_C + C.FACETA_SOBE + 6.0) / VOXEL) + 1)
     material = _voxels(formas, origem, n)
     material |= _vizinhos(material)
     ar = _inundar(~material)
@@ -1089,7 +1422,7 @@ def regra_parafusos(R: Regras, cx, solidos, malhas, refs) -> None:
         notas.append(f"M2x{L:g} da {nome} morde {morde:.1f} de {furo[nome]:.1f}")
     ps = parafusos(cx)
     solidos.update(ps)
-    pares = [(k, p) for k in ps for p in ("tampa", "concha", "faceta", "display", "placa", "celula")]
+    pares = [(k, p) for k in ps for p in ("tampa", "concha", "display", "placa", "celula")]
     pares += [(k, r) for k in ps for r in refs]
     ch, to, ju = classificar(medir(pares, solidos, malhas))
     if ch or to or ju:
@@ -1182,12 +1515,19 @@ def regra_montagem(R: Regras, cx, solidos, malhas, refs) -> None:
         ch, to, _ju = classificar(res)
         if ch or to:
             erros.append(f"a tela a {th} graus bate em " + _lista(ch + to))
-    # the lid with all it carries, down onto the rest
-    tampa = ["tampa", "faceta", "membrana", "pinos"] + \
-            [k for k in solidos if k.startswith(("modulo-", "cobertura-", "disco-"))]
-    embaixo = [(k, solidos[k]) for k in ("placa", "celula", "display")] + [(r, malhas[r]) for r in refs]
+    # the lid with all it carries, down onto the rest: since 2026-10-27 a
+    # deep cap, whose walls come down round the board to the parting plane
+    tampa = ["tampa", "membrana"] + [k for k in solidos if k.startswith(("modulo-", "cobertura-", "disco-"))]
+    embaixo = [(k, solidos[k]) for k in ("placa", "celula", "display", "antena")] + [(r, malhas[r]) for r in refs]
     embaixo += [(k, solidos[k]) for k in solidos
                 if k.startswith(("plugue-J102", "fios-J102", "parafuso-placa", "espuma-", "fita-J40"))]
+    # and what of the shell stands over the parting plane: the ribs, the
+    # cradle, the board's bosses and posts
+    for i, (x0, y0, x1, y1) in enumerate(cx.nervuras + cx.nervuras_berco):
+        z1 = C.FUNDO + 5.0 if i < len(cx.nervuras) else (cx.berco[5] if i - len(cx.nervuras) < 2 else C.FUNDO + 3.0)
+        embaixo.append((f"nervura-{i + 1}", caixote(x0, y0, C.FUNDO, x1, y1, z1)))
+    for i, (x, y) in enumerate(cx.bossas_placa + cx.pilares):
+        embaixo.append((f"apoio-{i + 1}", _cilindro(x, y, C.BOSSA_PLACA_D / 2, C.FUNDO, C.PLACA_Z0)))
     sombras = []
     for nome, corpo in embaixo:
         mn, mx = limites(corpo)
@@ -1214,8 +1554,8 @@ def regra_montagem(R: Regras, cx, solidos, malhas, refs) -> None:
                     "nos pilares e nas bossas; as teclas assentam nas chaves; a tela, em pe sobre a borda esquerda "
                     f"da placa com as fitas nos conectores, deita sobre as espumas girando na dobra ({angulos[0]} a "
                     f"{angulos[-1]} graus) sem tocar a concha, a placa, as pecas, as teclas, os plugues nem os "
-                    "parafusos; a tampa, com a membrana, a faceta, os modulos e as coberturas, desce sobre tudo, "
-                    "os furos em volta das hastes das teclas; nada atravessa nada")
+                    "parafusos; a tampa, uma capa funda com a membrana, os modulos e as coberturas, desce sobre "
+                    "tudo ate o plano de particao, os furos em volta das hastes das teclas; nada atravessa nada")
 
 
 # What a print and the bought parts take, a side, at their worst: an FDM
@@ -1234,6 +1574,9 @@ def regra_tolerancias(R: Regras, cx) -> None:
     # do not all err the same way, summed in quadrature (in a line, 0,58:
     # then the TPU membrane bulges over the key)
     pilha = math.sqrt(4 * IMPRESSAO ** 2 + 0.08 ** 2 + 0.1 ** 2)
+    # the board's edge at the USB-C end, against the lid's end wall leaning
+    # in over it (since 2026-10-27), where it is nearest: at the board's top
+    placa_ponta = (C.H_C - cx.secao_dentro(C.PLACA_Z1)["ye"]) - (C.PLACA_Y0 + C.PLACA_H)
     ajustes = [
         ("a JDI (+-0,2) entre as abas e a face do chanfro", C.FOLGA_TELA, 0.2 + IMPRESSAO),
         ("a celula 705050 (50 +-0,5) entre as nervuras", lado_celula, 0.25 + IMPRESSAO),
@@ -1241,13 +1584,12 @@ def regra_tolerancias(R: Regras, cx) -> None:
         ("a tecla sob a membrana (a pilha toda)", C.TECLA_FOLGA, pilha),
         ("o M2 no furo do fundo", (C.FURO_M2 - 2.0) / 2, IMPRESSAO),
         ("a bossa da tampa sobre o reforco do fundo (a tampa assenta na parede)", C.VAO_BOSSA, 2 * IMPRESSAO),
-        ("o pino de filamento (1,75 +-0,05) nos furos", 0.15, IMPRESSAO + 0.025),
         ("o modulo (+-0,3) no bolso, ao longo", C.MODULO_FOLGA, C.MODULO_TOL / 2 + IMPRESSAO),
         ("o modulo (+-0,3) no bolso, de traves", C.MODULO_FOLGA_L, C.MODULO_TOL / 2 + IMPRESSAO),
         ("a capa do cabo USB-C na abertura, de largura", (C.USB_ABERTURA[0] - C.USB_CAPA[0]) / 2, IMPRESSAO),
         ("a capa do cabo USB-C na abertura, de altura", (C.USB_ABERTURA[1] - C.USB_CAPA[1]) / 2, IMPRESSAO),
         ("o tampao de TPU, apertado na abertura", C.TAMPAO_INTERF, 2 * IMPRESSAO),
-        ("a placa (+-0,2) contra a parede de baixo", C.FOLGA_PLACA, 0.2 + IMPRESSAO),
+        ("a placa (+-0,2) contra a parede de baixo, na altura dela", placa_ponta, 0.2 + IMPRESSAO),
     ]
     out, erros = [], []
     for nome, folga, come in ajustes:
@@ -1299,20 +1641,21 @@ def regra_vedacao(R: Regras, cx) -> None:
     cf = cx.cobertura_faceta
     terra = min(min(b[0] - cf[0], cf[2] - b[2], b[1] - cf[1], cf[3] - b[3]) for b in cx.bolsos_faceta)
     (erros if terra < 0.8 - 1e-9 else notas).append(f"cobertura da faceta: {terra:.2f} mm")
-    # the bevel strips: along y the overlap past the pocket, across it the
-    # slope left at the foot and at the top
-    g = cx._geo_chanfro()
-    h, k = g["h_mod"], C.CHANFRO_DESLOC_MOD
-    pe = g["comp"] / 2 + k - h
-    alto = g["comp"] / 2 - k - h
-    terra = min(C.COBERTURA_FOLGA, pe, alto)
-    (erros if terra < 1.0 - 1e-9 else notas).append(
-        f"tiras dos chanfros: {C.COBERTURA_FOLGA:g} mm nas pontas, {pe:.2f} no pe e {alto:.2f} no alto")
-    # the sensor's disk and the USB-C plug's flange
+    # the bevels' covers, each in a recess COBERTURA_FOLGA round its pocket
+    # (until 2026-10-27 a strip from the bevel's foot to its top edge)
+    (erros if C.COBERTURA_FOLGA < 1.0 - 1e-9 else notas).append(
+        f"coberturas dos chanfros: {C.COBERTURA_FOLGA:g} mm em volta do bolso")
+    # the sensor's disk; the USB-C plug, flush with the sloped face since
+    # 2026-10-27, sealed by its press fit as deep as the face lets it go
+    # before it meets TAMPAO_LIVRE off the receptacle
     terra = (C.SENSOR_REBAIXO - C.SENSOR_FURO) / 2
     (erros if terra < 1.0 - 1e-9 else notas).append(f"disco do sensor: {terra:.2f} mm")
-    (erros if C.TAMPAO_ABA < 1.0 - 1e-9 else notas).append(
-        f"tampao do USB-C: {C.TAMPAO_ABA:g} mm de aba e {C.TAMPAO_INTERF:g} de interferencia por lado")
+    _ux0, _ux1, uz0, uz1 = cx.usb
+    fim = C.H_C - cx.boca_usb - C.TAMPAO_LIVRE
+    fundo = (fim - C.secao_fora(uz1 + C.TAMPAO_INTERF)["ye"], fim - C.secao_fora(uz0 - C.TAMPAO_INTERF)["ye"])
+    (erros if min(fundo) < 0.5 - 1e-9 else notas).append(
+        f"tampao do USB-C: {C.TAMPAO_INTERF:g} de interferencia por lado, numa profundidade de {fundo[0]:.2f} "
+        f"(em cima) a {fundo[1]:.2f} mm (embaixo)")
     if erros:
         R.falha("CC9", "; ".join(erros))
     else:
@@ -1377,24 +1720,28 @@ def balancos(s: cq.Shape, angulo: float = 44.0, tol: float = 0.05) -> list[dict]
     return sorted(out, key=lambda g: -g["area"])
 
 
-def de_cabeca_para_baixo(s: cq.Shape) -> cq.Shape:
-    """Turned over about the case's long axis, its old top on z = 0."""
-    r = s.rotate(cq.Vector(0, 0, 0), cq.Vector(0, 1, 0), 180)
-    return r.translate(cq.Vector(0, 0, -r.BoundingBox().zmin))
-
-
 def na_mesa(s: cq.Shape) -> cq.Shape:
     bb = s.BoundingBox()
     return s.translate(cq.Vector(-bb.xmin, -bb.ymin, -bb.zmin))
 
 
+# The shell and the lid are printed in nylon powder by a service, MJF or SLS
+# (the owner's choice of 2026-10-27, the service still to name): no
+# supports, so no overhang counts, but a closed void keeps its powder. They
+# go out as they sit in the case. The keys and the plug stay small parts for
+# an FDM printer or resin.
+EM_PO = ("caixa-concha", "caixa-tampa")
+
+
 def para_imprimir(cx, pecas) -> dict[str, tuple[cq.Shape, str]]:
     """Each printed part as it lies on the bed, and its material."""
     out = {
-        "caixa-concha": (na_mesa(pecas["concha"]), "PETG ou ASA, fundo na mesa"),
-        "caixa-tampa": (na_mesa(de_cabeca_para_baixo(pecas["tampa"])), "PETG ou ASA, de cabeca para baixo"),
-        "caixa-faceta": (na_mesa(em_malha(cx.faceta_3d, deitada=True)), "PETG ou ASA, fundo na mesa"),
-        "caixa-tampao-usb": (na_mesa(em_malha(cx.tampao_3d, deitado=True)), "TPU 95A, aba na mesa"),
+        "caixa-concha": (na_mesa(pecas["concha"]), "nylon PA12 em MJF ou SLS, como fica na caixa"),
+        "caixa-tampa": (na_mesa(pecas["tampa"]), "nylon PA12 em MJF ou SLS, como fica na caixa"),
+        # the plug's flat inner face on the bed: its outer one follows the
+        # sloped end of the case
+        "caixa-tampao-usb": (na_mesa(pecas["tampao"].rotate(cq.Vector(0, 0, 0), cq.Vector(1, 0, 0), -90)),
+                             "TPU 95A, face de dentro na mesa"),
     }
     for i in range(len(cx.teclas)):
         out[f"caixa-tecla-{i + 1}"] = (na_mesa(pecas[f"tecla-{i + 1}"]), "PETG ou resina, aba na mesa")
@@ -1402,8 +1749,18 @@ def para_imprimir(cx, pecas) -> dict[str, tuple[cq.Shape, str]]:
 
 
 def regra_impressao(R: Regras, impressas: dict) -> None:
+    """CC10: powder for the shell and the lid (no closed void, where the
+    powder would stay; until 2026-10-27, FDM for every part, the overhangs),
+    the overhangs for the small parts; and the plates the design keeps thin,
+    for the service's design rules."""
     erros, notas = [], []
     for nome, (s, _mat) in impressas.items():
+        if nome in EM_PO:
+            vazios = sum(len(sol.Shells()) - 1 for sol in s.Solids())
+            (erros if vazios else notas).append(
+                f"{nome}: em po, sem suporte, " + (f"{vazios} vazio(s) fechado(s) com o po preso" if vazios
+                                                   else "nenhum vazio fechado"))
+            continue
         regs = balancos(s)
         sup = [g for g in regs if g["tipo"] == "suporte"]
         if sup:
@@ -1418,6 +1775,10 @@ def regra_impressao(R: Regras, impressas: dict) -> None:
         R.falha("CC10", "; ".join(erros))
     else:
         R.ok("CC10", "; ".join(notas))
+    R.aviso("CC10", "chapas finas do desenho, a conferir nas regras do servico: o labio sobre o vidro "
+                    f"{C.TAMPA:g} mm, o piso da membrana sobre a ponta do vidro {C.TAMPA - C.MEMBRANA_REBAIXO:.1f} "
+                    "(decisao do dono de 2026-10-27), o fundo dos bolsos da faceta "
+                    f"{C.FACETA_FUNDO:g}, a borda da janela depois do chanfro {C.TAMPA - 0.5:.1f}")
 
 
 def regra_mesa(R: Regras, impressas: dict, mesa=(200.0, 200.0, 200.0)) -> None:
@@ -1464,7 +1825,7 @@ def gravar(cx, impressas: dict) -> tuple[list[str], list[str]]:
     rx = cx.rebaixo_membrana
     cortes = {
         "caixa-cobertura-faceta": (cf[2] - cf[0], cf[3] - cf[1], "PC ou PET de 0,5, 1x"),
-        "caixa-cobertura-chanfro": (g["comp"], tira, "PC ou PET de 0,5, 4x"),
+        "caixa-cobertura-chanfro": (2 * (g["h_mod"] + C.COBERTURA_FOLGA), tira, "PC ou PET de 0,5, 4x"),
         "caixa-membrana-teclas": (rx[2] - rx[0], rx[3] - rx[1], "filme de TPU ou PU de 0,2 a 0,3, natural"),
         "caixa-disco-sensor": (C.SENSOR_REBAIXO - 0.2, C.SENSOR_REBAIXO - 0.2, "PC ou PET de 0,5, 1x"),
     }
@@ -1493,16 +1854,15 @@ def main() -> int:
     teclas = [k for k in pecas if k.startswith("tecla-")]
     modulos = [k for k in pecas if k.startswith("modulo-")]
     cobs = [k for k in pecas if k.startswith(("cobertura-", "disco-"))]
-    pares = [(p, r) for p in ("concha", "tampa", "faceta", "display", "celula", "tampao") for r in refs]
+    pares = [(p, r) for p in ("concha", "tampa", "display", "celula", "tampao", "antena") for r in refs]
     pares += [("concha", "tampa"), ("concha", "placa"), ("tampa", "placa"), ("tampa", "display"), ("concha", "display"),
               ("concha", "celula"), ("tampa", "celula"), ("placa", "celula"), ("placa", "display"),
-              ("concha", "tampao"), ("tampa", "tampao"), ("tampa", "faceta"), ("faceta", "display"),
-              ("membrana", "tampa"), ("membrana", "faceta"), ("pinos", "tampa"), ("pinos", "faceta"),
-              ("pinos", "display"), ("pinos", "placa")]
-    pares += [(k, p) for k in teclas for p in ("tampa", "membrana", "faceta", "display")]
+              ("concha", "tampao"), ("tampa", "tampao"), ("membrana", "tampa"),
+              ("antena", "concha"), ("antena", "tampa"), ("antena", "placa")]
+    pares += [(k, p) for k in teclas for p in ("tampa", "membrana", "display")]
     pares += [(k, r) for k in teclas for r in refs if r.startswith(("SW", "D6", "D10"))]
-    pares += [(k, p) for k in modulos for p in ("tampa", "faceta", "concha", "display")]
-    pares += [(k, p) for k in cobs for p in ("concha", "tampa", "faceta")]
+    pares += [(k, p) for k in modulos for p in ("tampa", "concha", "display")]
+    pares += [(k, p) for k in cobs for p in ("concha", "tampa")]
     espumas = [k for k in solidos if k.startswith("espuma-")]
     pares += [(k, p) for k in espumas for p in ["tampa", "placa", "display"] + refs]
     res = medir(pares, solidos, malhas)
@@ -1516,14 +1876,7 @@ def main() -> int:
         R.ok("CC3", f"{len(res)} pares medidos, nada sobreposto; os contatos sao os do desenho (tampa na concha, placa "
                     f"nos apoios, tecla no embolo, fitas de 0,15 e 0,2); as menores folgas: "
                     + "; ".join(f"{r['a']} x {r['b']} {r['d']:.2f}" for r in menores))
-    # CC4: the bevel modules
-    rm = [r for r in res if r["a"].startswith("modulo-") and r["b"] == "concha"]
-    pior = min(rm, key=lambda r: r["d"])
-    if any(r["dentro"] or r["comum"] > 1e-3 or r["d"] < 0.3 for r in rm):
-        R.falha("CC4", f"um modulo do chanfro chega a {pior['d']:.2f} mm da concha" + _onde(pior))
-    else:
-        R.ok("CC4", f"os modulos dos chanfros no bolso, {C.CHANFRO_DESLOC_MOD:g} mm acima do meio da rampa de "
-                    f"{cx._geo_chanfro()['comp']:.2f}; o mais perto da concha a {pior['d']:.2f} mm")
+    regra_chanfros(R, cx, res)
     regra_conectores(R, cx, solidos, malhas, refs)
     regra_fitas(R, cx, solidos, malhas, refs)
     regra_chicote(R, cx, solidos, malhas, refs)
@@ -1552,6 +1905,8 @@ def main() -> int:
         print("== arquivos para imprimir")
         for linha in linhas:
             print("  " + linha)
+    print("== vistas")
+    vistas(cx, pecas)
     print(f"{time.time() - t0:.0f} s")
     return 1 if falhas else 0
 

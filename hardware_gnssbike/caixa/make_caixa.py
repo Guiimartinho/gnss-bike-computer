@@ -1,56 +1,47 @@
 #!/usr/bin/env python3
-"""The case, drawn around today's board: 2D (a PDF), 3D (PNG views) and STL.
+"""The case around today's board: every feature in one place, and the PDF.
 
 Until 2026-09-26 the only case was the concept of docs/13 (a drawing of
 tools/docs/case_drawing.py, retired the same day), drawn around the OLD
-55 mm board. This file is a case PROPOSAL around the real one,
-cad/gnssbike.kicad_pcb, 34 x 95 mm, read with
-every footprint's courtyard, height and face, plus the GLB the 3D renderer
-uses. What the owner asked for on 2026-09-26, in his words: the inside of
-the case, room to glue the cell, keys that match the push buttons, the cuts
-to fit or glue the solar modules, something transparent over the modules
-for the rain, a door over the USB-C, a cradle for an external GNSS antenna,
-and a dry run of the whole case (dry_run_caixa.py measures this file).
+55 mm board. This file is the case around the real one,
+cad/gnssbike.kicad_pcb, 34 x 95 mm, read with every footprint's courtyard,
+height and face, plus the GLB the 3D renderer uses. What the owner asked for
+on 2026-09-26: the inside of the case, room to glue the cell, keys that
+match the push buttons, the cuts to fit or glue the solar modules, something
+transparent over the modules for the rain, a door over the USB-C, a cradle
+for an external GNSS antenna, and a dry run of the whole case
+(dry_run_caixa.py measures this file, caixa_cad.py builds it as solids).
+Since 2026-10-27 the case is the rounded one the owner approved (part 12 of
+12-revisao-da-caixa.md), to be printed in nylon by a service (MJF or SLS).
 
-What is decided HERE, and is a proposal until the owner says otherwise
-(page 3 of the PDF repeats it):
-  - outer size 62 x 106 (the concept's 62 x 104 plus 2 mm of length for
-    the external antenna's cradle) by 17 mm thick (the concept's 19 had
-    air over the display; 16 was tried and the USB-C and the SWD header
-    hit the lid); corner radius 7; walls 2, floor and lid 1,5; a 45-degree
-    bevel of 7,5 mm along the long edges, on the lid, carrying two solar
-    modules a side, like the concept - 7,5 and not the concept's 6,2
-    because a 6,2 bevel has 8,8 mm of sloped face and the module is 8 mm
-    across it: with the cover and a wall at each end it needs 10,4;
-  - the board centred in the width and 0,5 mm off the bottom wall, so that
-    the USB-C reaches the wall's opening; the cell (36 x 60 x 7) glued on
-    the floor inside four ribs, 0,5 mm under the parts of the board's back;
-    the board on the M2 screw bosses of its two holes and on four posts;
-    the display glued under the lid round the window with 0,2 mm tape, its
-    glass 1,5 mm below the lid's face (a raised bezel is the alternative,
-    not drawn), 3,0 mm over the board (the receiver is 2,7);
+What is decided here (page 3 of the PDF repeats it):
+  - 68 x 106 x 17,15 mm (the facet to 18,05), the height coming out of the
+    stack: the cell on 0,15 of tape, the board, 3,0 mm of front parts under
+    the glass, the glass glued under a lid whose plate is the 0,8 lip over
+    its edge; plan corners of radius 10, walls 2 (1,6 at the ends), floor
+    1,5;
+  - one bevel round the whole top, ruled from a level foot up to the top
+    face: 10 mm at 45 degrees on the long sides, which carry two solar
+    modules each under clear covers, 5,5 beside the facet, 1,2 at both
+    ends; rounds of 1,0 on the top edge, 1,2 at the bevel's foot and 2,0
+    on the floor's edge;
+  - the shell a tray up to one level parting plane 1,5 mm under the
+    bevel's foot, the lid a deep cap down to it, held by four M2 from below;
+  - the board 0,5 mm off the USB-C end, on the M2 bosses of its holes and
+    four posts; the cell between three ribs; the display glued under the
+    lid round the window, on four foam pads;
   - three square key caps through the lid, straight over the board's three
-    switches, which the owner moved to the case's pitch (13,4 mm, spread
-    across the display's width); each cap has a flange under the lid that
-    keeps it in; under a 0,3 mm TPU membrane glued in a 0,4 mm recess;
-  - a raised facet below the keys with two module pockets and one clear
-    cover on a step; on each bevel two pockets under one clear strip laid
-    in a full-face recess (the slope has no room for a step across it);
-    wire holes to the inside; a light-pipe hole for the LED and a window
-    for the light sensor over the parts;
-  - four M2 screws at the corners hold the lid; a notch in the bottom wall
-    and lid for the USB-C, with a hinged door outside; sound holes under
-    the buzzer and a vent under the barometer, in the floor; a slot with
-    two ribs against the top wall for an external patch antenna (option).
+    switches, under a TPU membrane in a recess; a light-pipe window for the
+    LEDs, a sealed window for the light sensor;
+  - a low plateau of the lid below the keys with two module pockets under
+    one clear cover; the USB-C opening closed by a TPU plug flush with the
+    face; sound holes and a vent in the floor; a cradle for an external
+    patch antenna (option).
 
 Run:  python hardware_gnssbike/caixa/make_caixa.py (after the board's chain:
       it reads cad/gnssbike.kicad_pcb and the GLB that dry_run_pcb.py exports)
-Out:  here, gnssbike-caixa.pdf (3 pages) and the STL files caixa-concha.stl,
-      caixa-tampa.stl, caixa-tecla-1/2/3.stl, caixa-membrana-teclas.stl,
-      caixa-cobertura-faceta.stl, caixa-cobertura-chanfro.stl,
-      caixa-porta-usb.stl (triangle soups of overlapping boxes, for a slicer,
-      not a CAD solid); in docs/img/hardware/, gnssbike-3d-caixa-aberta.png,
-      gnssbike-3d-caixa-frente.png and gnssbike-3d-caixa-explodida.png.
+Out:  here, gnssbike-caixa.pdf (3 pages). The solids, the files to print and
+      the 3D views come from caixa_cad.py.
 """
 
 from __future__ import annotations
@@ -95,41 +86,48 @@ import make_pcb as MP         # noqa: E402
 # sat on the shell's wall. The bevel grew to CHANFRO = 9,5 and the module
 # moved up its slope (CHANFRO_DESLOC_MOD), and then the pocket's upper
 # corner needs the glass 12,3 mm from the outer wall: 68.
-W_C, H_C, R_C = 68.0, 106.0, 7.0
-# 17, not the concept's 19: the board's top face sits 2,6 mm (the display
-# shadow's ceiling) under the display, which is glued under the lid, so
-# what is left under the lid for the parts outside the display is the
-# same 2,6 plus the tape plus the glass: 3,6 mm. The USB-C is 3,26, the
-# SWD header without its shroud 2,5. At 16 both hit the lid.
-# 18,2 and not 17,0 since 2026-10-18: the JDI is 2,2 mm thick (spec Rev.02
-# p. 34), not the 1,0 this drawing had (display-a3 of the schematic review),
-# and the stack keeps the cell 0,3 above the floor
-T_C = 18.2
-PAREDE, FUNDO, TAMPA = 2.0, 1.5, 1.5
-# 45-degree bevel along the long edges: its horizontal run, equal to its
-# rise. 7,5 and not the concept's 6,2 (the case's dry run, 2026-09-26):
-# the sloped face is CHANFRO * sqrt(2) long and has to hold the module
-# ACROSS it (MODULO_H + 2 * MODULO_FOLGA_L = 8,6) with a wall of at least
-# 1 mm at each end for the cover to land on: 10,6 mm, so CHANFRO >= 7,5.
-# At 6,2 the face was 8,77 and the cover step reached past both ends.
-# 9,5 and not 7,5 since 2026-10-26: the pocket is 2,95 deep (cover recess
-# and pocket) square to the slope, and the bevel's foot is a level cut, so
-# the pocket's lower end has to start 3,66 up the slope for 0,5 mm of solid
-# under its deep corner; with the module's 8,6 and the 1,0 of cover glued
-# above it (CX10), the slope takes 13,26, CHANFRO * sqrt(2): 9,38, and 9,5
-# leaves the rounding of CHANFRO_DESLOC_MOD room.
-CHANFRO = 9.5
-CHANFRO_Y = (16.0, 76.0)                          # where the bevel runs
-# Since 2026-10-27 each end of a bevel is closed by a cap of the lid,
-# CANTO_TAMPA thick, from the bevel's inner face up to the plate. Until
-# then a triangle about 6 x 6 mm (from the slope up to the plate, from the
-# shell's wall to x 8) stood open into the case at each of the four ends.
-# The shell's high corner wall stops FOLGA_CANTO short of the cap, so the
-# lid comes down past it however the print errs: one more joint of the
-# parting line, which its seal closes. The lid's rim now runs along the
-# long sides too, wherever there is no bevel.
-CANTO_TAMPA, FOLGA_CANTO = 1.6, 0.2
-PAREDE_BAIXA = (CHANFRO_Y[0] - CANTO_TAMPA - FOLGA_CANTO, CHANFRO_Y[1] + CANTO_TAMPA + FOLGA_CANTO)
+# The plan's corners have a radius of 10 and not 7 since 2026-10-27: the
+# rounded case the owner approved that day (part 12 of
+# 12-revisao-da-caixa.md); the lid's screws went 1 mm in with them.
+W_C, H_C, R_C = 68.0, 106.0, 10.0
+# The lid's plate is the 0,8 lip over the glass's edge since 2026-10-27 (it
+# was 1,5), which brings the glass 1,0 under the face, as on a Garmin; the
+# height of the case comes out of the stack, under the parts held. Where a
+# recess in the face would leave less than the lip under it, a pad hangs
+# under the plate (Caixa.almofadas), but over the glass's end, where the
+# keys' membrane leaves 0,4: the owner's call of 2026-10-27, to be checked
+# against the print service's design rules.
+PAREDE, FUNDO, TAMPA = 2.0, 1.5, 0.8
+# The bevel runs round the whole top since 2026-10-27, ruled from the
+# plan's outline at a level foot (Z_CINTURA) up to the top face's outline,
+# so its angle changes along the way. CHANFRO is its run on the long sides,
+# where the modules are, equal to its rise (45 degrees): 7,5 and not the
+# first concept's 6,2 (the case's dry run, 2026-09-26), because the sloped
+# face, CHANFRO * sqrt(2), holds the module across it with a land for the
+# cover at each end; 9,5 and not 7,5 since 2026-10-26, for 0,5 mm of solid
+# under the pocket's deep lower corner (CX10, CHANFRO_DESLOC_MOD); 10 and
+# not 9,5 since 2026-10-27, so that the 1 mm round of the top edge clears
+# the covers (at 9,5 a cover's upper end came 0,11 from it).
+# CHANFRO_FACETA beside the facet, which is 52,2 wide; CHANFRO_PONTA at both
+# ends, nearly upright: 1,2 is the least whose foot's round builds
+# (armadilhas-hardware.md). The far end was 6 in the concept; the owner
+# made it upright on 2026-10-27, because at 6 the external antenna's patch
+# stood 22,8 mm3 outside the case.
+CHANFRO, CHANFRO_FACETA, CHANFRO_PONTA = 10.0, 5.5, 1.2
+# where (plan y) the long side's bevel narrows to the facet's: past the
+# last bevel cover, short of the facet
+TRANS = (74.0, 88.0)
+# the top face's corners: at the far end the plan's radius less the bevel,
+# so that their arcs start where the plan's do; at the USB-C end 6
+R_TOPO, R_BASE = R_C - CHANFRO_PONTA, 6.0
+# the rounds: the top face's edge, the bevel's foot, the floor's edge
+R_ARESTA, R_PE_CHANFRO, R_FUNDO = 1.0, 1.2, 2.0
+# the span (plan y) the bevel modules are spread over, two a side
+CHANFRO_Y = (16.0, 76.0)
+# the parting line: one level plane PARTICAO_SOB under the bevel's foot,
+# below its round, where the shell (a tray) meets the lid (a deep cap); a
+# groove SULCO deep and tall marks it all round
+PARTICAO_SOB, SULCO = 1.5, (0.3, 0.4)
 FOLGA_PLACA = 0.5
 # ------------------------------------------------------- the parts held
 # DISPLAY_VAO 3,0, not 2,6: the receiver MAX-F10S is 2,7 at most (its
@@ -168,7 +166,17 @@ ESPUMA, ESPUMA_LIVRE = 5.0, 0.5
 # folds over one end, up to 4 mm more. Until then the case held a 60 x 36 x
 # 7 pack made to order, and between its ribs there were 60,5 mm, which a
 # 703660 off the shelf with its board folded over (61 to 64) does not go in.
-CELULA_W, CELULA_H, CELULA_ESP, CELULA_VAO = 50.0, 54.0, 7.0, 1.2
+# CELULA_ESP nominal, CELULA_ESP_MAX the most the order admits; the cell lies
+# on FITA_CELULA of acrylic tape (0,15 since 2026-10-27, the 0,5 foam until
+# then: the owner's height of part 12). Over the thickest cell CELULA_TETO
+# up to the board's back, as until then: the back parts over it and room
+# for the cell to swell; CELULA_VAO is what the back parts may take of it
+# (1,2 until then, measured from a cell 0,5 lower). 0,65 is D105, the
+# tallest back part over the cell in the JDI's build, which leaves 0,45 over
+# the thickest cell; part 12 had counted RT101 alone (0,55; 0,4 in its
+# table). J403 (1,0) goes in the Sharp's build only.
+CELULA_W, CELULA_H, CELULA_ESP, CELULA_VAO = 50.0, 54.0, 7.0, 0.65
+CELULA_ESP_MAX, FITA_CELULA, CELULA_TETO = 7.4, 0.15, 1.1
 PLACA_W, PLACA_H, PLACA_ESP = MD.W, MD.H, 0.8
 # the display's shadow on the board, from make_dxf: the same numbers the
 # board's ME2 rule and the zonas.dxf use, so that the two cannot disagree
@@ -220,13 +228,20 @@ X_REF = (W_C - PLACA_W) / 2.0
 PLACA_DESLOC, TELA_DESLOC = 0.7, 0.7
 PLACA_X0 = X_REF - PLACA_DESLOC
 PLACA_Y0 = H_C - PAREDE - FOLGA_PLACA - PLACA_H
-TAMPA_Z0 = T_C - TAMPA
-DISPLAY_Z1 = TAMPA_Z0 - FITA_DISPLAY              # glass glued under the lid, round the window
-DISPLAY_Z0 = DISPLAY_Z1 - DISPLAY_ESP
-PLACA_Z1 = DISPLAY_Z0 - DISPLAY_VAO               # board top face
-PLACA_Z0 = PLACA_Z1 - PLACA_ESP
-CELULA_Z1 = PLACA_Z0 - CELULA_VAO - 0.5
-CELULA_Z0 = CELULA_Z1 - CELULA_ESP
+# The stack, from the floor up (since 2026-10-27; until then from a face
+# fixed at 18,2 down): the cell on its tape, the room over the thickest
+# cell, the board, the front parts under the glass, the glass glued under
+# the lid round the window, the lid. The face comes out at 17,15.
+CELULA_Z0 = FUNDO + FITA_CELULA
+CELULA_Z1 = CELULA_Z0 + CELULA_ESP
+PLACA_Z0 = CELULA_Z0 + CELULA_ESP_MAX + CELULA_TETO
+PLACA_Z1 = PLACA_Z0 + PLACA_ESP                   # board top face
+DISPLAY_Z0 = PLACA_Z1 + DISPLAY_VAO
+DISPLAY_Z1 = DISPLAY_Z0 + DISPLAY_ESP
+TAMPA_Z0 = DISPLAY_Z1 + FITA_DISPLAY              # the plate's underside
+T_C = TAMPA_Z0 + TAMPA                            # the face
+Z_CINTURA = T_C - CHANFRO                         # the bevel's foot, level all round
+Z_PARTICAO = Z_CINTURA - PARTICAO_SOB
 # keys: square cap (stem) in a square hole, a square flange under the lid,
 # straight over the board's switch (the owner moved the switches to the
 # case's pitch on 2026-09-26, so no lever is needed), a membrane recess
@@ -253,47 +268,51 @@ FOLGA_VIDRO_CHANFRO = 1.0
 # along y, FIO_CHANFRO_S along the slope, FIO_CHANFRO_DESLOC from the
 # pocket's end
 FIO_CHANFRO_Y, FIO_CHANFRO_S, FIO_CHANFRO_DESLOC = 1.5, 2.0, 0.4
-# the facet's pocket floor (the lid is TAMPA thick; the facet stands
-# FACETA_ALT above it, and the pockets are cut from the top down to this)
-FACETA_FUNDO = 0.5
+# The facet below the keys. Until 2026-10-26 it was built into the lid and
+# stood 1,95 over its top, which then had no flat face to print on; from
+# then a part of its own, glued on the lid's flat top and located by two
+# pins of 1,75 mm filament. Since 2026-10-27, with the case printed in
+# powder (MJF or SLS: no supports), it is again the lid's own: a low
+# plateau FACETA_SOBE over the face, its pockets' floor FACETA_FUNDO thick
+# hanging under the plate. 0,9 is the least over J101 (3,32 tall in its 3D
+# body): the floor's underside keeps 0,33 off it. FACETA_PAREDE round the
+# cover's recess; R_FACETA its corners.
+FACETA_FUNDO, FACETA_SOBE, FACETA_PAREDE, R_FACETA = 0.5, 0.9, 1.0, 2.5
 # The USB-C opening and its plug. Until 2026-10-26 a hinged door covered a
 # 10 x 4,16 notch; the case measured as solids found the door's hinge lugs
 # floating over the shell's wall (they would print in the air), and the
 # notch kept any cable's overmold (USB-IF: up to 12,35 x 6,5) on the wall,
 # 2,04 mm short of the receptacle's face: the plug went in 4,6 of its 6,65.
-# Now the opening is the overmold's size, through the wall, and a TPU plug
-# with a flange and a pull tab closes it (part 4 of the case review).
+# Now the opening is the overmold's size, through the wall, with corners of
+# R_ABERTURA: 0,5 keeps 0,19 mm off the overmold's corners, as its sides
+# keep (at 1,0 a square overmold touched them). Until 2026-10-27 a TPU plug
+# with a flange and a pull tab closed it; since then the plug is flush with
+# the end's sloped face (the case's own skin where the opening is), its body
+# down to TAMPAO_LIVRE off the receptacle's face, and a dimple of radius
+# COVINHA in the wall under it lets a fingernail in (the flange would have
+# stood inside the top edge's round).
 USB_CAPA = (12.35, 6.5)                           # the overmold, w x h
-USB_ABERTURA = (13.0, 7.0)                        # the opening for it
+USB_ABERTURA, R_ABERTURA = (13.0, 7.0), 0.5       # the opening for it
 USB_ALT = 3.26                                    # the receptacle's height on the board
-TAMPAO_CORPO = 1.6                                # into the 2,0 wall: 0,44 off the receptacle
-TAMPAO_ABA, TAMPAO_ABA_ESP = 1.0, 1.0             # flange round the opening, outside
+TAMPAO_LIVRE, COVINHA = 0.4, 2.0
 # a side, TPU pressed into the opening: 0,25 since 2026-10-26, so that a
 # plug printed 0,1 thin in an opening printed 0,1 wide still presses
 TAMPAO_INTERF = 0.25
-TAMPAO_PUXADOR = (5.0, 3.0)                       # the pull tab below the flange
+# The lid's two end walls are PAREDE_PONTA thick, square to the face, from
+# the parting line up (since 2026-10-27). Leaning in with the face, a wall
+# of PAREDE came 0,08 mm from the board's edge at the USB-C end, which sits
+# FOLGA_PLACA off the shell's wall, and its skirt under the opening passed
+# 0,04 from the receptacle's mouth as the lid came down.
+PAREDE_PONTA = 1.6
 # the cradle for an external GNSS patch antenna, an option the owner wants
 # to keep: 12 x 12 x 4 mm, standing against the top wall's inner face,
-# between two ribs, its U.FL pigtail to J302 on the board
+# between two ribs, its U.FL pigtail to J302 on the board. BERCO_DESLOC off
+# the shell's wall since 2026-10-27 (the owner's choice): above the
+# bevel's foot the lid's far wall leans in over the patch's back
 ANT_EXT_W, ANT_EXT_H, ANT_EXT_ESP, ANT_EXT_FOLGA = 12.0, 12.0, 4.0, 0.3
+BERCO_DESLOC = 0.5
 MEMBRANA_ESP = 0.3
 MEMBRANA_REBAIXO = 0.4
-# Facet below the keys: a part of its own since 2026-10-26, glued on the
-# lid's flat top, with the two module pockets, their floor and the cover's
-# recess, as tall as the three. Built into the lid it stood 1,95 over the
-# top, and the lid had no flat face to print on: upside down 2.255 mm2 of
-# the visible top hung over the bed, standing up 3.156 mm2 of the inside,
-# the display's tape ring among them. It also buried the two corner screws
-# at the USB-C end, whose holes it had none of.
-FACETA_ALT = FACETA_FUNDO + MODULO_BOLSO + COBERTURA_ESP
-FACETA_PAREDE = 1.0                               # round the cover's recess
-# two locating pins, pieces of 1,75 mm filament, each between a blind hole
-# in the lid's top and one in the facet's floor (a pin printed under the
-# facet would print in the air); the holes 0,3 over the filament, which a
-# hole printed 0,1 tight still takes. Blind in the lid since 2026-10-27:
-# the 2,05 hole is wider than the 2,0 band it sits in, and through the
-# plate it let the outside air in past the facet's edge (caixa_cad CC16)
-FACETA_PINO, FACETA_PINO_CEGO, PINO_CEGO_TAMPA = 1.75, 1.0, 1.0
 COBERTURA_FOLGA = 1.0                             # cover pocket around the modules
 # a side, round the module: along it, its tolerance and 0,1 for the print;
 # across it, the tolerance alone, which is what the bevel's ramp has room
@@ -306,16 +325,16 @@ MODULO_FOLGA_L = MODULO_TOL
 # for the rain. Each corner of the floor is PE_BOSSA thicker inside, round
 # the counterbore's end; the lid's boss stops VAO_BOSSA above it, so the
 # screw pulls the lid onto the shell's walls (the parting line, which then
-# takes the clamping) and never onto the boss.
-PARAFUSO_TAMPA = ((5.5, 5.5), (W_C - 5.5, 5.5), (5.5, H_C - 5.5), (W_C - 5.5, H_C - 5.5))
+# takes the clamping) and never onto the boss. 6,5 and not 5,5 off the edges
+# since 2026-10-27: with the plan's corners of 10 a boss at 5,5 ran into the
+# shell's wall, at 6,5 0,55 is left. The blind hole is 7,5 and not 9: at the
+# far corners the bevel leans in over the boss, and a hole of 9 came 0,21
+# from the face of the concept's body. Until then the counterbore's ceiling
+# was drawn as two bridging layers of the FDM print; powder prints it as is.
+PARAFUSO_TAMPA = ((6.5, 6.5), (W_C - 6.5, 6.5), (6.5, H_C - 6.5), (W_C - 6.5, H_C - 6.5))
 FURO_M2 = 2.4                                     # an M2's clearance hole: prints near 2,2
 REBAIXO_M2 = (5.0, 1.8)                           # counterbore for its pan head (4,0 x 1,6), a driver's room
-PE_BOSSA, VAO_BOSSA, FURO_CEGO_TAMPA, PE_BOSSA_R = 1.0, 0.3, 9.0, 3.5
-# the print's layer (13-montagem-da-caixa: 0,2 mm). The shell prints floor
-# down, so the counterbore's ceiling is drawn as two bridging layers: first
-# strips across the counterbore beside a slot as wide as the hole, then a
-# square; no ring of plastic is left hanging round the hole.
-CAMADA = 0.2
+PE_BOSSA, VAO_BOSSA, FURO_CEGO_TAMPA, PE_BOSSA_R = 1.0, 0.3, 7.5, 3.5
 # the bosses' hole for an M2 self-tapping screw: 1,7 drawn prints near 1,6
 BOSSA_D, BOSSA_FURO, BOSSA_PLACA_D, PILAR_D = 5.0, 1.7, 4.5, 3.0
 # the LED and the light sensor: PROPOSED board positions (page 3 says why)
@@ -346,6 +365,54 @@ COR_MEMBRANA = (0.60, 0.62, 0.64)
 
 
 # ------------------------------------------------------------ geometry
+def secao_fora(z: float) -> dict:
+    """The outside's cross-section at height z, as its outline's terms: xl
+    the long sides' inset where the modules are, xf beside the facet, ye at
+    both ends, ra and rb the corners' radii at the far and the USB-C end.
+    The plan under the bevel's foot, the ruled bevel interpolated over it."""
+    f = min(max((z - Z_CINTURA) / (T_C - Z_CINTURA), 0.0), 1.0)
+    return dict(xl=CHANFRO * f, xf=CHANFRO_FACETA * f, ye=CHANFRO_PONTA * f,
+                ra=R_C + (R_TOPO - R_C) * f, rb=R_C + (R_BASE - R_C) * f)
+
+
+def contorno_secao(p: dict, n: int = 8) -> list:
+    """A cross-section's outline in the plan (y down) as a closed polyline,
+    n points an arc: the long sides p["xl"] in where the modules are and
+    p["xf"] beside the facet, an S of two arcs between them at TRANS, both
+    ends p["ye"] in, the corners p["ra"] at the far end and p["rb"] at the
+    USB-C end. caixa_cad.contorno draws the same outline as a wire."""
+    xl, xf, ye, ra, rb = p["xl"], p["xf"], p["ye"], p["ra"], p["rb"]
+    pts = []
+
+    def arco(cx_, cy_, r, a0, a1):
+        for k in range(1, n + 1):
+            a = math.radians(a0 + (a1 - a0) * k / n)
+            pts.append((cx_ + r * math.cos(a), cy_ + r * math.sin(a)))
+    y1, y2 = TRANS
+    s_l, s_f = xl - xf, TRANS[1] - TRANS[0]
+    th = 2 * math.degrees(math.atan2(s_l, s_f)) if abs(s_l) > 1e-6 else 0.0
+    rs = s_f / (2 * math.sin(math.radians(th))) if th else 0.0
+    # the far end's right corner, down the right side to the USB-C end
+    pts.append((W_C - xl - ra, ye))
+    arco(W_C - xl - ra, ye + ra, ra, -90, 0)
+    if th:
+        pts.append((W_C - xl, y1))
+        arco(W_C - xl + rs, y1, rs, 180, 180 - th)
+        arco(W_C - xf - rs, y2, rs, -th, 0)
+    pts.append((W_C - xf, H_C - ye - rb))
+    arco(W_C - xf - rb, H_C - ye - rb, rb, 0, 90)
+    # across the USB-C end and up the left side
+    pts.append((xf + rb, H_C - ye))
+    arco(xf + rb, H_C - ye - rb, rb, 90, 180)
+    if th:
+        pts.append((xf, y2))
+        arco(xf + rs, y2, rs, 180, 180 + th)
+        arco(xl - rs, y1, rs, th, 0)
+    pts.append((xl, ye + ra))
+    arco(xl + ra, ye + ra, ra, 180, 270)
+    return pts
+
+
 def contorno_arredondado(x0, y0, x1, y1, r, n=6):
     """A rounded rectangle as a closed polyline (y down), n points per corner."""
     pts = []
@@ -618,13 +685,10 @@ class Caixa:
              fx0 + larg, fy + MODULO_H / 2 + MODULO_FOLGA_L)]
         self.cobertura_faceta = (fx0 - COBERTURA_FOLGA, fy - MODULO_H / 2 - MODULO_FOLGA_L - COBERTURA_FOLGA,
                                  fx0 + larg + COBERTURA_FOLGA, fy + MODULO_H / 2 + MODULO_FOLGA_L + COBERTURA_FOLGA)
-        # the facet part's outline: the cover's recess and a wall round it,
-        # which keeps it off the two corner screws at the USB-C end; two
-        # pins in the solid band between its end and the first pocket
+        # the facet's plateau: the cover's recess and a wall round it, which
+        # keeps it off the two corner screws at the USB-C end
         c0, c1, c2, c3 = self.cobertura_faceta
         self.faceta = (c0 - FACETA_PAREDE, c1 - FACETA_PAREDE, c2 + FACETA_PAREDE, c3 + FACETA_PAREDE)
-        meio_faixa = (FACETA_PINO + 0.3) / 2 + 0.1        # its hole 0,1 inside the facet's edge
-        self.pinos_faceta = [(self.faceta[0] + meio_faixa, fy), (self.faceta[2] - meio_faixa, fy)]
         # the wire passages, one under the middle of each end pad: until
         # 2026-10-19 a hole of 1 mm, which the solder joint on the pad does
         # not drop into, so the module sat on the joints
@@ -647,7 +711,7 @@ class Caixa:
                 self.modulos_chanfro.append((lado, ya, yb))
                 self.furos_fio_chanfro.append((lado, ya + FIO_CHANFRO_DESLOC, ya + FIO_CHANFRO_DESLOC + FIO_CHANFRO_Y))
                 self.furos_fio_chanfro.append((lado, yb - FIO_CHANFRO_DESLOC - FIO_CHANFRO_Y, yb - FIO_CHANFRO_DESLOC))
-        self.z_parede_chanfro = T_C - CHANFRO
+        self.z_parede_chanfro = Z_CINTURA                 # the bevel's foot
         self.x_interno_chanfro = self.uniao[0] - FOLGA_VIDRO_CHANFRO
         # windows for the LED and the light sensor, over the parts where the
         # board has them (a part under the display gets no window: the
@@ -679,6 +743,19 @@ class Caixa:
         self.rebaixo_sensor = None
         if self.furo_sensor:
             self.rebaixo_sensor = quadrado(PLACA_X0 + luz["x"], PLACA_Y0 + luz["y"], SENSOR_REBAIXO)
+        # The pads under the plate, (x0, y0, x1, y1, depth): under each recess
+        # in the face, as deep as the recess, so that its floor keeps the
+        # plate's TAMPA; never over the glass's pocket (there the membrane's
+        # floor is TAMPA less its recess, glued on the glass's end)
+        self.almofadas = []
+        bolso = self.bolso_display
+        for r, prof in ((rx, MEMBRANA_REBAIXO), (self.rebaixo_sensor, SENSOR_REBAIXO_ESP)):
+            if not r:
+                continue
+            x0, y0, x1, y1 = r
+            if x0 < bolso[2] and bolso[0] < x1 and y0 < bolso[3] <= y1:
+                y0 = bolso[3]                     # the part past the glass's end
+            self.almofadas.append((x0, y0, x1, y1, prof))
         # USB-C opening in the bottom wall (and the lid's rim), centred on
         # J101's mouth and as big as a cable's overmold, so the plug goes in
         # to its full depth (until 2026-10-26 a 10 x 4,16 notch stopped the
@@ -729,21 +806,23 @@ class Caixa:
         self.nervuras = [
             (cx0 - f - 2.0, cy0 - f, cx0 - f, cy1 + f), (cx1 + f, cy0 - f, cx1 + f + 2.0, cy1 + f),
             (cx0 - f - 2.0, cy0 - f - 2.0, cx1 + f + 2.0, cy0 - f)]
-        # the TPU plug: its flange (x0, x1, z0, z1) on the bottom wall's outer
-        # face, TAMPAO_ABA round the opening, and the pull tab under it
-        ux0, ux1, uz0, uz1 = self.usb
-        self.tampao = (ux0 - TAMPAO_ABA, ux1 + TAMPAO_ABA, uz0 - TAMPAO_ABA, uz1 + TAMPAO_ABA)
-        # the external antenna's cradle: the slot against the top wall's
-        # inner face (x0, y0, x1, y1 in plan, z0, z1) and its two ribs
+        # the receptacle's mouth (plan y), where the plug's body stops
+        self.boca_usb = PLACA_Y0 + j101["fab"][3] if j101 else H_C - PAREDE
+        # the external antenna's cradle: the slot BERCO_DESLOC off the top
+        # wall's inner face (x0, y0, x1, y1 in plan, z0, z1), its two ribs,
+        # which start at the patch's back and so stand clear of the lid's
+        # far wall leaning in over them, and a low lip at each face of the
+        # slot, so the patch can tip neither way
         meio = W_C / 2.0
         s_w = ANT_EXT_W + 2 * ANT_EXT_FOLGA
         s_d = ANT_EXT_ESP + 2 * ANT_EXT_FOLGA
-        self.berco = (meio - s_w / 2, PAREDE, meio + s_w / 2, PAREDE + s_d, FUNDO, FUNDO + ANT_EXT_H + ANT_EXT_FOLGA)
+        b0 = PAREDE + BERCO_DESLOC
+        self.berco = (meio - s_w / 2, b0, meio + s_w / 2, b0 + s_d, FUNDO, FUNDO + ANT_EXT_H + ANT_EXT_FOLGA)
         self.nervuras_berco = [
-            (meio - s_w / 2 - 1.0, PAREDE, meio - s_w / 2, PAREDE + s_d + 1.0),
-            (meio + s_w / 2, PAREDE, meio + s_w / 2 + 1.0, PAREDE + s_d + 1.0),
-            # a low lip along the slot's front, so the patch cannot tip out
-            (meio - s_w / 2, PAREDE + s_d, meio + s_w / 2, PAREDE + s_d + 1.0)]
+            (meio - s_w / 2 - 1.0, b0 + ANT_EXT_FOLGA, meio - s_w / 2, b0 + s_d + 1.0),
+            (meio + s_w / 2, b0 + ANT_EXT_FOLGA, meio + s_w / 2 + 1.0, b0 + s_d + 1.0),
+            (meio - s_w / 2, b0 + s_d, meio + s_w / 2, b0 + s_d + 1.0),
+            (meio - s_w / 2, PAREDE, meio + s_w / 2, b0)]
         # what holds the display: tabs under the lid, foam pads on the board
         self.abas_tela = self._abas_tela()
         self.espumas = self._espumas()
@@ -811,196 +890,22 @@ class Caixa:
                 out.append(melhor[1])
         return out
 
-    # ---- the segments of the outline that are the straight long sides
-    def _segmentos_longos(self):
-        n = len(self.fora)
-        out = []
-        for k in range(n):
-            a, b = self.fora[k], self.fora[(k + 1) % n]
-            if (abs(a[0]) < 1e-6 and abs(b[0]) < 1e-6) or (abs(a[0] - W_C) < 1e-6 and abs(b[0] - W_C) < 1e-6):
-                out.append(k)
-        return out
-
-    # ---- the shell
-    def concha(self) -> Malha:
-        m = Malha()
-        rebaixos = [quadrado(x, y, REBAIXO_M2[0]) for x, y in PARAFUSO_TAMPA]
-        furos = self.furos_fundo + self._cantos_fora() + rebaixos
-        m.placa_com_furos(0.0, 0.0, W_C, H_C, 0.0, FUNDO, furos, COR_CAIXA)
-        # the rounded corners of the floor, which the plate above left square,
-        # less the part of the screw's counterbore that reaches into them
-        for k, (x0, y0, x1, y1) in enumerate(self._cantos_fora()):
-            pts = [p for p in self.fora if x0 - 1e-6 <= p[0] <= x1 + 1e-6 and y0 - 1e-6 <= p[1] <= y1 + 1e-6]
-            centro = ((W_C - R_C) if x0 > W_C / 2 else R_C, (H_C - R_C) if y0 > H_C / 2 else R_C)
-            m.extrusao(self._canto_sem_rebaixo(centro, pts, rebaixos[k]), 0.0, FUNDO, COR_CAIXA)
-        longos = set(self._segmentos_longos())
-        n = len(self.fora)
-        z_baixo = self.z_parede_chanfro
-        for k in range(n):
-            a, b = self.fora[k], self.fora[(k + 1) % n]
-            ya, yb = sorted((a[1], b[1]))
-            if k in longos and ya >= PAREDE_BAIXA[0] - 1e-6 and yb <= PAREDE_BAIXA[1] + 1e-6:
-                m.anel(self.fora, self.dentro, FUNDO, z_baixo, COR_CAIXA, [k])
-            elif k in longos and (yb > PAREDE_BAIXA[0] and ya < PAREDE_BAIXA[1]):
-                # a long segment past the bevel's ends: high, low under the bevel
-                # and its caps, high again
-                x = a[0]
-                xi = PAREDE if x < W_C / 2 else W_C - PAREDE
-                for (y0, y1, z1) in ((ya, PAREDE_BAIXA[0], TAMPA_Z0), (PAREDE_BAIXA[0], PAREDE_BAIXA[1], z_baixo),
-                                     (PAREDE_BAIXA[1], yb, TAMPA_Z0)):
-                    y0, y1 = max(y0, ya), min(y1, yb)
-                    if y1 > y0 + 1e-6:
-                        m.caixa(min(x, xi), y0, FUNDO, max(x, xi), y1, z1, COR_CAIXA)
-            else:
-                # the bottom wall carries the USB notch
-                if abs(a[1] - H_C) < 1e-6 and abs(b[1] - H_C) < 1e-6:
-                    ux0, ux1, uz0, _uz1 = self.usb
-                    xa, xb = sorted((a[0], b[0]))
-                    for (x0, x1, z0, z1) in ((xa, ux0, FUNDO, TAMPA_Z0), (ux1, xb, FUNDO, TAMPA_Z0),
-                                             (ux0, ux1, FUNDO, uz0)):
-                        if x1 > x0 + 1e-6:
-                            m.caixa(x0, H_C - PAREDE, z0, x1, H_C, z1, COR_CAIXA)
-                else:
-                    m.anel(self.fora, self.dentro, FUNDO, TAMPA_Z0, COR_CAIXA, [k])
-        for x, y in PARAFUSO_TAMPA:
-            # the floor's corner, thicker round the counterbore's end and the
-            # clearance hole: the counterbore (square, as in the floor), the two
-            # bridging layers, then the round hole
-            r_reb, r_furo, z1 = REBAIXO_M2[0] / 2, FURO_M2 / 2, REBAIXO_M2[1]
-            camadas = ((FUNDO, z1, r_reb, r_reb), (z1, z1 + CAMADA, r_furo, r_reb),
-                       (z1 + CAMADA, z1 + 2 * CAMADA, r_furo, r_furo))
-            for z_a, z_b, hx, hy in camadas:
-                for poli in disco_menos_retangulo(x, y, PE_BOSSA_R, hx, hy):
-                    m.extrusao(poli, z_a, z_b, COR_CAIXA)
-            m.cilindro(x, y, PE_BOSSA_R, z1 + 2 * CAMADA, FUNDO + PE_BOSSA, COR_CAIXA, r_furo)
-        for x, y in self.bossas_placa:
-            m.cilindro(x, y, BOSSA_PLACA_D / 2, FUNDO, PLACA_Z0, COR_CAIXA, BOSSA_FURO / 2)
-        for x, y in self.pilares:
-            m.cilindro(x, y, PILAR_D / 2, FUNDO, PLACA_Z0, COR_CAIXA)
-        for x0, y0, x1, y1 in self.nervuras:
-            m.caixa(x0, y0, FUNDO, x1, y1, FUNDO + 5.0, COR_CAIXA)
-        # the external antenna's cradle: two ribs the patch stands between
-        # and a low lip in front of it, against the top wall
-        z1 = self.berco[5]
-        for i, (x0, y0, x1, y1) in enumerate(self.nervuras_berco):
-            m.caixa(x0, y0, FUNDO, x1, y1, 3.0 + FUNDO if i == 2 else z1, COR_CAIXA)
-        return m
-
-    @staticmethod
-    def _canto_sem_rebaixo(centro, pts, rebaixo) -> list:
-        """A rounded corner of the floor (the sector from its centre to the
-        arc) less the square of the counterbore that reaches into it, which
-        sits at the sector's inner corner: the arc, then round the square."""
-        sx = 1.0 if pts[0][0] < centro[0] or pts[-1][0] < centro[0] else -1.0
-        sy = 1.0 if pts[0][1] < centro[1] or pts[-1][1] < centro[1] else -1.0
-        cx, cy = centro
-        # in the corner's frame: u, v grow from the case's edge toward the centre
-        loc = [((p[0] - (cx - sx * R_C)) * sx, (p[1] - (cy - sy * R_C)) * sy) for p in pts]
-        loc.sort(key=lambda q: math.atan2(R_C - q[1], R_C - q[0]))
-        a = min(abs(rebaixo[0] - (cx - sx * R_C)), abs(rebaixo[2] - (cx - sx * R_C)))
-        b = min(abs(rebaixo[1] - (cy - sy * R_C)), abs(rebaixo[3] - (cy - sy * R_C)))
-        if loc[0][1] < loc[-1][1]:
-            loc.reverse()                               # from (0, R) to (R, 0)
-        poli = loc + [(R_C, b), (a, b), (a, R_C)]
-        out = [((cx - sx * R_C) + sx * u, (cy - sy * R_C) + sy * v) for u, v in poli]
-        area = sum(out[i][0] * out[(i + 1) % len(out)][1] - out[(i + 1) % len(out)][0] * out[i][1]
-                   for i in range(len(out)))
-        leque = [centro] + list(pts)
-        ref = sum(leque[i][0] * leque[(i + 1) % len(leque)][1] - leque[(i + 1) % len(leque)][0] * leque[i][1]
-                  for i in range(len(leque)))
-        return out if area * ref > 0 else out[::-1]
-
-    def _cantos_fora(self):
-        return [(0.0, 0.0, R_C, R_C), (W_C - R_C, 0.0, W_C, R_C), (0.0, H_C - R_C, R_C, H_C),
-                (W_C - R_C, H_C - R_C, W_C, H_C)]
-
-    # ---- the lid
-    def tampa(self, z_base: float) -> Malha:
-        """The lid with its underside at z_base (TAMPA_Z0 in place)."""
-        m = Malha()
-        dz = z_base - TAMPA_Z0
-        z0, z1 = z_base, z_base + TAMPA
-        furos = [self.janela] + self.furos_teclas
-        furos += [f for f in (self.furo_led, self.furo_sensor) if f] + self.furos_fio
-        furos += list(self.furos_led_carga.values())
-        pinos = [quadrado(x, y, FACETA_PINO + 0.3) for x, y in self.pinos_faceta]
-        # the rim all round, but where the bevels are
-        longos = set(self._segmentos_longos())
-        n = len(self.fora)
-        for k in range(n):
-            a, b = self.fora[k], self.fora[(k + 1) % n]
-            ya, yb = sorted((a[1], b[1]))
-            if k in longos and yb > CHANFRO_Y[0] and ya < CHANFRO_Y[1]:
-                x = a[0]
-                xi = PAREDE if x < W_C / 2 else W_C - PAREDE
-                for y0, y1 in ((ya, CHANFRO_Y[0]), (CHANFRO_Y[1], yb)):
-                    y0, y1 = max(y0, ya), min(y1, yb)
-                    if y1 > y0 + 1e-6:
-                        m.caixa(min(x, xi), y0, z0, max(x, xi), y1, z1, COR_TAMPA)
-                continue
-            if abs(a[1] - H_C) < 1e-6 and abs(b[1] - H_C) < 1e-6:
-                ux0, ux1, _uz0, uz1 = self.usb
-                xa, xb = sorted((a[0], b[0]))
-                for x0, x1, zz0 in ((xa, ux0, z0), (ux1, xb, z0), (ux0, ux1, uz1 + dz)):
-                    if x1 > x0 + 1e-6 and z1 > zz0:
-                        m.caixa(x0, H_C - PAREDE, zz0, x1, H_C, z1, COR_TAMPA)
-                continue
-            m.anel(self.fora, self.dentro, z0, z1, COR_TAMPA, [k])
-        # the plate: full thickness everywhere but the membrane recess (built
-        # below), flat on top so the lid prints upside down on it; the facet
-        # is a part of its own, glued on; the display is glued UNDER the
-        # plate, round the window
-        px0, py0, px1, py1 = PAREDE, PAREDE, W_C - PAREDE, H_C - PAREDE
-        rx = self.rebaixo_membrana
-        especiais = [rx] if rx else []
-        rs = self.rebaixo_sensor
-        if rs:
-            especiais.append(rs)
-        # the plate, in three bands along y: beside the bevels it starts at
-        # x = CHANFRO, inside the bevel solid (which runs from its slope to
-        # x_interno_chanfro); from the wall it poked through the sloped
-        # face, 2,7 mm at z 15,5 (the case's dry run, 2026-09-26)
-        cy0, cy1 = CHANFRO_Y
-        for bx0, by0, bx1, by1 in ((px0, py0, px1, cy0), (CHANFRO, cy0, W_C - CHANFRO, cy1),
-                                   (px0, cy1, px1, py1)):
-            m.placa_com_furos(bx0, by0, bx1, by1, z0, z1 - PINO_CEGO_TAMPA, furos + especiais, COR_TAMPA)
-            m.placa_com_furos(bx0, by0, bx1, by1, z1 - PINO_CEGO_TAMPA, z1, furos + especiais + pinos, COR_TAMPA)
-        if rx:
-            m.placa_com_furos(rx[0], rx[1], rx[2], rx[3], z0, z1 - MEMBRANA_REBAIXO, self.furos_rebaixo, COR_TAMPA)
-        if rs:
-            m.placa_com_furos(rs[0], rs[1], rs[2], rs[3], z0, z1 - SENSOR_REBAIXO_ESP, [self.furo_sensor], COR_TAMPA)
-        # the four bosses the screws from below bite in, blind at the top
-        for x, y in PARAFUSO_TAMPA:
-            zb = FUNDO + PE_BOSSA + VAO_BOSSA + dz
-            m.cilindro(x, y, BOSSA_D / 2, zb, zb + FURO_CEGO_TAMPA, COR_TAMPA, BOSSA_FURO / 2)
-            m.cilindro(x, y, BOSSA_D / 2, zb + FURO_CEGO_TAMPA, z0, COR_TAMPA)
-        # the tabs that hold the display
-        for eixo, a, b, perfil in self.abas_tela:
-            p = [(u, v + dz) for u, v in perfil]
-            if eixo == "y":
-                m.prisma_yz(p, a, b, COR_TAMPA)
-            else:
-                m.prisma_xz(p, a, b, COR_TAMPA)
-        # the bevels, with the module pockets and cover steps cut in, and the
-        # caps that close their ends: the bevel's section filled up to the plate
-        g = self._geo_chanfro(dz)
-        tampa_canto = self._limpar([g["A"], g["E"], g["D"], (g["D"][0], z0), (g["A"][0], z0)])
-        for lado in ("L", "R"):
-            self._chanfro(m, lado, dz)
-            perfil = self._espelhar(lado, tampa_canto)
-            m.prisma_yz(perfil, CHANFRO_Y[0] - CANTO_TAMPA, CHANFRO_Y[0], COR_TAMPA)
-            m.prisma_yz(perfil, CHANFRO_Y[1], CHANFRO_Y[1] + CANTO_TAMPA, COR_TAMPA)
-        return m
+    # The shell and the lid are drawn as solids only, since 2026-10-27:
+    # their outside is a ruled bevel with rounds, which a pile of triangles
+    # cannot cut, and each is that body less the inside (caixa_cad.py,
+    # 'the rounded case'). What follows are their sections and the small
+    # parts, which both versions of Malha draw.
 
     def _geo_chanfro(self, dz: float = 0.0) -> dict:
-        """The left bevel's frame in (x, z), lid in place plus `dz`.
+        """The left bevel's frame in (x, z), lid in place plus `dz`, where
+        the modules are (the long side's straight run, 45 degrees).
 
         A is the foot of the sloped face, on the wall's outer face, at the
-        height where the shell's long wall stops; B its top edge; s runs
+        bevel's level foot; B its top edge (before the rounds); s runs
         along the slope, nrm is the outward normal; comp is the slope's
         length and meio its midpoint; P(a, d) is the point `a` along the
-        slope from meio and `d` into the solid. The inner boundary is E-D,
-        parallel to the face at CHANFRO_ESP (E on the wall's top, D where
+        slope from meio and `d` into the solid. The inner face is E-D,
+        parallel to the face at CHANFRO_ESP (E at the foot's height, D where
         that line reaches x_v), then D-C vertical up to the lid's top, x_v
         being FOLGA_VIDRO_CHANFRO short of the display's glass - or, when
         the parallel line reaches the top before that, C = D there.
@@ -1027,6 +932,28 @@ class Caixa:
                     off=off, A_=(c, z_pe), B_=(CHANFRO + c, z_top),
                     h_mod=(MODULO_H + 2 * MODULO_FOLGA_L) / 2)
 
+    def secao_dentro(self, z: float) -> dict:
+        """The lid's inside at height z, in secao_fora's terms: on the module
+        sides CHANFRO_ESP in from the slope, square to it (the line runs on
+        under the bevel's foot), and upright at x_interno_chanfro by the
+        glass; beside the facet PAREDE square to the slope, at the ends
+        PAREDE_PONTA; each corner's radius the outside's less the larger
+        inset of its two sides. caixa_cad lofts the lid's inside through it."""
+        o = secao_fora(z)
+        alto = T_C - Z_CINTURA
+        acima = z >= Z_CINTURA - 1e-9
+        xl = CHANFRO * (z - Z_CINTURA) / alto + CHANFRO_ESP * math.hypot(1.0, CHANFRO / alto)
+        xl = min(max(xl, PAREDE), self.x_interno_chanfro)
+        xf = o["xf"] + PAREDE * (math.hypot(1.0, CHANFRO_FACETA / alto) if acima else 1.0)
+        ye = o["ye"] + PAREDE_PONTA * (math.hypot(1.0, CHANFRO_PONTA / alto) if acima else 1.0)
+        return dict(xl=xl, xf=xf, ye=ye, ra=max(0.5, o["ra"] - max(xl - o["xl"], ye - o["ye"])),
+                    rb=max(0.5, o["rb"] - max(xf - o["xf"], ye - o["ye"])))
+
+    def z_vertical(self) -> float:
+        """Where the lid's inside on the module sides turns upright, by the glass."""
+        alto = T_C - Z_CINTURA
+        return Z_CINTURA + (self.x_interno_chanfro - CHANFRO_ESP * math.hypot(1.0, CHANFRO / alto)) * alto / CHANFRO
+
     @staticmethod
     def _limpar(pol):
         """Drop consecutive duplicate points (C = D when the parallel inner
@@ -1042,73 +969,20 @@ class Caixa:
     def _espelhar(self, lado: str, pol):
         return [(W_C - x, z) for x, z in pol] if lado == "R" else list(pol)
 
-    def _perfil_chanfro(self, lado: str, dz: float, entalhe: float | None):
-        """Cross-section of the bevel solid in (x, z) for one y span:
-        `entalhe` None is the plain bevel; 0,0 the span under the cover,
-        where the whole sloped face is recessed COBERTURA_ESP (a strip of
-        cover lies in it, foot to top: the slope has no room for a step
-        across it); a depth is the module's pocket, cut below the recess."""
-        g = self._geo_chanfro(dz)
-        A, B, C, D, E, P = g["A"], g["B"], g["C"], g["D"], g["E"], g["P"]
-        c = COBERTURA_ESP
-        h, k = g["h_mod"], CHANFRO_DESLOC_MOD
-        if entalhe is None:
-            pol = [A, B, C, D, E]
-        elif entalhe <= 0.0:
-            pol = [g["A_"], g["B_"], C, D, E]
-        else:
-            pol = [g["A_"], P(k - h, c), P(k - h, c + entalhe), P(k + h, c + entalhe), P(k + h, c), g["B_"], C, D, E]
-        return self._espelhar(lado, self._limpar(pol))
-
-    def _perfis_chanfro_fio(self, lado: str, dz: float) -> list:
-        """The pocket's cross-section split in two by a wire slot through
-        its floor, FIO_CHANFRO_S along the slope about the pocket's middle:
-        the piece below the slot and the piece above it."""
-        g = self._geo_chanfro(dz)
-        C, D, E, P = g["C"], g["D"], g["E"], g["P"]
-        c, e, h, t, k = COBERTURA_ESP, MODULO_BOLSO, g["h_mod"], g["t"], CHANFRO_DESLOC_MOD
-        fs = FIO_CHANFRO_S / 2
-        baixo = [g["A_"], P(k - h, c), P(k - h, c + e), P(k - fs, c + e), P(k - fs, t), E]
-        cima = [P(k + fs, c + e), P(k + h, c + e), P(k + h, c), g["B_"], C, D, P(k + fs, t)]
-        return [self._espelhar(lado, self._limpar(baixo)), self._espelhar(lado, self._limpar(cima))]
-
     def perfis_modulo_chanfro(self, lado: str, dz: float = 0.0) -> tuple[list, list]:
-        """The module's and the cover strip's cross-sections on one bevel:
-        a nominal module on its tape on the pocket's floor, the strip filling
-        the recess from the wall's top to the lid's top (a parallelogram,
-        its ends horizontal)."""
+        """The module's and the cover's cross-sections on one bevel: a
+        nominal module on its tape on the pocket's floor, the cover filling
+        its recess, COBERTURA_FOLGA past the pocket up and down the slope.
+        Until 2026-10-27 the cover was a strip from the bevel's foot to the
+        top edge; the rounds of both now take the slope's ends."""
         g = self._geo_chanfro(dz)
         P = g["P"]
         c, h, k = COBERTURA_ESP, MODULO_H / 2, CHANFRO_DESLOC_MOD
         d0 = c + MODULO_BOLSO - MODULO_FITA - MODULO_ESP      # the module's top
         quad_mod = [P(k - h, d0), P(k + h, d0), P(k + h, d0 + MODULO_ESP), P(k - h, d0 + MODULO_ESP)]
-        quad_cob = [g["A"], g["B"], g["B_"], g["A_"]]
+        m = g["h_mod"] + COBERTURA_FOLGA
+        quad_cob = [P(k - m, 0.0), P(k + m, 0.0), P(k + m, c), P(k - m, c)]
         return self._espelhar(lado, quad_mod), self._espelhar(lado, quad_cob)
-
-    def _chanfro(self, m: Malha, lado: str, dz: float):
-        y0, y1 = CHANFRO_Y
-        meus = [(a, b) for l_, a, b in self.modulos_chanfro if l_ == lado]
-        fios = [(a, b) for l_, a, b in self.furos_fio_chanfro if l_ == lado]
-        cortes = {y0, y1}
-        for a, b in meus:
-            cortes |= {a, b, a - COBERTURA_FOLGA, b + COBERTURA_FOLGA}
-        for a, b in fios:
-            cortes |= {a, b}
-        cortes = sorted(cortes)
-        for i in range(len(cortes) - 1):
-            ya, yb = cortes[i], cortes[i + 1]
-            ym = (ya + yb) / 2
-            if any(a <= ym <= b for a, b in fios):
-                for pol in self._perfis_chanfro_fio(lado, dz):
-                    m.prisma_yz(pol, ya, yb, COR_TAMPA)
-                continue
-            if any(a <= ym <= b for a, b in meus):
-                pol = self._perfil_chanfro(lado, dz, MODULO_BOLSO)
-            elif any(a - COBERTURA_FOLGA <= ym <= b + COBERTURA_FOLGA for a, b in meus):
-                pol = self._perfil_chanfro(lado, dz, 0.0)
-            else:
-                pol = self._perfil_chanfro(lado, dz, None)
-            m.prisma_yz(pol, ya, yb, COR_TAMPA)
 
     # ---- the small parts: keys, membrane, covers, modules
     def tecla_3d(self, i: int, dz: float = 0.0, origem=None) -> Malha:
@@ -1144,7 +1018,7 @@ class Caixa:
 
     def coberturas_e_modulos_3d(self, dz: float = 0.0) -> tuple[Malha, Malha]:
         cob, mod = Malha(), Malha()
-        topo = TAMPA_Z0 + TAMPA + FACETA_ALT + dz
+        topo = T_C + FACETA_SOBE + dz                     # the facet's plateau
         x0, y0, x1, y1 = self.cobertura_faceta
         cob.caixa(x0, y0, topo - COBERTURA_ESP, x1, y1, topo, COR_COBERTURA)
         for bx0, by0, bx1, by1 in self.bolsos_faceta:
@@ -1174,56 +1048,11 @@ class Caixa:
         m.caixa(jx0, jy0, DISPLAY_Z1 + dz_display, jx1, jy1, DISPLAY_Z1 + 0.05 + dz_display, COR_JANELA)
         return m
 
-    def faceta_3d(self, dz: float = 0.0, deitada: bool = False) -> Malha:
-        """The facet part, on the lid's top: its floor with the wire slots, the
-        two module pockets, the cover's recess, and the blind holes of its
-        two locating pins. `deitada` draws it alone with its floor on the
-        bed, for the STL."""
-        m = Malha()
-        x0, y0, x1, y1 = self.faceta
-        base = 0.0 if deitada else T_C + dz
-        topo = base + FACETA_ALT
-        pinos = [quadrado(x, y, FACETA_PINO + 0.3) for x, y in self.pinos_faceta]
-        m.placa_com_furos(x0, y0, x1, y1, base, base + FACETA_FUNDO, self.furos_fio + pinos, COR_TAMPA)
-        m.placa_com_furos(x0, y0, x1, y1, base + FACETA_FUNDO, base + FACETA_PINO_CEGO,
-                          self.bolsos_faceta + pinos, COR_TAMPA)
-        m.placa_com_furos(x0, y0, x1, y1, base + FACETA_PINO_CEGO, topo - COBERTURA_ESP, self.bolsos_faceta, COR_TAMPA)
-        m.placa_com_furos(x0, y0, x1, y1, topo - COBERTURA_ESP, topo, [self.cobertura_faceta], COR_TAMPA)
-        return m
-
-    def pinos_faceta_3d(self, dz: float = 0.0) -> Malha:
-        """The two filament pins in place: through the lid, into the facet."""
-        m = Malha()
-        for x, y in self.pinos_faceta:
-            m.cilindro(x, y, FACETA_PINO / 2, T_C - PINO_CEGO_TAMPA + 0.05 + dz, T_C + FACETA_PINO_CEGO - 0.1 + dz,
-                       COR_TECLA)
-        return m
-
-    def tampao_3d(self, deitado: bool = False) -> Malha:
-        """The USB-C plug, in place: the body pressed into the opening, the
-        flange on the wall's outer face and the pull tab under it. `deitado`
-        draws it alone with the flange on the bed, for the STL (TPU)."""
-        m = Malha()
-        ux0, ux1, uz0, uz1 = self.usb
-        fx0, fx1, fz0, fz1 = self.tampao
-        i = TAMPAO_INTERF
-        pw, ph = TAMPAO_PUXADOR
-        px = (fx0 + fx1) / 2
-        if not deitado:
-            m.caixa(ux0 - i, H_C - TAMPAO_CORPO, uz0 - i, ux1 + i, H_C, uz1 + i, COR_TECLA)
-            m.caixa(fx0, H_C, fz0, fx1, H_C + TAMPAO_ABA_ESP, fz1, COR_TECLA)
-            m.caixa(px - pw / 2, H_C, fz0 - ph, px + pw / 2, H_C + TAMPAO_ABA_ESP, fz0, COR_TECLA)
-        else:
-            # the flange flat on the bed (z up = out of the wall), the body on it
-            m.caixa(fx0, fz0, 0.0, fx1, fz1, TAMPAO_ABA_ESP, COR_TECLA)
-            m.caixa(px - pw / 2, fz0 - ph, 0.0, px + pw / 2, fz0, TAMPAO_ABA_ESP, COR_TECLA)
-            m.caixa(ux0 - i, uz0 - i, TAMPAO_ABA_ESP, ux1 + i, uz1 + i, TAMPAO_ABA_ESP + TAMPAO_CORPO, COR_TECLA)
-        return m
-
     def antena_externa_3d(self) -> Malha:
-        """The patch antenna in its cradle, for the views (an option)."""
+        """The patch antenna in its cradle, an option: for the views, and
+        measured against the lid's far wall (caixa_cad)."""
         m = Malha()
-        x0, y0, x1, y1, z0, z1 = self.berco
+        x0, y0, x1, y1, z0, _z1 = self.berco
         m.caixa(x0 + ANT_EXT_FOLGA, y0 + ANT_EXT_FOLGA, z0, x1 - ANT_EXT_FOLGA, y1 - ANT_EXT_FOLGA,
                 z0 + ANT_EXT_H, (0.85, 0.85, 0.80))
         return m
@@ -1348,21 +1177,35 @@ def f2(v):
     return f"{v:.1f}".replace(".", ",")
 
 
+def f2d(v):
+    """Two decimals, the second only when it counts, with a comma."""
+    t = f"{v:.2f}"
+    return (t[:-1] if t.endswith("0") else t).replace(".", ",")
+
+
 def pagina_1(doc, cx: Caixa):
     page = doc.new_page(width=842, height=595)
-    _t(page, 30, 32, f"GNSS Bike Computer - proposta de caixa em volta da placa de {PLACA_W:g} x {PLACA_H:g}: {W_C:g} x {H_C:g} x {T_C:g} mm", 11)
-    page.insert_text(fitz.Point(30, 46), "Escala 4,2 pt/mm. Proposta de 2026-09-26, nada impresso nem medido; as premissas e o que nao bate estao na pagina 3.",
+    _t(page, 30, 32, f"GNSS Bike Computer - caixa arredondada em volta da placa de {PLACA_W:g} x {PLACA_H:g}: "
+                     f"{W_C:g} x {H_C:g} x {T_C:g} mm", 11)
+    page.insert_text(fitz.Point(30, 46), "Escala 4,2 pt/mm. A caixa arredondada de 2026-10-27, o conceito que o dono aprovou, para "
+                     "imprimir em nylon num servico; nada impresso. As premissas e o que nao bate estao na pagina 3.",
                      fontsize=7, fontname="helv", color=(0.35, 0.35, 0.35))
-    # ---- front, lid on
+    # ---- front, lid on: the bevel between the plan and the top face's outline
     fv = Vista(page, 40, 90)
     _t(page, 40, 80, "Frente, com a tampa", 8.5)
-    fv.poli(cx.fora, (0.1, 0.1, 0.1), (0.86, 0.87, 0.89), 1.0)
-    for lado in ("L", "R"):
-        x0 = 0.0 if lado == "L" else W_C - CHANFRO
-        fv.rect(x0, CHANFRO_Y[0], x0 + CHANFRO, CHANFRO_Y[1], (0.3, 0.3, 0.32), (0.78, 0.79, 0.81), 0.5)
+    fv.poli(cx.fora, (0.1, 0.1, 0.1), (0.78, 0.79, 0.81), 1.0)
+    fv.poli(contorno_secao(secao_fora(T_C)), (0.3, 0.3, 0.32), (0.86, 0.87, 0.89), 0.5)
+    g = cx._geo_chanfro()
+    sm = g["comp"] / 2 + CHANFRO_DESLOC_MOD
+    meia = g["h_mod"] + COBERTURA_FOLGA
     for lado, ya, yb in cx.modulos_chanfro:
-        x0 = 0.4 if lado == "L" else W_C - CHANFRO + 0.4
-        fv.rect(x0, ya, x0 + CHANFRO - 0.8, yb, (0.1, 0.12, 0.3), (0.35, 0.40, 0.55), 0.5)
+        for s0, s1, y0, y1, cor, fill in (
+                (sm - meia, sm + meia, ya - COBERTURA_FOLGA, yb + COBERTURA_FOLGA, (0.2, 0.4, 0.5), (0.80, 0.88, 0.92)),
+                (sm - MODULO_H / 2, sm + MODULO_H / 2, ya + MODULO_FOLGA, yb - MODULO_FOLGA, (0.1, 0.12, 0.3), (0.35, 0.40, 0.55))):
+            x0, x1 = s0 * math.sqrt(0.5), s1 * math.sqrt(0.5)
+            if lado == "R":
+                x0, x1 = W_C - x1, W_C - x0
+            fv.rect(x0, y0, x1, y1, cor, fill, 0.5)
     fv.rect(*cx.janela, cor=(0.1, 0.1, 0.1), fill=(0.72, 0.75, 0.72), largura=0.8)
     jx0, jy0, jx1, jy1 = cx.janela
     fv.texto(jx0 + 5, (jy0 + jy1) / 2, f"janela {JANELA_W:g} x {JANELA_H:g}".replace(".", ","), 5.5, (0.25, 0.3, 0.25))
@@ -1386,13 +1229,11 @@ def pagina_1(doc, cx: Caixa):
     if cx.furo_sensor:
         fv.rect(*cx.furo_sensor, cor=(0.1, 0.3, 0.6), fill=(0.7, 0.8, 0.95), largura=0.5)
         fv.texto(cx.furo_sensor[0] - 1.0, cx.furo_sensor[3] + 3.2, "sensor de luz U505", 4.5, (0.1, 0.3, 0.6))
-    for x, y in PARAFUSO_TAMPA:
-        fv.circulo(x, y, 1.1, (0.2, 0.2, 0.2), (0.9, 0.9, 0.9), 0.5)
+    for x, y in PARAFUSO_TAMPA:                       # under the floor: dashed
+        fv.circulo(x, y, 1.1, (0.4, 0.4, 0.4), None, 0.4)
     ux0, ux1, _z0, _z1 = cx.usb
-    fv.rect(ux0, H_C - 1.2, ux1, H_C, (0.1, 0.3, 0.7), (0.6, 0.7, 0.9), 0.5)
-    px0, px1, _pz0, _pz1 = cx.tampao
-    fv.rect(px0, H_C, px1, H_C + TAMPAO_ABA_ESP, (0.2, 0.2, 0.2), (0.45, 0.46, 0.48), 0.5)
-    fv.texto(px1 + 3.5, H_C + 1.0, "USB-C com o tampao de TPU (vista de cima)", 4.5, (0.1, 0.3, 0.7))
+    fv.rect(ux0, cx.boca_usb + TAMPAO_LIVRE, ux1, H_C, (0.2, 0.2, 0.2), (0.45, 0.46, 0.48), 0.5)
+    fv.texto(ux1 + 3.5, H_C + 1.0, "tampao de TPU do USB-C, rente a face da ponta", 4.5, (0.1, 0.3, 0.7))
     fv.cota_v(-4.0, 0, H_C, f"{H_C:g}")
     fv.cota_h(H_C + 4.0, 0, W_C, f"{W_C:g}", acima=False)
     fv.cota_v(W_C + 3.0, jy0, jy1, f2(JANELA_H))
@@ -1449,24 +1290,37 @@ def pagina_1(doc, cx: Caixa):
 
     def zr(z0, y0, z1, y1, cor, fill, largura=0.5, tracejado=None):
         sv.rect(z0, y0, z1, y1, cor, fill, largura, tracejado)
-    zr(0, 0, FUNDO, H_C, (0.1, 0.1, 0.1), (0.75, 0.76, 0.78))
-    zr(0, 0, TAMPA_Z0, PAREDE, (0.1, 0.1, 0.1), (0.75, 0.76, 0.78))
+    # the shell, a tray up to the parting plane, and the lid, a deep cap over
+    # it, at the case's middle: their ends from the sections, without rounds
+    zp = Z_PARTICAO
+    fora_t, dentro_t = secao_fora(T_C)["ye"], cx.secao_dentro(TAMPA_Z0)["ye"]
+    d_p, d_c = cx.secao_dentro(zp)["ye"], cx.secao_dentro(Z_CINTURA)["ye"]
+    sv.poli([(0, 0), (zp, 0), (zp, PAREDE), (FUNDO, PAREDE), (FUNDO, H_C - PAREDE), (zp, H_C - PAREDE),
+             (zp, H_C), (0, H_C)], (0.1, 0.1, 0.1), (0.75, 0.76, 0.78), 0.5)
+    sv.poli([(zp, 0), (Z_CINTURA, 0), (T_C, fora_t), (T_C, H_C - fora_t), (Z_CINTURA, H_C), (zp, H_C),
+             (zp, H_C - d_p), (Z_CINTURA, H_C - d_c), (TAMPA_Z0, H_C - dentro_t), (TAMPA_Z0, dentro_t),
+             (Z_CINTURA, d_c), (zp, d_p)], (0.1, 0.1, 0.1), (0.80, 0.81, 0.83), 0.5)
     ux0, ux1, uz0, uz1 = cx.usb
-    zr(0, H_C - PAREDE, uz0, H_C, (0.1, 0.1, 0.1), (0.75, 0.76, 0.78))
-    zr(uz1, H_C - PAREDE, T_C, H_C, (0.1, 0.1, 0.1), (0.80, 0.81, 0.83))
-    _px0, _px1, pz0, pz1 = cx.tampao
-    zr(pz0, H_C, pz1, H_C + TAMPAO_ABA_ESP, (0.2, 0.2, 0.2), (0.45, 0.46, 0.48), 0.4)   # the plug's flange
-    zr(uz0, H_C - TAMPAO_CORPO, uz1, H_C, (0.2, 0.2, 0.2), (0.45, 0.46, 0.48), 0.4)     # its body
-    sv.texto(pz1 + 3.5, H_C + 1.3, "tampao de TPU do USB-C", 4.5, (0.2, 0.2, 0.2))
-    zr(TAMPA_Z0, 0, T_C, H_C, (0.1, 0.1, 0.1), (0.80, 0.81, 0.83))
+    zr(uz0, H_C - dentro_t - 0.5, uz1, H_C + 0.5, (0.1, 0.1, 0.1), (1, 1, 1), 0.3)     # the opening
+    i = TAMPAO_INTERF
+    zr(uz0 - i, cx.boca_usb + TAMPAO_LIVRE, uz1 + i, H_C - secao_fora(uz0)["ye"], (0.2, 0.2, 0.2),
+       (0.45, 0.46, 0.48), 0.4)                                                          # the plug
+    sv.texto(uz1 + 2.5, H_C + 1.3, "tampao de TPU do USB-C, rente", 4.5, (0.2, 0.2, 0.2))
     zr(TAMPA_Z0, cx.janela[1], T_C, cx.janela[3], (0.1, 0.1, 0.1), (1, 1, 1), 0.3)     # window
     zr(DISPLAY_Z1, cx.display[1], TAMPA_Z0, cx.display[3], (0.5, 0.5, 0.5), (0.9, 0.9, 0.7), 0.2)   # tape
-    zr(T_C, cx.faceta[1], T_C + FACETA_ALT, cx.faceta[3], (0.1, 0.1, 0.1), (0.80, 0.81, 0.83))
+    topo = T_C + FACETA_SOBE
+    z_bolso = topo - COBERTURA_ESP - MODULO_BOLSO
+    zr(T_C, cx.faceta[1], topo, cx.faceta[3], (0.1, 0.1, 0.1), (0.80, 0.81, 0.83))
+    zr(z_bolso - FACETA_FUNDO, cx.cobertura_faceta[1], TAMPA_Z0, cx.cobertura_faceta[3], (0.1, 0.1, 0.1),
+       (0.80, 0.81, 0.83))
     for b in cx.bolsos_faceta:
-        zr(T_C + FACETA_ALT - COBERTURA_ESP - MODULO_BOLSO, b[1], T_C + FACETA_ALT - COBERTURA_ESP, b[3],
-           (0.1, 0.12, 0.3), (0.35, 0.40, 0.55), 0.4)
-    zr(T_C + FACETA_ALT - COBERTURA_ESP, cx.cobertura_faceta[1], T_C + FACETA_ALT, cx.cobertura_faceta[3],
+        zr(z_bolso, b[1], topo - COBERTURA_ESP, b[3], (0.1, 0.12, 0.3), (0.35, 0.40, 0.55), 0.4)
+    zr(topo - COBERTURA_ESP, cx.cobertura_faceta[1], topo, cx.cobertura_faceta[3],
        (0.2, 0.4, 0.5), (0.80, 0.88, 0.92), 0.4)
+    for x0, y0, x1, y1, prof in cx.almofadas:
+        zr(TAMPA_Z0 - prof, y0, TAMPA_Z0, y1, (0.1, 0.1, 0.1), (0.80, 0.81, 0.83), 0.3)
+    _bx0, by0, _bx1, by1, bz0, _bz1 = cx.berco
+    zr(bz0, by0 + ANT_EXT_FOLGA, bz0 + ANT_EXT_H, by1 - ANT_EXT_FOLGA, (0.5, 0.35, 0.1), (0.95, 0.9, 0.75), 0.4)
     cx0, cy0, cx1, cy1 = cx.celula
     zr(CELULA_Z0, cy0, CELULA_Z1, cy1, (0.85, 0.5, 0.1), (1.0, 0.93, 0.8))
     zr(PLACA_Z0, PLACA_Y0, PLACA_Z1, PLACA_Y0 + PLACA_H, (0.1, 0.45, 0.15), (0.55, 0.75, 0.55))
@@ -1484,14 +1338,19 @@ def pagina_1(doc, cx: Caixa):
     if cx.rebaixo_membrana:
         zr(T_C - MEMBRANA_REBAIXO, cx.rebaixo_membrana[1], T_C - MEMBRANA_REBAIXO + MEMBRANA_ESP, cx.rebaixo_membrana[3],
            (0.3, 0.3, 0.3), (0.60, 0.62, 0.64), 0.3)
-    sv.cota_v(T_C + FACETA_ALT + 6.0, 0, H_C, f"{H_C:g}")
+    sv.cota_v(T_C + FACETA_SOBE + 6.0, 0, H_C, f"{H_C:g}")
     sv.cota_h(-4.0, 0, T_C, f"{T_C:g}")
     sv.texto(T_C + 2.0, dy0 + 3, "display", 5.0, (0.2, 0.3, 0.6))
     sv.texto(T_C + 2.0, cy1 - 1, "celula", 5.0, (0.7, 0.4, 0.05))
     sv.texto(T_C + 2.0, PLACA_Y0 + PLACA_H, "placa", 5.0, (0.1, 0.45, 0.15))
-    sv.texto(-2.0, H_C + 8.0, (f"z: fundo {FUNDO:g}; celula {f2(CELULA_Z0)}-{f2(CELULA_Z1)}; placa {f2(PLACA_Z0)}-{f2(PLACA_Z1)}; "
-                                f"display {f2(DISPLAY_Z0)}-{f2(DISPLAY_Z1)} colado sob a tampa; tampa {f2(TAMPA_Z0)}-{T_C:g}; faceta ate {f2(T_C + FACETA_ALT)}"),
-             5.0, (0.3, 0.3, 0.3))
+    # the notes up the page's right margin (under the section they fell off
+    # the page)
+    sv.texto(31.0, H_C, (f"z: fundo {FUNDO:g}; celula {f2(CELULA_Z0)}-{f2(CELULA_Z1)}; placa {f2(PLACA_Z0)}-{f2(PLACA_Z1)}; "
+                         f"display {f2(DISPLAY_Z0)}-{f2(DISPLAY_Z1)} colado sob a tampa; tampa {f2(TAMPA_Z0)}-{T_C:g}; "
+                         f"faceta ate {f2d(T_C + FACETA_SOBE)}; particao em {f2d(Z_PARTICAO)}"),
+             5.0, (0.3, 0.3, 0.3), rot=90)
+    sv.texto(33.0, H_C, "no meio da largura, sem os raios; a abertura do USB-C (x 16 a 29) desenhada junto", 5.0,
+             (0.3, 0.3, 0.3), rot=90)
 
 
 def pagina_2(doc, cx: Caixa):
@@ -1503,20 +1362,30 @@ def pagina_2(doc, cx: Caixa):
 
     def xz(x0, z0, x1, z1, cor, fill, largura=0.5, tracejado=None):
         bv.rect(x0, -z1, x1, -z0, cor, fill, largura, tracejado)
-    xz(0, 0, W_C, FUNDO, (0.1, 0.1, 0.1), (0.75, 0.76, 0.78))
-    for x0 in (0.0, W_C - PAREDE):
-        xz(x0, FUNDO, x0 + PAREDE, T_C - CHANFRO, (0.1, 0.1, 0.1), (0.75, 0.76, 0.78))
-    # the lid: plate (from x = CHANFRO along the bevels) and the two bevel
-    # solids with a pocket cut, the module in it and the cover strip
-    xz(CHANFRO, TAMPA_Z0, W_C - CHANFRO, T_C, (0.1, 0.1, 0.1), (0.80, 0.81, 0.83))
+    # the shell, a tray up to the parting plane; the lid, a deep cap with the
+    # bevel's inside CHANFRO_ESP from the slope and upright by the glass;
+    # each pocket with its module and its cover (without the rounds)
+    zp, zc = Z_PARTICAO, Z_CINTURA
+    bv.poli([(0, 0), (W_C, 0), (W_C, -zp), (W_C - PAREDE, -zp), (W_C - PAREDE, -FUNDO), (PAREDE, -FUNDO),
+             (PAREDE, -zp), (0, -zp)], (0.1, 0.1, 0.1), (0.75, 0.76, 0.78), 0.6)
+    zs = (zp, zc, cx.z_vertical(), TAMPA_Z0)
+    dentro_l = [(cx.secao_dentro(z)["xl"], z) for z in zs]
+    lado_l = [(0.0, zp), (0.0, zc), (CHANFRO, T_C)]
+    tampa = lado_l + [(W_C - x, z) for x, z in reversed(lado_l)] + \
+        [(W_C - x, z) for x, z in dentro_l] + list(reversed(dentro_l))
+    bv.poli([(x, -z) for x, z in tampa], (0.1, 0.1, 0.1), (0.80, 0.81, 0.83), 0.6)
     xz(cx.janela[0], TAMPA_Z0, cx.janela[2], T_C, (0.1, 0.1, 0.1), (1, 1, 1), 0.3)
     xz(cx.display[0], DISPLAY_Z1, cx.display[2], TAMPA_Z0, (0.5, 0.5, 0.5), (0.9, 0.9, 0.7), 0.2)   # tape
+    g = cx._geo_chanfro()
+    P, c, h, k = g["P"], COBERTURA_ESP, g["h_mod"], CHANFRO_DESLOC_MOD
     for lado in ("L", "R"):
-        pol = cx._perfil_chanfro(lado, 0.0, MODULO_BOLSO)
-        bv.poli([(x, -z) for x, z in pol], (0.1, 0.1, 0.1), (0.80, 0.81, 0.83), 0.6)
+        bolso = cx._espelhar(lado, [P(k - h, c), P(k + h, c), P(k + h, c + MODULO_BOLSO), P(k - h, c + MODULO_BOLSO)])
+        bv.poli([(x, -z) for x, z in bolso], (0.1, 0.1, 0.1), (1, 1, 1), 0.4)
         quad_mod, quad_cob = cx.perfis_modulo_chanfro(lado)
         bv.poli([(x, -z) for x, z in quad_mod], (0.1, 0.12, 0.3), (0.35, 0.40, 0.55), 0.5)
         bv.poli([(x, -z) for x, z in quad_cob], (0.2, 0.4, 0.5), (0.80, 0.88, 0.92), 0.5)
+    bv.linha(-2.0, -zp, W_C + 2.0, -zp, (0.6, 0.2, 0.2), 0.4, "[2 1] 0")
+    bv.texto(W_C + 2.5, -zp + 0.6, f"particao, z {f2(zp)}", 5.0, (0.6, 0.2, 0.2))
     cx0, _cy0, cx1, _cy1 = cx.celula
     xz(cx0, CELULA_Z0, cx1, CELULA_Z1, (0.85, 0.5, 0.1), (1.0, 0.93, 0.8))
     for x0, _y0, x1, _y1 in cx.nervuras[:2]:
@@ -1527,9 +1396,9 @@ def pagina_2(doc, cx: Caixa):
     bv.cota_h(-T_C - 3.0, 0, W_C, f"{W_C:g}")
     bv.cota_v(W_C + 3.0, -T_C, 0, f"{T_C:g}")
     bv.cota_v(W_C + 9.0, -T_C, -(T_C - CHANFRO), f2(CHANFRO))
-    g = cx._geo_chanfro()
     bv.texto(W_C / 2 - 14, -T_C - 5.5, f"chanfro de 45 graus e {f2(CHANFRO)} (face de {f2(g['comp'])}), dois modulos por lado em bolso, "
-             f"sob uma tira transparente de {f2(COBERTURA_ESP)} na face rebaixada; face interna a {f2(cx.display[0] - g['C'][0])} do vidro", 5.0, (0.3, 0.3, 0.3))
+             f"cada um sob uma cobertura transparente de {f2(COBERTURA_ESP)} num rebaixo; face interna a "
+             f"{f2(cx.display[0] - g['C'][0])} do vidro", 5.0, (0.3, 0.3, 0.3))
     bv.texto(cx0 + 1, -CELULA_Z0 - 1, "celula", 5.0, (0.7, 0.4, 0.05))
     bv.texto(dx0 + 1, -DISPLAY_Z1 - 0.5, "display colado sob a tampa, em volta da janela", 5.0, (0.2, 0.3, 0.6))
     # ---- key detail: page x = case x, page y = z
@@ -1545,8 +1414,10 @@ def pagina_2(doc, cx: Caixa):
     kz(xk, PLACA_Z0, fim, PLACA_Z1, (0.1, 0.45, 0.15), (0.55, 0.75, 0.55))
     kz(sx - 1.95, PLACA_Z1, sx + 1.95, PLACA_Z1 + TECLA_ALT - 0.5, (0.25, 0.25, 0.3), (0.62, 0.64, 0.68))
     kz(sx - 0.9, PLACA_Z1 + TECLA_ALT - 0.5, sx + 0.9, PLACA_Z1 + TECLA_ALT, (0.25, 0.25, 0.3), (0.62, 0.64, 0.68))
-    kz(xk, TAMPA_Z0, kx - TECLA_FURO / 2, T_C - MEMBRANA_REBAIXO, (0.1, 0.1, 0.1), (0.80, 0.81, 0.83))
-    kz(kx + TECLA_FURO / 2, TAMPA_Z0, fim, T_C - MEMBRANA_REBAIXO, (0.1, 0.1, 0.1), (0.80, 0.81, 0.83))
+    # the plate and, under the membrane past the glass, its pad
+    z_placa = TAMPA_Z0 - MEMBRANA_REBAIXO
+    kz(xk, z_placa, kx - TECLA_FURO / 2, T_C - MEMBRANA_REBAIXO, (0.1, 0.1, 0.1), (0.80, 0.81, 0.83))
+    kz(kx + TECLA_FURO / 2, z_placa, fim, T_C - MEMBRANA_REBAIXO, (0.1, 0.1, 0.1), (0.80, 0.81, 0.83))
     kz(min(sx, kx) - BARRA_LARG / 2, cx.topo_tecla, max(sx, kx) + BARRA_LARG / 2, cx.topo_tecla + BARRA_ESP,
        (0.1, 0.1, 0.1), (0.45, 0.46, 0.48))
     kz(kx - TECLA_CAPA / 2, cx.topo_tecla, kx + TECLA_CAPA / 2, T_C - MEMBRANA_REBAIXO, (0.1, 0.1, 0.1), (0.45, 0.46, 0.48))
@@ -1565,23 +1436,25 @@ def pagina_2(doc, cx: Caixa):
     _t(page, 560, 430, "Bolso de um modulo na faceta (escala 10 pt/mm)", 8.5)
     b = cx.bolsos_faceta[0]
     xm = b[0] - 2.0
-    topo = T_C + FACETA_ALT
+    topo = T_C + FACETA_SOBE
+    z_bolso = topo - COBERTURA_ESP - MODULO_BOLSO
 
     def mz(x0, z0, x1, z1, cor, fill, largura=0.5):
         mv.rect(x0 - xm, -z1, x1 - xm, -z0, cor, fill, largura)
-    mz(b[0] - 2.0, TAMPA_Z0, b[2] + 2.0, T_C, (0.1, 0.1, 0.1), (0.72, 0.73, 0.76))
-    mz(b[0] - 2.0, T_C, b[2] + 2.0, T_C + FACETA_FUNDO, (0.1, 0.1, 0.1), (0.80, 0.81, 0.83))
-    mz(b[0] - 2.0, T_C + FACETA_FUNDO, b[0], topo - COBERTURA_ESP, (0.1, 0.1, 0.1), (0.80, 0.81, 0.83))
-    mz(b[2], T_C + FACETA_FUNDO, b[2] + 2.0, topo - COBERTURA_ESP, (0.1, 0.1, 0.1), (0.80, 0.81, 0.83))
+    mz(b[0] - 2.0, z_bolso - FACETA_FUNDO, b[2] + 2.0, z_bolso, (0.1, 0.1, 0.1), (0.80, 0.81, 0.83))
+    mz(b[0] - 2.0, z_bolso, b[0], topo - COBERTURA_ESP, (0.1, 0.1, 0.1), (0.80, 0.81, 0.83))
+    mz(b[2], z_bolso, b[2] + 2.0, topo - COBERTURA_ESP, (0.1, 0.1, 0.1), (0.80, 0.81, 0.83))
+    mv.linha(b[0] - 2.5 - xm, -T_C, b[0] - 2.0 - xm, -T_C, (0.3, 0.3, 0.3), 0.4)
     z_mod = topo - COBERTURA_ESP - MODULO_BOLSO + MODULO_FITA
     mz(b[0] + MODULO_FOLGA, z_mod, b[2] - MODULO_FOLGA, z_mod + MODULO_ESP,
        (0.1, 0.12, 0.3), (0.35, 0.40, 0.55))
     mz(b[0] - 1.0, topo - COBERTURA_ESP, b[2] + 1.0, topo, (0.2, 0.4, 0.5), (0.80, 0.88, 0.92))
-    mv.texto(0.2, -TAMPA_Z0 - 0.2, f"tampa ({f2(TAMPA)}) e, colada nela, a faceta ({f2(FACETA_FUNDO)} sob o bolso; "
-             f"fendas de solda de {f2(FIO_SOLDA[0])} x {f2(FIO_SOLDA[1])} nas duas)", 4.5, (0.1, 0.1, 0.1))
+    mv.texto(0.2, -(z_bolso - FACETA_FUNDO) + 1.2, f"a faceta, um plato da tampa {f2(FACETA_SOBE)} acima da face, e o "
+             f"fundo do bolso ({f2(FACETA_FUNDO)}) sob a placa; fendas de solda de {f2(FIO_SOLDA[0])} x "
+             f"{f2(FIO_SOLDA[1])}", 4.5, (0.1, 0.1, 0.1))
     mv.texto(2.6, -(z_mod + MODULO_ESP) - 0.6, f"modulo 23 x 8 x {f2(MODULO_ESP)} (+-{f2(MODULO_TOL)}) em fita de {f2(MODULO_FITA)}", 4.5, (0.1, 0.12, 0.3))
     mv.texto(2.6, -topo - 0.4, f"cobertura transparente {f2(COBERTURA_ESP)} (resina clara ou PET), colada no degrau", 4.5, (0.2, 0.4, 0.5))
-    mv.cota_h(-TAMPA_Z0 + 1.6, b[0] - xm, b[2] - xm, f"bolso {f2(b[2] - b[0])}", acima=False)
+    mv.cota_h(-(z_bolso - FACETA_FUNDO) + 2.6, b[0] - xm, b[2] - xm, f"bolso {f2(b[2] - b[0])}", acima=False)
 
 
 def conflitos(cx: Caixa) -> list[str]:
@@ -1598,36 +1471,44 @@ def conflitos(cx: Caixa) -> list[str]:
         out.append(f"O furo M2 da placa em ({x - PLACA_X0:g}; {y - PLACA_Y0:g}) fica em cima da celula: nao pode ter bossa. "
                    "A placa fica em UM parafuso (o outro furo) e tres pilares; o furo precisa mudar para fora da sombra da celula, por exemplo para y >= 72.")
     altos = []
+    sem_peca = M3.montagem_padrao()               # what the JDI's build leaves off
     for ref, q in sorted(p.items()):
         y0, y1 = q["caixa"][1], q["caixa"][3]
         if q["atras"] and y1 > SOMBRA_CELULA[0] and y0 < SOMBRA_CELULA[1] and q["altura"] > CELULA_VAO:
-            altos.append(f"{ref} {q['altura']:g} mm sob a celula (teto {CELULA_VAO:g})")
+            altos.append(f"{ref} {q['altura']:g} mm sob a celula (teto {CELULA_VAO:g}; "
+                         f"{f2(CELULA_TETO - q['altura'])} sobre a celula mais grossa"
+                         + (", e so na montagem da Sharp)" if ref in sem_peca else ")"))
         if not q["atras"] and y1 > SOMBRA_DISPLAY[0] and y0 < SOMBRA_DISPLAY[1] and q["altura"] > DISPLAY_VAO:
             altos.append(f"{ref} {q['altura']:g} mm sob o display (teto {DISPLAY_VAO:g})")
     if altos:
         out.append("Pecas mais altas que o teto da sombra em que estao (regra ME2 do dry run), que a caixa nao resolve: " + "; ".join(altos) + ".")
     out.append(f"A celula ({CELULA_W:g}) e o display ({DISPLAY_W:g}) sao mais largos que a placa ({PLACA_W:g}): as nervuras da celula e o bolso do display "
                "estao na caixa, fora da placa, e e a caixa que os posiciona.")
-    out.append("O conceito de 2026-09-20 (docs/13, docs/img/placa-nova-caixa.svg) tinha a faceta solar entre o display e os botoes e o "
-               "engate de quarto de volta atras; aqui a faceta desceu para baixo das teclas, porque a placa poe as teclas logo abaixo "
-               "do display, e o engate nao foi desenhado.")
+    out.append("O conceito de 2026-09-20 (docs/13, docs/img/placa-nova-caixa.svg) tinha a faceta solar entre o display e os botoes; "
+               "aqui ela fica abaixo das teclas, porque a placa poe as teclas logo abaixo do display. O encaixe Garmin no fundo, "
+               "decidido pelo dono em 2026-10-27, ainda nao esta desenhado: espera as medidas de um suporte real.")
     return out
 
 
 def pagina_3(doc, cx: Caixa):
     page = doc.new_page(width=842, height=595)
-    _t(page, 30, 32, "Premissas, o que e proposta, o que nao bate, e as pecas", 11)
+    _t(page, 30, 32, "Premissas, o que nao bate, e as pecas", 11)
     y = 54
+    g = cx._geo_chanfro()
+    j302 = cx.pecas.get("J302")
+    rabicho = (f2(math.hypot((cx.berco[0] + cx.berco[2]) / 2 - (PLACA_X0 + j302["x"]), cx.berco[3] - (PLACA_Y0 + j302["y"])))
+               if j302 else "-")
     itens = [
-        f"Caixa {W_C:g} x {H_C:g} x {T_C:g} mm (o conceito tinha 19 de espessura; com 16 o USB-C e o conector SWD batiam na tampa: sob a tampa sobram {f2(TAMPA_Z0 - PLACA_Z1)} mm da face da placa), raio {R_C:g}, paredes {PAREDE:g}, fundo {FUNDO:g}, tampa {TAMPA:g}; chanfro de 45 graus e {f2(CHANFRO)} mm nas arestas longas, na tampa, de y {CHANFRO_Y[0]:g} a {CHANFRO_Y[1]:g} (o conceito tinha 6,2: a face de rampa de 8,8 mm nao segurava o modulo de {MODULO_H:g} atravessado nela com cobertura e parede; com {f2(CHANFRO)} a face tem {f2(cx._geo_chanfro()['comp'])}; 9,2 e a caixa de 68 desde 2026-10-26, para o bolso caber no chanfro com 0,5 mm de material em volta), com dois modulos solares por lado, cada um num bolso de {f2(MODULO_BOLSO)} sob a face rebaixada de {f2(COBERTURA_ESP)}, {f2(CHANFRO_DESLOC_MOD)} mm acima do meio da rampa, onde se cola uma tira transparente de ponta a ponta da rampa; as paredes longas da concha param em z {f2(cx.z_parede_chanfro)} sob o chanfro, e o chanfro assenta nelas; a faceta, uma peca a parte de {f2(FACETA_ALT)} mm colada sobre a tampa plana abaixo das teclas e posicionada por dois pinos de filamento de {f2(FACETA_PINO)}, com dois modulos sob uma cobertura de {f2(COBERTURA_ESP)} colada num degrau de {COBERTURA_FOLGA:g} mm em volta dos bolsos; fendas de solda de {f2(FIO_SOLDA[0])} x {f2(FIO_SOLDA[1])} na faceta e na tampa, e de {f2(FIO_CHANFRO_Y)} x {f2(FIO_CHANFRO_S)} nas duas pontas de cada bolso do chanfro, para dentro.",
-        f"Placa {PLACA_W:g} x {PLACA_H:g} x {PLACA_ESP:g}, gnssbike.kicad_pcb de hoje: centrada na largura (x {PLACA_X0:g} a {PLACA_X0 + PLACA_W:g}) e a {FOLGA_PLACA:g} mm da parede de baixo (y {f2(PLACA_Y0)} a {f2(PLACA_Y0 + PLACA_H)}), para o USB-C chegar ao entalhe da parede ({cx.usb[1] - cx.usb[0]:g} x {f2(cx.usb[3] - cx.usb[2])}, na parede e na aba da tampa).",
-        f"Pilha: celula LiPo 705050 do AliExpress ({CELULA_ESP:g} x 50 x 50, 2500 mAh; {CELULA_W:g} x {CELULA_H:g} com o PCM dobrado na ponta) colada no fundo (fita dupla face) entre tres nervuras de 2 x 5 mm, a 0,25 mm dela, com a ponta do PCM e do cabo livre, para o J102; 0,5 mm de ar e {CELULA_VAO:g} mm de pecas do verso ate a placa; a placa em {f2(PLACA_Z0)}-{f2(PLACA_Z1)}, apoiada em {len(cx.bossas_placa)} bossa(s) M2 e {len(cx.pilares)} pilares de o{PILAR_D:g}; {DISPLAY_VAO:g} mm de pecas da frente; o display ({DISPLAY_W:g} x {DISPLAY_H:g} x {DISPLAY_ESP:g}) colado por baixo da tampa, em volta da janela, com fita de {FITA_DISPLAY:g}: o vidro fica {f2(T_C - DISPLAY_Z1)} mm abaixo da face da tampa (a alternativa, um aro em relevo, nao esta desenhada).",
-        f"Teclas: as tres capas ficam exatamente sobre as tres chaves da placa, que o dono mandou espalhar na largura do display (x {', '.join(f'{x - PLACA_X0:g}' for x, _y in cx.teclas)} da placa: passo {f2(cx.teclas[1][0] - cx.teclas[0][0]) if len(cx.teclas) > 1 else '-'}, o maior que a borda da placa permite); capa quadrada de {TECLA_CAPA:g} num furo de {TECLA_FURO:g}, com aba de {BARRA_LARG:g} x {BARRA_ESP:g} por baixo da tampa, do embolo do TS-1088R ({TECLA_ALT:g} mm) ate o fundo do rebaixo; a haste quadrada nao gira. Membrana de TPU de {MEMBRANA_ESP:g} colada no rebaixo de {MEMBRANA_REBAIXO:g} sobre as tres (chuva); curso {TECLA_CURSO:g}. O LED fica na fileira das teclas, sob a membrana (TPU translucido).",
-        f"Tampa presa por 4 parafusos M2 x 8 que entram por baixo, pelos cantos do fundo (cabeca embutida em rebaixo de {f2(REBAIXO_M2[0])} x {f2(REBAIXO_M2[1])}), em bossas de o{BOSSA_D:g} que descem da tampa, com furo cego de o{BOSSA_FURO:g} (auto-atarraxante): o topo da tampa fica sem furo; a vedacao da linha de particao (cordao de silicone ou junta cortada) nao esta desenhada. No fundo: {len(cx.furos_fundo)} furos (som do buzzer, respiro do barometro com rebaixo para a membrana).",
-        f"USB-C: abertura de {f2(cx.usb[1] - cx.usb[0])} x {f2(cx.usb[3] - cx.usb[2])} na parede de baixo, do tamanho da capa de um cabo ({f2(USB_CAPA[0])} x {f2(USB_CAPA[1])} no maximo), para o plugue entrar ate o fim (ate 2026-10-26 o entalhe de 10 x 4,16 parava a capa na parede, e o plugue entrava 4,6 dos 6,65 mm); fechada por um tampao de TPU ({f2(TAMPAO_CORPO)} de corpo com {TAMPAO_INTERF:g} mm de interferencia por lado, aba de {TAMPAO_ABA:g} mm por fora e puxador), que substitui a porta articulada: as orelhas dela ficavam soltas no ar, acima da parede.",
-        f"Antena GNSS externa (opcao): berco de {ANT_EXT_W + 2 * ANT_EXT_FOLGA:g} x {ANT_EXT_ESP + 2 * ANT_EXT_FOLGA:g} entre duas nervuras contra a parede de cima, com um labio baixo na frente, para uma patch de {ANT_EXT_W:g} x {ANT_EXT_H:g} x {ANT_EXT_ESP:g} em pe (a parede de cima aponta para o ceu com o aparelho inclinado no guidao); o rabicho U.FL vai ao J302 da placa, a {f2(math.hypot((cx.berco[0] + cx.berco[2]) / 2 - (PLACA_X0 + cx.pecas['J302']['x']), cx.berco[3] - (PLACA_Y0 + cx.pecas['J302']['y']))) if 'J302' in cx.pecas else '-'} mm. Com a externa ligada, o jumper JP301 tira a antena de chip do circuito.",
-        "Nao desenhados: o engate de quarto de volta atras, a saida dos fios dos seis modulos ate o J103 (passam pelas fendas sob os terminais e correm por dentro da tampa), a junta da linha de particao, textos e logotipo.",
-        "Nada disto e decisao final: e uma proposta desenhada em volta da placa de hoje, para decidir em cima dela, e nao foi impressa.",
+        f"Caixa {W_C:g} x {H_C:g} x {f2d(T_C)} mm, a faceta ate {f2d(T_C + FACETA_SOBE)} (a caixa arredondada de 2026-10-27, o conceito que o dono aprovou; ate entao 18,2, com a faceta ate 21,65): a altura sai da pilha, com a fita de {FITA_CELULA:g} na celula e a tampa como um labio de {TAMPA:g} sobre a borda do vidro. Cantos de raio {R_C:g} na planta, paredes de {PAREDE:g} ({PAREDE_PONTA:g} nas pontas da tampa), fundo de {FUNDO:g}. Um chanfro so em volta do topo, regrado de um pe nivelado em z {f2d(Z_CINTURA)} ate a face: {f2(CHANFRO)} mm a 45 graus nas laterais dos modulos, {f2(CHANFRO_FACETA)} ao lado da faceta, {f2(CHANFRO_PONTA)} nas duas pontas (a de cima quase reta desde 2026-10-27, por escolha do dono, para caber o berco da antena externa); raios de {f2(R_ARESTA)} na aresta de cima, {f2(R_PE_CHANFRO)} no pe do chanfro e {f2(R_FUNDO)} no fundo.",
+        f"A concha e uma bandeja ate o plano de particao em z {f2d(Z_PARTICAO)}, {f2(PARTICAO_SOB)} abaixo do pe do chanfro, com um sulco de {f2(SULCO[0])} marcando a junta; a tampa e uma capa funda que desce ate ele. Nas laterais dos modulos a face de dentro da tampa corre a {f2(CHANFRO_ESP)} da rampa e fica em pe a {f2(FOLGA_VIDRO_CHANFRO)} do vidro; dois modulos solares por lado, cada um num bolso de {f2(MODULO_BOLSO)} sob uma cobertura de {f2(COBERTURA_ESP)} num rebaixo {f2(COBERTURA_FOLGA)} maior que o bolso, {f2(CHANFRO_DESLOC_MOD)} mm acima do meio da rampa de {f2(g['comp'])}; a faceta e um plato da propria tampa, {f2(FACETA_SOBE)} acima da face, com dois modulos sob uma cobertura e o fundo dos bolsos ({f2(FACETA_FUNDO)}) pendurado sob a placa; fendas de solda de {f2(FIO_SOLDA[0])} x {f2(FIO_SOLDA[1])} na faceta e de {f2(FIO_CHANFRO_Y)} x {f2(FIO_CHANFRO_S)} nas duas pontas de cada bolso do chanfro, para dentro.",
+        f"Placa {PLACA_W:g} x {PLACA_H:g} x {PLACA_ESP:g}, gnssbike.kicad_pcb de hoje: x {PLACA_X0:g} a {PLACA_X0 + PLACA_W:g} e a {FOLGA_PLACA:g} mm da parede da concha na ponta do USB-C (y {f2(PLACA_Y0)} a {f2(PLACA_Y0 + PLACA_H)}), para o USB-C chegar a abertura ({cx.usb[1] - cx.usb[0]:g} x {f2(cx.usb[3] - cx.usb[2])}, na parede da tampa).",
+        f"Pilha: celula LiPo 705050 do AliExpress ({CELULA_ESP:g} x 50 x 50, 2500 mAh, ate {CELULA_ESP_MAX:g}; {CELULA_W:g} x {CELULA_H:g} com o PCM dobrado na ponta) colada no fundo com fita acrilica de {FITA_CELULA:g}, entre tres nervuras de 2 x 5 mm, com a ponta do PCM e do cabo livre, para o J102; {f2(CELULA_TETO)} mm sobre a celula mais grossa ate a placa (as pecas do verso ate {CELULA_VAO:g} e a folga para ela inchar); a placa em {f2(PLACA_Z0)}-{f2(PLACA_Z1)}, apoiada em {len(cx.bossas_placa)} bossa(s) M2 e {len(cx.pilares)} pilares de o{PILAR_D:g}; {DISPLAY_VAO:g} mm de pecas da frente; o display ({DISPLAY_W:g} x {DISPLAY_H:g} x {DISPLAY_ESP:g}) colado por baixo da tampa, em volta da janela, com fita de {FITA_DISPLAY:g}: o vidro fica {f2(T_C - DISPLAY_Z1)} mm abaixo da face. Onde um rebaixo da face deixaria menos que o labio, uma almofada desce sob a placa; sobre a ponta do vidro o piso da membrana fica com {f2(TAMPA - MEMBRANA_REBAIXO)} (decisao do dono, a conferir no servico).",
+        f"Teclas: as tres capas ficam exatamente sobre as tres chaves da placa (x {', '.join(f'{x - PLACA_X0:g}' for x, _y in cx.teclas)} da placa: passo {f2(cx.teclas[1][0] - cx.teclas[0][0]) if len(cx.teclas) > 1 else '-'}); capa quadrada de {TECLA_CAPA:g} num furo de {TECLA_FURO:g}, com aba de {BARRA_LARG:g} x {BARRA_ESP:g} por baixo da tampa, do embolo do TS-1088R ({TECLA_ALT:g} mm) ate {TECLA_FOLGA:g} abaixo da membrana; a haste quadrada nao gira. Membrana de TPU de {MEMBRANA_ESP:g} colada no rebaixo de {MEMBRANA_REBAIXO:g} sobre as tres (chuva); curso {TECLA_CURSO:g}. Os LEDs ficam na fileira das teclas, sob a membrana (TPU translucido).",
+        f"Tampa presa por 4 parafusos M2 x 8 a {PARAFUSO_TAMPA[0][0]:g} mm das bordas, que entram por baixo, pelos cantos do fundo (cabeca embutida em rebaixo de {f2(REBAIXO_M2[0])} x {f2(REBAIXO_M2[1])}), em bossas de o{BOSSA_D:g} que descem da tampa, com furo cego de o{BOSSA_FURO:g} e {f2(FURO_CEGO_TAMPA)} de fundo (auto-atarraxante): o topo da tampa fica sem furo; a vedacao da linha de particao (cordao de silicone ou junta cortada) nao esta desenhada. No fundo: {len(cx.furos_fundo)} furos (som do buzzer, respiro do barometro).",
+        f"USB-C: abertura de {f2(cx.usb[1] - cx.usb[0])} x {f2(cx.usb[3] - cx.usb[2])} com cantos de {f2(R_ABERTURA)} na parede da tampa, do tamanho da capa de um cabo ({f2(USB_CAPA[0])} x {f2(USB_CAPA[1])} no maximo), para o plugue entrar ate o fim; fechada por um tampao de TPU rente a face inclinada da ponta, com {TAMPAO_INTERF:g} mm de interferencia por lado e o corpo ate {f2(TAMPAO_LIVRE)} da boca do receptaculo; uma covinha de raio {f2(COVINHA)} sob ele deixa a unha entrar (ate 2026-10-27 o tampao tinha aba por fora e puxador).",
+        f"Antena GNSS externa (opcao): berco de {ANT_EXT_W + 2 * ANT_EXT_FOLGA:g} x {ANT_EXT_ESP + 2 * ANT_EXT_FOLGA:g} entre duas nervuras, {f2(BERCO_DESLOC)} mm afastado da parede de cima (que se inclina para dentro acima do pe do chanfro), com um labio baixo em cada face, para uma patch de {ANT_EXT_W:g} x {ANT_EXT_H:g} x {ANT_EXT_ESP:g} em pe; o rabicho U.FL vai ao J302 da placa, a {rabicho} mm. Com a externa ligada, o jumper JP301 tira a antena de chip do circuito.",
+        "Nao desenhados: o encaixe Garmin no fundo (passo 4, das medidas de um suporte real), a junta da linha de particao, textos e logotipo. O chicote dos seis modulos ate o J103 esta no caixa_cad.py (regra CC15).",
+        "A caixa vai ser impressa em nylon num servico (MJF ou SLS, falta escolher qual); as folgas aqui ainda sao as de FDM (0,1 por lado) ate a tolerancia do servico entrar no lugar delas. Nada impresso.",
     ]
     for s in itens:
         y = _paragrafo(page, 30, y, s, 7.2)
@@ -1642,11 +1523,11 @@ def pagina_3(doc, cx: Caixa):
     _t(page, 30, y, "Pecas e arquivos", 9.5)
     y += 15
     for s in [
-        "caixa-concha.stl (PETG ou ASA, 0,2 mm, fundo na mesa); caixa-tampa.stl (idem, de cabeca para baixo, sobre o topo plano); caixa-faceta.stl (idem, fundo na mesa); caixa-tecla-1/2/3.stl (resina ou PETG); caixa-tampao-usb.stl (TPU 95A, aba na mesa); "
-        "caixa-membrana-teclas.stl: o contorno para cortar filme de TPU ou PU de 0,2 a 0,3 mm, natural (impressa com 0,3 mm, em uma ou duas camadas, a TPU fica com poros e nao veda), colado com cordao continuo em volta do rebaixo; caixa-cobertura-faceta.stl e caixa-cobertura-chanfro.stl (4x, uma tira em paralelogramo com as pontas horizontais, do alto da parede ao alto da tampa): "
-        "PC ou PET de 0,5 cortado a laser no contorno do STL (resina transparente amarela e espalha a luz), colado com silicone de cura neutra.",
-        f"Ferragens: 4 parafusos M2 x 8 (tampa, por baixo), {len(cx.bossas_placa)} M2 x 6 (placa), 2 pinos de filamento de {f2(FACETA_PINO)} x {f2(PINO_CEGO_TAMPA - 0.05 + FACETA_PINO_CEGO - 0.1)} (faceta), fita dupla face de 0,5 para a celula e de 0,15 (classe 3M 9080A) para os modulos, fita de 0,2 para o display, silicone neutro para as coberturas, a faceta e a particao.",
-        "Os STL saem do caixa_cad.py, como solidos fechados, na posicao de imprimir, junto com o STEP de cada peca; ele so os grava se a montagem inteira passar nas regras dele.",
+        "caixa-concha e caixa-tampa (.stl e .step: nylon PA12 em MJF ou SLS, como ficam na caixa); caixa-tecla-1/2/3 (resina ou PETG, aba na mesa); caixa-tampao-usb (TPU 95A, face de dentro na mesa); "
+        "caixa-membrana-teclas.dxf: o contorno para cortar filme de TPU ou PU de 0,2 a 0,3 mm, natural (impressa com 0,3 mm, em uma ou duas camadas, a TPU fica com poros e nao veda), colado com cordao continuo em volta do rebaixo; caixa-cobertura-faceta.dxf, caixa-cobertura-chanfro.dxf (4x) e caixa-disco-sensor.dxf: "
+        "PC ou PET de 0,5 cortado a laser no contorno (resina transparente amarela e espalha a luz), colado com silicone de cura neutra.",
+        f"Ferragens: 4 parafusos M2 x 8 (tampa, por baixo), {len(cx.bossas_placa)} M2 x 6 (placa), fita acrilica de {FITA_CELULA:g} para a celula e de 0,15 (classe 3M 9080A) para os modulos, fita de 0,2 para o display, silicone neutro para as coberturas e a particao.",
+        "Os STL e STEP saem do caixa_cad.py, como solidos fechados, junto com as tres vistas; ele so os grava se a montagem inteira passar nas regras dele.",
     ]:
         y = _paragrafo(page, 30, y, s, 7.2)
         y += 3
@@ -1667,32 +1548,10 @@ def main() -> int:
     print("  gnssbike-caixa.pdf: 3 paginas")
     for s in conflitos(cx):
         print("  - " + s)
-
     # The STL and STEP to print come from caixa_cad.py, as closed solids, and
-    # only once the assembled device passes its rules; this script draws the
-    # PDF and the views (until 2026-10-26 it wrote triangle soups, mirrored).
-    concha = cx.concha()
-    tampa = cx.tampa(TAMPA_Z0)
-    teclas3 = cx.teclas_3d()
-    membrana = cx.membrana_3d()
-    cob, mod = cx.coberturas_e_modulos_3d()
-    faceta = cx.faceta_3d()
-    tampao = cx.tampao_3d()
-
-    placa = placa_3d()
-    interior = cx.celula_e_display_3d()
-    antena = cx.antena_externa_3d()
-    t, c = juntar(concha, placa, interior, teclas3, tampao, antena)
-    renderizar(t, c, "gnssbike-3d-caixa-aberta.png", 1600, 1500, 200.0, 40.0)
-    t, c = juntar(concha, placa, interior, tampa, faceta, teclas3, membrana, cob, mod, tampao)
-    renderizar(t, c, "gnssbike-3d-caixa-frente.png", 1100, 1800, 0.0, 90.0)
-    dz = 24.0
-    tampa_alta = cx.tampa(TAMPA_Z0 + dz)
-    cob_a, mod_a = cx.coberturas_e_modulos_3d(dz)
-    # the display goes up with the lid: it is glued under it
-    t, c = juntar(concha, placa, cx.celula_e_display_3d(dz_display=dz), tampa_alta, cx.faceta_3d(dz),
-                  cx.teclas_3d(dz), cx.membrana_3d(dz), cob_a, mod_a, tampao, antena)
-    renderizar(t, c, "gnssbike-3d-caixa-explodida.png", 1600, 1600, 200.0, 32.0)
+    # only once the assembled device passes its rules (until 2026-10-26 this
+    # script wrote triangle soups, mirrored); the three 3D views too, since
+    # 2026-10-27, when the shell and the lid became solids only.
     return 0
 
 

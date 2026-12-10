@@ -24,7 +24,7 @@ dono decidir.
 | 8 · Buzzer e barômetro | **furos abertos** | nada ainda | membrana de ePTFE adesiva por dentro de cada furo (recomendado) |
 | 9 · Antenas | certa na caixa; o `RF9` da placa continua violado, como registrado | nada | nenhum novo |
 | 10 · Fechamento | **sem vedação na linha de partição** | nada ainda | junta em canaleta e 6 parafusos (recomendado), ou tampa colada com silicone |
-| 12 · Altura, formato e encaixe Garmin (2026-10-27) | **conceito aprovado; o gerador ainda é o de hoje** | o lado de fora em sólidos (`conceito.py`), aprovado pelo dono: face a 17,15 mm, chanfro contínuo de pé nivelado, raios, partição num plano só, faceta de 0,9 e o macho Garmin; nylon MJF ou SLS num serviço | o redesenho no gerador; as seis medidas de um suporte de guidão real; qual serviço |
+| 12 · Altura, formato e encaixe Garmin (2026-10-27) | **conceito aprovado; no gerador desde 2026-12-09, sem o encaixe** | o lado de fora aprovado pelo dono, que o gerador desenha desde 2026-12-09: face a 17,15 mm, chanfro contínuo de pé nivelado, raios, partição num plano só, faceta de 0,9 e o macho Garmin; nylon MJF ou SLS num serviço | o macho Garmin, pelos cupons da [parte 13](#13--o-lado-de-fora-em-11-itens); a tolerância do fornecedor do dono |
 | 11 · A caixa montada (2026-10-26 e 2026-10-27) | **pronta para a primeira prova**; 19 regras em sólidos cumpridas, com a ordem de montagem, os ajustes no pior caso, o chicote dos painéis e a vedação da caixa fechada | STL no sistema certo; caixa de 68 com chanfro de 9,5; faceta à parte; tampão de TPU no USB-C; nervuras da 705050; M2 × 8 e M2 × 6; bolso só da JDI, com abas; placa 0,7 mm à esquerda e tela 0,7 à direita; a tela liga na placa antes da tampa, sobre quatro espumas; as pontas dos chanfros fechadas; os parafusos da tampa por baixo | o `J102` na montagem da placa, que já foi fabricada; a junta da partição, os furos do fundo e a vedação dos parafusos; o encaixe do suporte da bicicleta, no fundo |
 | 13 · O lado de fora, em 11 itens (2026-12-09) | **decidida pelo dono no mesmo dia; nada desenhado** | nada no gerador; a tabela do encaixe da parte 12 corrigida | os cupons do primeiro pedido e depois o redesenho com as [11 decisões](#as-decisões-dos-11-itens) |
 
@@ -630,7 +630,7 @@ A ordem do redesenho:
    regra CC14; as folgas e as regras de impressão (CC10) mudam de FDM para
    pó;
 3. a altura de cerca de 17,2 mm e o formato arredondado no gerador, com as
-   primitivas novas nas duas versões dele;
+   primitivas novas nas duas versões dele ([feito em 2026-12-09](#o-conceito));
 4. o macho Garmin no fundo, com as medidas do suporte real, e a peça de
    prova;
 5. as 16 regras, a animação e os documentos de novo.
@@ -638,10 +638,11 @@ A ordem do redesenho:
 ### O conceito
 
 O primeiro passo do redesenho, feito em 2026-10-27 para o dono aprovar o
-formato, e **aprovado por ele no mesmo dia**. O [`conceito.py`](caixa/conceito.py) desenha o lado de fora da caixa
-em sólidos de CadQuery, sobre as cotas da caixa de hoje e da placa fabricada,
-e o mostra ao lado da caixa atual no mesmo ângulo. **É só o lado de fora:** o
-gerador, as 16 regras e a animação ainda são os da caixa de hoje.
+formato, e **aprovado por ele no mesmo dia**. O `conceito.py` desenhava o lado de fora da caixa
+em sólidos de CadQuery, sobre as cotas da caixa de então e da placa
+fabricada, e o mostrava ao lado da caixa de 2026-10-26 no mesmo ângulo. Ele
+saiu do repositório em 2026-12-09, quando o gerador passou a desenhar a caixa
+arredondada (o passo 3), e a imagem abaixo ficou como o registro dele.
 
 ![A caixa de hoje e o conceito arredondado: de frente, de lado e o verso](../docs/img/hardware/gnssbike-3d-caixa-conceito.png)
 
@@ -674,16 +675,22 @@ Medido no conceito:
 - nos chanfros, cada cobertura para 0,46 mm antes do raio de cima e 2,17
   depois do raio do pé.
 
-A conferir quando o gerador for refeito (passo 3):
-- a tampa como capa funda: a ordem de montagem (CC7), os parafusos (CC6) e o
-  chicote dos painéis (CC15). Quando a tampa desce, a saia abaixo da abertura
-  do USB-C passa rente à boca do conector e pede um rebaixo de 0,2 mm por
-  dentro;
-- o aperto do tampão numa parede de 0,93 a 2,0 mm, no lugar dos 2,0 de hoje;
-- as teclas 0,7 mm mais curtas e os módulos na rampa do chanfro de 10 mm
-  (CC4);
-- as 16 regras, com a tolerância do serviço no lugar da de FDM;
-- o macho, com as seis medidas e a peça de prova.
+Conferido no gerador em 2026-12-09, no passo 3, com as regras da caixa
+montada:
+- a tampa como capa funda passa nos parafusos (CC6) e no chicote dos painéis
+  (CC15), e na ordem de montagem (CC7) desce até o plano de partição sem
+  atravessar nada, nem o conector do USB-C;
+- o tampão fica rente à face, com 0,25 mm de aperto por lado, e o corpo dele
+  fica a 0,4 mm da boca (CX6);
+- as teclas mais curtas param 0,4 mm abaixo da membrana (CX4), e os módulos
+  ficam 0,9 mm acima do meio da rampa de 14,14 (CC4);
+- o resultado: 19 regras cumpridas, 0 violadas na caixa e 2 a conferir. As
+  duas a conferir são as vedações em aberto e as chapas finas que dependem
+  das regras do serviço.
+
+Ficam para depois: a CC14 com a tolerância do fornecedor do dono no lugar
+dos 0,1 mm por lado, e o macho Garmin. Os dois vêm com as decisões da
+[parte 13](#13--o-lado-de-fora-em-11-itens).
 
 ## 13 · O lado de fora, em 11 itens
 
