@@ -88,7 +88,7 @@ Avaliação de engenharia, bloco a bloco, dos componentes principais da placa no
 | Requisito | Valor | Origem |
 |---|---|---|
 | Entrada USB | USB-C de 5 V como sink, sem USB PD; capacidade da fonte lida pelo CC (padrão, 1,5 A ou 3 A) | [14](14-hardware-placa-nova.md#alimentação) |
-| Carga pelo USB | 2000 mAh em cerca de 3,5 h (600 mA, 0,3C), JEITA, fim de carga em 4,20 V (ou 4,10 V para vida longa) | [14](14-hardware-placa-nova.md#carga) |
+| Carga pelo USB | 2000 mAh em cerca de 5 h (400 mA, 0,2C, desde 2026-12-10; eram 600 mA, 0,3C), JEITA, fim de carga em 4,20 V (ou 4,10 V para vida longa) | [14](14-hardware-placa-nova.md#carga) |
 | Painel | 6 módulos ANYSOLAR KXOB25-05X3F em paralelo, em 3 faces com orientações diferentes. Cada módulo é uma string de 3 células: 2,07 V em aberto a 25 °C (cerca de 2,30 V a −20 °C) e 1,67 V com 18,4 mA no ponto de máxima potência a 1 sol | [13](13-placa-nova.md#painel-solar) |
 | Corrente do painel | pico de cerca de 80 a 88 mA ao meio-dia, com o aparelho na horizontal; de 1 a 30 mA na maior parte do tempo | cálculo abaixo |
 | Carga desligado | o painel carrega com o aparelho em ship mode; o corte térmico não pode depender do MCU, porque a caixa ao sol passa de 45 °C | [13](13-placa-nova.md#dois-carregadores-na-mesma-célula) |
@@ -135,7 +135,7 @@ O nRF Fuel Gauge da Nordic roda no MCU e usa a corrente que o nPM1300 mede no pr
 |---|---|
 | Encapsulamento | WLP de 9 pinos, 1,5 × 1,5 mm, passo de 0,4 mm (a DigiKey lista o MAX17262REWL+T, ativo); não há versão com terminais, então a montagem é por estêncil e forno |
 | Ligação | BATT no positivo da célula (depois do PCM), com 0,1 µF; SYS no nó da bateria (VBAT do nPM1300 e STO do AEM10900); o sensor de 7 mΩ fica entre os dois pinos |
-| Corrente | 1,7 A contínuos, 2,4 A com 10 % de uso e 3,1 A em pulsos de 250 ms: sobra para os 600 mA de carga e os picos de descarga |
+| Corrente | 1,7 A contínuos, 2,4 A com 10 % de uso e 3,1 A em pulsos de 250 ms: sobra para os 400 mA de carga (600 até 2026-12-10) e os picos de descarga |
 | Consumo | 5,2 µA em hibernação (12 µA no máximo), 16 µA ativo, 0,5 µA desligado |
 | Medição de tensão | erro de ±7,5 mV a 25 °C (±20 mV de −40 a 85 °C) |
 | Temperatura | TH no BATT, usando o sensor interno de ±1 °C: os dois NTC da célula já estão ocupados; o CI fica junto do conector da bateria. A configuração de fábrica (0x2210) liga o ETHRM, e o firmware grava ETHRM = 0 com TSel = 0 |
@@ -194,8 +194,8 @@ flowchart LR
 - LDSW1 como chave do armazenamento (100 mA), com entrada no 3V0; LDSW2 como LDO de 3,3 V com entrada no VSYS, para a luz do display (até 50 mA; entrada de 2,6 V ao VSYS; tabelas 23 e 24).
 - NTC do pack no pino NTC; botão de ligar só no SHPHLD, que tem pull-up interno de 50 kΩ; GPIO3 como interrupção para o MCU, que recebe os eventos `NPM13XX_EVENT_SHIPHOLD_PRESS` e `RELEASE`. Segurar o botão mais de 10 s religa o sistema inteiro (reset por toque longo, ligado de fábrica e desligável pelo registrador LPRESETCONFIG).
 - **LED de carga sem firmware:** o LED1 do nPM1300 sai de fábrica como indicador de carga (registrador `LEDDRV1MODESEL` = 1) e o LED0 como indicador de erro do carregador (`LEDDRV0MODESEL` = 0). Cada um afunda 5 mA; com o anodo no VSYS, o LED de carga acende com o aparelho desligado.
-- **Firmware:** o limite do VBUS começa em 100 mA e volta a 100 mA a cada reconexão; depois da detecção pelo CC, o firmware sobe para 500 mA, 1,5 A ou 3 A. Carga de 600 mA, limite de descarga alto (1 A).
-- **Calor:** o carregador é linear e dissipa (VBUS − VBAT) × ICHG, de 0,7 a 1,0 W na fase de corrente constante a 600 mA. A regulação térmica do CI reduz a corrente se precisar; a temperatura da célula se mede na bancada.
+- **Firmware:** o limite do VBUS começa em 100 mA e volta a 100 mA a cada reconexão; depois da detecção pelo CC, o firmware sobe para 500 mA, 1,5 A ou 3 A. Carga de 400 mA desde 2026-12-10 (eram 600), limite de descarga alto (1 A).
+- **Calor:** o carregador é linear e dissipa (VBUS − VBAT) × ICHG, de 0,5 a 0,7 W na fase de corrente constante a 400 mA (de 0,7 a 1,0 W a 600 mA, até 2026-12-10). A regulação térmica do CI reduz a corrente se precisar; a temperatura da célula se mede na bancada.
 
 **AEM10900**
 
@@ -598,7 +598,7 @@ Cada item confirma uma escolha deste documento; o que falhar volta para a avalia
 
 | Teste | Montagem | O que medir | Confirma |
 |---|---|---|---|
-| Carga dupla | placa de avaliação do nPM1300, placa de avaliação do AEM10900 e o MAX17262 na célula escolhida, com lâmpada ou sol | carga pelo USB a 600 mA (temperatura do CI e da célula); bloqueio do solar pelo VBUSOUT; limiar de 3,90 V pelos pinos; corte térmico dos dois NTC (soprador e freezer); estado de carga do MAX17262 contra um contador de coulombs; consumo em ship mode | [Carga](#carga-usb-c-e-painel-solar) |
+| Carga dupla | placa de avaliação do nPM1300, placa de avaliação do AEM10900 e o MAX17262 na célula escolhida, com lâmpada ou sol | carga pelo USB a 400 mA (temperatura do CI e da célula); bloqueio do solar pelo VBUSOUT; limiar de 3,90 V pelos pinos; corte térmico dos dois NTC (soprador e freezer); estado de carga do MAX17262 contra um contador de coulombs; consumo em ship mode | [Carga](#carga-usb-c-e-painel-solar) |
 | Painel no modelo da caixa | os 6 módulos na caixa impressa, ao meio-dia e sob árvores | corrente de pico com 4,7 e 6,8 µH (a ficha dá 65,5 ou 85 mA com 6,8 µH); tempo do MPPT pedalando na sombra variável | indutor e T_MPP |
 | GNSS | placas de avaliação do MAX-M10N-10B e do MAX-F10S, com a TE L000670 num plano do tamanho da placa | C/N0, `UBX-MON-SPAN`, partida a frio e a quente, trajeto em cidade e em mata contra uma referência, LEAP contra potência plena, consumo no PPK2 | [GNSS](#gnss) |
 | Coexistência | as duas antenas nas posições do desenho | S21 entre a antena de 2,4 GHz e a do GNSS em 2,44 GHz; C/N0 com BLE e ANT+ transmitindo | limite de potência do rádio |

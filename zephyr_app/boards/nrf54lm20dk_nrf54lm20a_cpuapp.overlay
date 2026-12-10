@@ -176,14 +176,14 @@
 
     /*
      * MAX17262 on the 2000 mAh cell (docs/14): the nPM1300 charges at
-     * 600 mA and ends at 10 % of it, 60 mA; TH tied to BATT, so no
+     * 400 mA and ends at 10 % of it, 40 mA; TH tied to BATT, so no
      * thermistor and the temperature comes from the die.
      */
     max17262: fuel-gauge@36 {
         compatible = "adi,max17262";
         reg = <0x36>;
         design-capacity-mah = <2000>;
-        charge-term-current-ma = <60>;
+        charge-term-current-ma = <40>;
         charge-voltage-mv = <4200>;
     };
 
@@ -243,15 +243,16 @@
         };
 
         /*
-         * 600 mA (0.3C of the 2000 mAh cell), end at 4.20 V and at 10 % of
-         * the current (60 mA, the IChgTerm of the MAX17262), 500 mA from VBUS
+         * 400 mA (0.2C of the 2000 mAh cell, as on the board since
+         * 2026-12-10), end at 4.20 V and at 10 % of the current (40 mA,
+         * the IChgTerm of the MAX17262), 500 mA from VBUS
          * until the USB-C source says more, JEITA with the 10k B3380 NTC of
          * the pack at the register defaults (0, 10, 45 and 60 degC).
          */
         npm1300_charger: charger {
             compatible = "nordic,npm1300-charger";
             term-microvolt = <4200000>;
-            current-microamp = <600000>;
+            current-microamp = <400000>;
             dischg-limit-microamp = <1000000>;
             vbus-limit-microamp = <500000>;
             thermistor-ohms = <10000>;

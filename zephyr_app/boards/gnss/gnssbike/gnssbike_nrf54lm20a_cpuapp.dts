@@ -353,15 +353,15 @@ temp_sensor: &temp {
 	pinctrl-names = "default", "sleep";
 
 	/*
-	 * MAX17262 on the 2000 mAh cell: the nPM1300 charges at 600 mA and
-	 * ends at 10 % of it. TH is tied to BATT, so the temperature comes
-	 * from the die and no thermistor is read here.
+	 * MAX17262 on the 2000 mAh cell: the nPM1300 charges at 400 mA and
+	 * ends at 10 % of it, 40 mA. TH is tied to BATT, so the temperature
+	 * comes from the die and no thermistor is read here.
 	 */
 	max17262: fuel-gauge@36 {
 		compatible = "adi,max17262";
 		reg = <0x36>;
 		design-capacity-mah = <2000>;
-		charge-term-current-ma = <60>;
+		charge-term-current-ma = <40>;
 		charge-voltage-mv = <4200>;
 	};
 
@@ -412,9 +412,14 @@ temp_sensor: &temp {
 		};
 
 		/*
-		 * 600 mA (0.3C of the cell), end at 4.20 V and at 60 mA, 500 mA
+		 * 400 mA (0.2C of the cell), end at 4.20 V and at 40 mA, 500 mA
 		 * from VBUS until the USB-C source says it can give more, JEITA
 		 * with the 10k B3380 thermistor of the pack.
+		 *
+		 * 600 mA until 2026-12-10, when the owner lowered it: charging in
+		 * still air, the case of that day reaches 45.9 C at 600 mA, past
+		 * the 45 C cut below, and 40.4 C at 400 mA (hardware_gnssbike/02,
+		 * Calor da caixa inteira). The board is sized for 600 mA.
 		 *
 		 * The cell charges only from 0 to 45 C. The nPM1300 defaults
 		 * are warm 45 C and hot 60 C, and the warm region still charges
@@ -426,7 +431,7 @@ temp_sensor: &temp {
 		npm1300_charger: charger {
 			compatible = "nordic,npm1300-charger";
 			term-microvolt = <4200000>;
-			current-microamp = <600000>;
+			current-microamp = <400000>;
 			dischg-limit-microamp = <1000000>;
 			vbus-limit-microamp = <500000>;
 			thermistor-ohms = <10000>;

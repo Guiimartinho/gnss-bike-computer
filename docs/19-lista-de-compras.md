@@ -432,8 +432,8 @@ nenhuma. Se faltarem, a DigiKey tem os mesmos: 505-ADP5091ACPZ-2-R7CT-ND
 
 - o MAX17262HEWL+T, no mesmo WLP de 9 esferas, mede com 30 mΩ em vez de 7.
   Ele é feito para células de 30 mAh a 2 Ah e aguenta 0,69 A contínuos,
-  contra 1,68 A do de 7 mΩ, enquanto a nossa célula tem 2000 mAh e carrega a
-  600 mA; a escala de corrente do driver também muda (ficha 19-100308,
+  contra 1,68 A do de 7 mΩ, enquanto a nossa célula tem 2000 mAh, no limite
+  de cima dele, e carrega a 400 mA desde 2026-12-10 (600 antes); a escala de corrente do driver também muda (ficha 19-100308,
   Rev. 1, páginas 16, 22 e 28);
 - o ADP5091ACPZ-1-R7 tem pico de corrente de entrada de 200 mA contra os
   300 do -2 (guia de pedido da ficha), e o ADP5092 só existe com 200 mA.

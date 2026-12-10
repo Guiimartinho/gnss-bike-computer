@@ -179,8 +179,10 @@ Quatro sinais, em seis vias:
 ### Por que assim
 
 **`VBAT+` e `GND` em dois contatos cada, por causa dos 600 mA de carga.**
-O pior caso do nó `VBAT` é a carga pelo USB, 600 mA
-([02](02-calculos.md#corrente-por-trilho-e-largura-de-trilha)), e o
+O pior caso do nó `VBAT` é a carga pelo USB, 600 mA, a corrente para a
+qual a placa foi desenhada (desde 2026-12-10 o firmware carrega a 400 mA,
+com mais folga;
+[02](02-calculos.md#corrente-por-trilho-e-largura-de-trilha)), e o
 contato da série GH vale 1 A. Um contato só daria 1,67 vezes de folga, que
 é pouco para uma peça que o usuário vai desconectar e reconectar. Dois dão
 3,3 vezes. E há um segundo motivo, menos óbvio: a resistência de contato

@@ -246,7 +246,7 @@ O MAX17262 da placa nova é lido pela API de fuel gauge do Zephyr, com um driver
 | Item | Como funciona | Fonte |
 |---|---|---|
 | Configuração | depois de cada reset do medidor (`Status.POR`): espera `FStat.DNR`, sai da hibernação, grava `DesignCap`, `IChgTerm`, `VEmpty` e `ModelCfg`, espera o `Refresh`, volta a hibernação, zera o `ETHRM` quando não há termistor e limpa o `POR` | ficha do MAX17262 e o guia do ModelGauge m5 EZ |
-| Célula | 2000 mAh, fim de carga em 60 mA (10 % dos 600 mA do nPM1300), 4,2 V, vazio em 3,3 V e religamento em 3,88 V (os valores de fábrica) | [14](14-hardware-placa-nova.md#carga) |
+| Célula | 2000 mAh, fim de carga em 40 mA (10 % dos 400 mA do nPM1300; eram 60 mA, de 600, até 2026-12-10), 4,2 V, vazio em 3,3 V e religamento em 3,88 V (os valores de fábrica) | [14](14-hardware-placa-nova.md#carga) |
 | Leituras | tensão, corrente média, carga (`RepSOC`), temperatura do chip, tempo até vazio e até cheio, capacidades, ciclos, nas unidades da API | `max17262_regs.h`, `test_max17262` (10 casos) |
 | Serviço | a thread `power` lê a cada 10 s, publica `power_status` quando algo da tela muda ou a cada 60 s, avisa bateria fraca e pede o desligamento com a bateria no fim ([06](06-algoritmos.md#bateria)) | `battery.c`, `test_battery` (10 casos) |
 
@@ -259,7 +259,7 @@ O nPM1300 usa os drivers do Zephyr (MFD, reguladores e o carregador pela API de 
 | Item | Como funciona | Fonte |
 |---|---|---|
 | Trilhos | BUCK1 travado em 1,8 V (o V_IO do GNSS tem máximo absoluto de 1,98 V) e ligado na partida; BUCK2 travado em 3,0 V e sempre ligado (o MCU); LDO1 como chave do cartão, ligada; LDO2 como LDO de 3,3 V da luz, ligado só com a luz acesa pela thread `ui` | [14](14-hardware-placa-nova.md#árvore) |
-| Carga | 600 mA, fim em 4,20 V e em 10 % da corrente (60 mA, o `IChgTerm` do medidor), NTC de 10 kΩ B3380 com os limites JEITA de fábrica | [14](14-hardware-placa-nova.md#carga) |
+| Carga | 400 mA desde 2026-12-10 (eram 600; decisão do dono pelo [calor da caixa](../hardware_gnssbike/02-calculos.md#calor-da-caixa-inteira)), fim em 4,20 V e em 10 % da corrente (40 mA, o `IChgTerm` do medidor), NTC de 10 kΩ B3380: na placa, carga só de 0 a 45 °C; no DK, os limites JEITA de fábrica | [14](14-hardware-placa-nova.md#carga) |
 | VBUS | 500 mA na partida; quando o VBUS chega, o serviço lê o que a fonte USB-C oferece pelo CC (500 mA ou 1,5 A) e sobe o limite, que o nPM1300 volta ao padrão quando o cabo sai; o VBUS vai para a máquina de sistema, que escolhe ship mode ou System OFF | ficha do nPM1300; amostras `npm13xx_*` do NCS |
 | Eventos | VBUS entrou e saiu, carga completa e erro do carregador: o driver do MFD os recebe pelo GPIO3 e chama o callback no workqueue do sistema, que só põe uma mensagem na caixa da thread `power` | `mfd_npm13xx_add_callback()` |
 | Estado | `charge.c` junta o `BCHGCHARGESTATUS`, o `BCHGERRREASON`, o `VBUSINSTATUS` e o `NTCSTATUS` do nPM1300 com o estado do AEM10900 e dá o estado da [máquina de carga](16-arquitetura-firmware.md#carga); pausa térmica e falha viram notificação | `test_charge` (11 casos) |

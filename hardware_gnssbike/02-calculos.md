@@ -103,24 +103,29 @@ Com a bateria a 3,7 V e reguladores a 90 % (**conta**):
 ## Orçamento do USB e tempo de carga
 
 O carregador do nPM1300 é **linear**: o que entra pelo cabo é a carga da
-célula **mais** o consumo do sistema, sem transformação.
+célula **mais** o consumo do sistema, sem transformação. A carga é de
+**400 mA** desde 2026-12-10, decisão do dono pelo
+[calor da caixa](#calor-da-caixa-inteira); até então eram 600 mA. A
+corrente é um registro que o firmware grava pelo I²C (`current-microamp` no
+devicetree), e a placa continua dimensionada para os 600:
 
 ```
-I(VBUS) = I(carga) + I(sistema) = 600 mA + 71 mA = 671 mA
+I(VBUS) = I(carga) + I(sistema) = 400 mA + 71 mA = 471 mA
+   (eram 600 mA + 71 mA = 671 mA)
 ```
 
-O que a fonte oferece decide se esses 600 mA existem (**conta**):
+O que a fonte oferece decide se a carga inteira existe (**conta**):
 
-| Fonte USB-C | Oferece | Sobra para a carga | Resultado |
-|---|---|---|---|
-| Default USB (`Rp` de 56 kΩ) | 500 mA | 429 mA | **a carga cai para 429 mA** |
-| 1,5 A | 1500 mA | 1429 mA | os 600 mA cabem |
-| 3,0 A | 3000 mA | 2929 mA | cabem |
+| Fonte USB-C | Oferece | Sobra para a carga | A 400 mA | A 600 mA (até 2026-12-10) |
+|---|---|---|---|---|
+| Default USB (`Rp` de 56 kΩ) | 500 mA | 429 mA | **cabem** | a carga caía para 429 mA |
+| 1,5 A | 1500 mA | 1429 mA | cabem | cabiam |
+| 3,0 A | 3000 mA | 2929 mA | cabem | cabiam |
 
-É por isso que o nPM1300 começa em **100 mA** e o firmware só sobe o limite
-**depois** de ler o `CC1` e o `CC2` — o devicetree parte de
+O nPM1300 começa em **100 mA** e o firmware só sobe o limite **depois** de
+ler o `CC1` e o `CC2` — o devicetree parte de
 `vbus-limit-microamp = <500000>`. Uma fonte comum de celular é "Default
-USB", e nela o aparelho carrega mais devagar, não pior.
+USB", e com 400 mA ela já dá a carga inteira.
 
 Tempo de carga de uma célula de 2000 mAh, com 80 % da capacidade na fase de
 corrente constante e cerca de uma hora de cauda em tensão constante
@@ -128,8 +133,9 @@ corrente constante e cerca de uma hora de cauda em tensão constante
 
 | Corrente | Corrente constante | Total aproximado |
 |---|---|---|
-| 600 mA (fonte de 1,5 A) | 2,7 h | **cerca de 3,7 h** |
-| 429 mA (fonte comum) | 3,7 h | **cerca de 4,7 h** |
+| **400 mA** (desde 2026-12-10, em qualquer fonte) | 4,0 h | **cerca de 5,0 h** |
+| 600 mA (até 2026-12-10, fonte de 1,5 A) | 2,7 h | cerca de 3,7 h |
+| 429 mA (600 pedidos numa fonte comum) | 3,7 h | cerca de 4,7 h |
 
 > [!NOTE]
 > O [calor do carregador](#calor-do-carregador) pode alongar os dois: a
@@ -370,37 +376,39 @@ O carregador do nPM1300 é **linear**: o que não vira carga vira calor.
 P = (V_BUS − V_BAT) × I_CHG
 ```
 
-Com `I_CHG` = 600 mA (0,3 C da célula de 2000 mAh):
+Com `I_CHG` = 400 mA (0,2 C da célula de 2000 mAh), desde 2026-12-10; até
+então eram 600 mA (0,3 C):
 
 O `VBUS` vai de 4,0 a **5,5 V** ([03](03-netlist.md#nós-de-alimentação)), e
 o pior caso é o limite de cima, não os 5,0 V nominais:
 
-| `V_BAT` | Com `VBUS` de 5,0 V | Com `VBUS` de **5,5 V** |
-|---|---|---|
-| 3,0 V (célula vazia) | 1,20 W | **1,50 W** |
-| 3,7 V (meio) | 0,78 W | 1,08 W |
-| 4,2 V (fim) | 0,48 W | 0,78 W |
+| `V_BAT` | Com `VBUS` de 5,0 V | Com `VBUS` de **5,5 V** | A 600 mA, com 5,5 V |
+|---|---|---|---|
+| 3,0 V (célula vazia) | 0,80 W | **1,00 W** | 1,50 W |
+| 3,7 V (meio) | 0,52 W | 0,72 W | 1,08 W |
+| 4,2 V (fim) | 0,32 W | 0,52 W | 0,78 W |
 
 Com um QFN32 de 5 × 5 mm em quatro camadas, `θ_JA` fica perto de **32 °C/W**
 (valor típico deste encapsulamento; a ficha do nPM1300 traz o dele). No
 pior caso:
 
 ```
-ΔT = 1,50 W × 32 °C/W = 48 °C
+ΔT = 1,00 W × 32 °C/W = 32 °C      (48 °C a 600 mA)
 ```
 
 Numa caixa **vedada**, a 25 °C de ambiente, isso põe a junção perto de
-73 °C. O CI tem regulação térmica e reduz a corrente sozinho, então não há
-risco de dano; o que há é **carga mais lenta do que a conta promete** e
-calor perto da célula.
+57 °C (73 °C a 600 mA). O CI tem regulação térmica e reduz a corrente
+sozinho, então não há risco de dano; o que há é **carga mais lenta do que
+a conta promete** e calor perto da célula.
 
 > [!NOTE]
 > A célula não deve ser carregada acima de 45 °C, e o JEITA do nPM1300 corta
 > nisso lendo o NTC do pack. Com o carregador dissipando mais de 1 W a
-> poucos milímetros da célula, dentro de uma caixa fechada, **é plausível
-> que o corte por temperatura dispare antes de a carga terminar**. Medir na
-> bancada; se disparar, baixar `I_CHG` para 400 mA (0,2 C) resolve, ao custo
-> de carga mais demorada. Não medido.
+> poucos milímetros da célula, dentro de uma caixa fechada, **era plausível
+> que o corte por temperatura disparasse antes de a carga terminar**. Por
+> isso o `I_CHG` caiu de 600 para 400 mA (0,2 C) em 2026-12-10, decisão do
+> dono depois da [conta da caixa inteira](#calor-da-caixa-inteira), ao custo
+> de carga mais demorada. Medir na bancada. Não medido.
 
 ## Calor da caixa inteira
 
@@ -424,46 +432,50 @@ envoltória medida nos STL: 18.111 mm² = 181 cm² = 0,0181 m²
 
 Dissipação no pior caso, que é **carregando**. E aqui a conta não é "o
 carregador mais a perda dos reguladores": é **tudo o que entra pelo cabo e
-não vira química na célula** (**conta**):
+não vira química na célula** (**conta**, com os 400 mA de carga de
+2026-12-10; a 600 mA, entravam 3,691 W e 1,891 W viravam calor):
 
 ```
-entra pelo VBUS:      0,671 A × 5,5 V = 3,691 W
-vai para a célula:    0,600 A × 3,0 V = 1,800 W
-vira calor na caixa:                    1,891 W
+entra pelo VBUS:      0,471 A × 5,5 V = 2,591 W
+vai para a célula:    0,400 A × 3,0 V = 1,200 W
+vira calor na caixa:                    1,391 W
 ```
 
 Com convecção natural em ar parado, cujo coeficiente fica entre 5 e
 10 W/m²·K (**conta**):
 
-| `h` | Elevação da caixa | Caixa a 25 °C de ambiente |
-|---|---|---|
-| 5 W/m²·K (pior) | 20,9 °C | **45,9 °C** |
-| 7 W/m²·K | 14,9 °C | 39,9 °C |
-| 10 W/m²·K (melhor) | 10,4 °C | 35,4 °C |
+| `h` | Elevação da caixa | Caixa a 25 °C de ambiente | A 600 mA (até 2026-12-10) |
+|---|---|---|---|
+| 5 W/m²·K (pior) | 15,4 °C | **40,4 °C** | 45,9 °C |
+| 7 W/m²·K | 11,0 °C | 36,0 °C | 39,9 °C |
+| 10 W/m²·K (melhor) | 7,7 °C | 32,7 °C | 35,4 °C |
 
 **Pedalando, o problema não existe:** sem carga o aparelho dissipa 263 mW
 no pior caso, e a caixa sobe de 1,5 a 2,9 °C. O calor é inteiramente do
 caminho de carga, e só com o cabo ligado.
 
-> [!CAUTION]
-> **No pior caso, a caixa passa do corte do JEITA sem nenhum sol.** O
-> corte de carga da célula é **45 °C**, e a conta acima dá **45,9 °C** com
-> 25 °C de ambiente e o pior coeficiente, na caixa de 2026-12-10, que tem
-> menos área que as anteriores (43,2 na de 68 × 106 × 18,2). Carregando
-> pelo USB em ar parado, a carga pode parar no JEITA antes de terminar, e
-> qualquer sol piora. Das duas saídas que estavam escritas, a do caminho
+> [!IMPORTANT]
+> **A 600 mA, a caixa passava do corte do JEITA sem nenhum sol; a 400 mA,
+> fica abaixo dele.** O corte de carga da célula é **45 °C**. A 600 mA, a
+> conta dava **45,9 °C** com 25 °C de ambiente e o pior coeficiente, na
+> caixa de 2026-12-10, que tem menos área que as anteriores (43,2 na de
+> 68 × 106 × 18,2), e a carga pelo USB em ar parado podia parar no JEITA
+> antes de terminar. Das duas saídas que estavam escritas, a do caminho
 > térmico do carregador à caixa ficou para trás com a placa fabricada. A
-> outra é baixar o `I_CHG` para 400 mA (0,2 C), que alonga a carga e, pela
-> mesma conta, dissipa 1,39 W e põe a caixa em 40,4 °C. **Decisão do
-> dono.** Não medido.
+> outra, baixar o `I_CHG` para 400 mA (0,2 C), foi a **decisão do dono em
+> 2026-12-10** e está no devicetree, sem mudar nada na placa: a caixa fica
+> em **40,4 °C**, 4,6 °C abaixo do corte, e a carga leva cerca de 5,0 h em
+> vez de 3,7 ([tempo de carga](#orçamento-do-usb-e-tempo-de-carga)).
+> Qualquer sol come essa folga. Não medido.
 
 > [!NOTE]
-> **A junção do carregador é mais quente do que os 73 °C da seção
-> anterior.** Aqueles 73 °C usam 25 °C de ambiente, e o ar que rodeia o
+> **A junção do carregador é mais quente do que os 57 °C da seção
+> anterior.** Aqueles 57 °C usam 25 °C de ambiente, e o ar que rodeia o
 > chip **é o interior da caixa**, que esta seção acabou de mostrar subir
-> até 20,9 °C. Compondo, a junção vai a cerca de **94 °C**. O `θ_JA` de
-> 32 °C/W supõe ar livre, então compor os dois é aproximação grosseira nos
-> dois sentidos — mas o sinal é claro, e o número de 73 °C é otimista.
+> até 15,4 °C. Compondo, a junção vai a cerca de **72 °C** (94 °C a
+> 600 mA). O `θ_JA` de 32 °C/W supõe ar livre, então compor os dois é
+> aproximação grosseira nos dois sentidos — mas o sinal é claro, e o
+> número de 57 °C é otimista.
 
 ## Colheita solar
 
@@ -558,11 +570,12 @@ entre os pinos `BATT` e `SYS` ([13](../docs/13-placa-nova.md#energia),
 > **toda** corrente e toda estimativa de carga — e o erro é do tipo que não
 > aparece na bancada, porque o medidor continua respondendo.
 
-Queda no sensor interno, na carga a 600 mA (**conta**):
+Queda no sensor interno, na carga a 400 mA (**conta**; a 600 mA, até
+2026-12-10, eram 4,2 mV e 2,5 mW):
 
 ```
-V = 0,6 A × 7 mΩ = 4,2 mV
-P = 0,6² × 0,007 = 2,5 mW
+V = 0,4 A × 7 mΩ = 2,8 mV
+P = 0,4² × 0,007 = 1,1 mW
 ```
 
 No pior pico de descarga, que é a partida do receptor (100 mA):
