@@ -45,6 +45,7 @@ int main(void)
 
     model_svc_init();
 
+    signal_svc_start();
     storage_svc_start();
 #if defined(CONFIG_USB_DEVICE_STACK_NEXT)
     usb_svc_start();

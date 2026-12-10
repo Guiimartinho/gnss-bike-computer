@@ -30,7 +30,8 @@ ZBUS_CHAN_DECLARE(chan_gnss_fix,        /* struct app_gnss_fix: GNSS -> model */
                   chan_system_state,    /* struct app_system_state: energy -> all */
                   chan_mode,            /* struct app_mode_state: model -> all */
                   chan_shutdown_ack,    /* struct app_shutdown_ack: services -> energy */
-                  chan_notif,           /* struct app_notif: anyone -> interface */
+                  chan_notif,           /* struct app_notif: anyone -> interface, signal */
+                  chan_signal,          /* struct app_signal_msg: model -> signal */
                   chan_log_point,       /* struct app_log_point: model -> storage */
                   chan_activity,        /* struct app_activity: model -> storage, interface */
                   chan_radar,           /* struct app_radar: radio -> model */
@@ -56,9 +57,17 @@ int app_publish(const struct zbus_channel *chan, const void *msg);
  * @param value Value on the right, or NULL
  * @param good Colour of the value: ahead (true) or behind
  * @param duration_ms 0 for the interface default
+ * @param sig What the buzzer and the LED do with it (enum app_signal)
  */
 void app_notify(const char *title, const char *text, const char *value, bool good,
-                uint16_t duration_ms);
+                uint16_t duration_ms, enum app_signal sig);
+
+/**
+ * @brief Publish a signal that has nothing to show on the screen
+ *
+ * @param sig enum app_signal
+ */
+void app_signal(enum app_signal sig);
 
 /**
  * @brief Publish a system command (the actions of the interface)

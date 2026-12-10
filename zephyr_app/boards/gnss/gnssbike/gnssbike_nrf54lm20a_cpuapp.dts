@@ -79,8 +79,11 @@
 		pmic-charger = &npm1300_charger;
 		pmic-regulators = &npm1300_regulators;
 		watchdog0 = &wdt31;
-		buzzer = &buzzer_pwm;
-		led-rgb = &rgb_pwm;
+		buzzer-a = &buzzer_a_pwm;
+		buzzer-b = &buzzer_b_pwm;
+		rgb-red = &rgb_red_pwm;
+		rgb-green = &rgb_green_pwm;
+		rgb-blue = &rgb_blue_pwm;
 	};
 
 	/*
@@ -133,14 +136,42 @@
 			label = "Display light";
 		};
 
-		rgb_pwm: rgb_pwm {
+		/*
+		 * D601, common anode on VSYS: each colour lights while its
+		 * gate (Q601 to Q603) is high, and the pull-downs keep it dark
+		 * at reset. One channel of pwm22 per colour.
+		 */
+		rgb_red_pwm: rgb_red_pwm {
 			pwms = <&pwm22 0 PWM_MSEC(1) PWM_POLARITY_NORMAL>;
-			label = "RGB indicator";
+			label = "RGB indicator, red";
 		};
 
-		buzzer_pwm: buzzer_pwm {
+		rgb_green_pwm: rgb_green_pwm {
+			pwms = <&pwm22 1 PWM_MSEC(1) PWM_POLARITY_NORMAL>;
+			label = "RGB indicator, green";
+		};
+
+		rgb_blue_pwm: rgb_blue_pwm {
+			pwms = <&pwm22 2 PWM_MSEC(1) PWM_POLARITY_NORMAL>;
+			label = "RGB indicator, blue";
+		};
+
+		/*
+		 * LS601, a passive piezo straight on two pins through R607 and
+		 * R608, 4 kHz at rest. Side B is side A inverted while it
+		 * plays, so the piezo sees twice the swing. The service turns
+		 * both sides to 0 % with normal polarity to be silent: an
+		 * inverted channel at 0 % would park its pin high and leave DC
+		 * across the piezo (src/svc/signal/signal_svc.c).
+		 */
+		buzzer_a_pwm: buzzer_a_pwm {
 			pwms = <&pwm21 0 PWM_USEC(250) PWM_POLARITY_NORMAL>;
-			label = "Buzzer";
+			label = "Buzzer, side A";
+		};
+
+		buzzer_b_pwm: buzzer_b_pwm {
+			pwms = <&pwm21 1 PWM_USEC(250) PWM_POLARITY_INVERTED>;
+			label = "Buzzer, side B";
 		};
 	};
 

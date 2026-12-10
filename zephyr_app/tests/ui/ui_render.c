@@ -244,6 +244,7 @@ static void render_theme(ui_theme_t theme)
     /* static, as the snapshot of the firmware: off the measured stack */
     static ui_model_t m;
     ui_config_t cfg = {theme, UI_LANG_PT, "3.0.0", on_action, NULL};
+    char want[16];
 
     tick_ms = 0U;
     actions[0] = '\0';
@@ -493,9 +494,15 @@ static void render_theme(ui_theme_t theme)
     ui_key(UI_KEY_CENTER, UI_PRESS_SHORT, tick_ms);
     expect_action("|5:251|", "FTP saved plus one");
 
-    /* screen and light, format confirmation, energy */
+    /* screen, light and sound, format confirmation, energy */
     ui_go(UI_SCREEN_LIGHT);
     snap("23_tela_luz", theme);
+    ui_key(UI_KEY_RIGHT, UI_PRESS_SHORT, tick_ms);
+    ui_key(UI_KEY_RIGHT, UI_PRESS_SHORT, tick_ms);
+    ui_key(UI_KEY_RIGHT, UI_PRESS_SHORT, tick_ms);
+    ui_key(UI_KEY_CENTER, UI_PRESS_SHORT, tick_ms);
+    (void)snprintf(want, sizeof(want), "|%d:0|", (int)UI_ACT_SOUND_TOGGLE);
+    expect_action(want, "sound toggled from its item");
     ui_go(UI_SCREEN_CONFIRM);
     ui_key(UI_KEY_RIGHT, UI_PRESS_SHORT, tick_ms);
     snap("24_formatar", theme);

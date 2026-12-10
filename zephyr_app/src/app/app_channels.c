@@ -49,6 +49,8 @@ ZBUS_CHAN_DEFINE(chan_shutdown_ack, struct app_shutdown_ack, NULL, NULL, ZBUS_OB
                  ZBUS_MSG_INIT(0));
 ZBUS_CHAN_DEFINE(chan_notif, struct app_notif, NULL, NULL, ZBUS_OBSERVERS_EMPTY,
                  ZBUS_MSG_INIT(0));
+ZBUS_CHAN_DEFINE(chan_signal, struct app_signal_msg, NULL, NULL, ZBUS_OBSERVERS_EMPTY,
+                 ZBUS_MSG_INIT(0));
 ZBUS_CHAN_DEFINE(chan_log_point, struct app_log_point, NULL, NULL, ZBUS_OBSERVERS_EMPTY,
                  ZBUS_MSG_INIT(0));
 ZBUS_CHAN_DEFINE(chan_activity, struct app_activity, NULL, NULL, ZBUS_OBSERVERS_EMPTY,
@@ -75,9 +77,9 @@ int app_publish(const struct zbus_channel *chan, const void *msg)
 }
 
 void app_notify(const char *title, const char *text, const char *value, bool good,
-                uint16_t duration_ms)
+                uint16_t duration_ms, enum app_signal sig)
 {
-    struct app_notif n = {.good = good, .duration_ms = duration_ms};
+    struct app_notif n = {.good = good, .sig = (uint8_t)sig, .duration_ms = duration_ms};
 
     if (title != NULL) {
         (void)strncpy(n.title, title, sizeof(n.title) - 1U);
@@ -89,6 +91,13 @@ void app_notify(const char *title, const char *text, const char *value, bool goo
         (void)strncpy(n.value, value, sizeof(n.value) - 1U);
     }
     (void)app_publish(&chan_notif, &n);
+}
+
+void app_signal(enum app_signal sig)
+{
+    struct app_signal_msg s = {.sig = (uint8_t)sig};
+
+    (void)app_publish(&chan_signal, &s);
 }
 
 void app_command(enum app_cmd_id id, int32_t arg)

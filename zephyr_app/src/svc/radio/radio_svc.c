@@ -174,7 +174,8 @@ static void ancs_notification(const struct ancs_notification *n)
      * A call is marked good so the screen gives it the colour it gives a
      * personal record: it is the one worth taking a hand off the bars for.
      */
-    app_notify(n->title, n->message, NULL, n->is_call, 0U);
+    app_notify(n->title, n->message, NULL, n->is_call, 0U,
+               n->is_call ? APP_SIG_CALL : APP_SIG_INFO);
 }
 
 static void ancs_conn(bool connected)

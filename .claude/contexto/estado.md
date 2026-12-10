@@ -55,6 +55,7 @@ Registro que saiu do [`CLAUDE.md`](../../CLAUDE.md) em 2026-10-16 (era a seção
   - **O manual de montagem** (`tools/docs/assembly_manual.py`) é da caixa de 2026-10-26 e quebra com a nova (`CHANFRO_Y`): refazer ou aposentar, decisão do dono; a montagem de hoje está no 13.
   - **A documentação com a caixa nova:** o README, o README do hardware e o da caixa, o 13 da proposta, o 04 e o 12 mostram as vistas novas e a animação da montagem; os avisos de placa não fabricada (README, 04, 08) dizem que ela chegou, e o chicote de seis módulos (06, docs/12) ficou marcado como o da caixa de 2026-10-26.
   - **Feito no mesmo dia, a pedido do dono:** o brilho da luz da tela segue a luz ambiente, por uma curva com rampa, e a leitura do OPT3001 passa pelo fator da janela (`CONFIG_GNSS_LIGHT_WINDOW_PERMILLE`, 1000 até ser medido); [16](../../docs/16-arquitetura-firmware.md#luz-do-display). Não testado na placa.
+  - **Feito no mesmo dia, item 2 da lista do dono:** o buzzer e o LED RGB, no serviço `signal` ([16](../../docs/16-arquitetura-firmware.md#sinais)): melodias por prioridade, o pulso e o pisca de segmento do legacy, o pisca do pareamento, o alarme do incidente e o item Som; o devicetree da placa ganhou um nó por canal. Não testado na placa. O `board_check.py` acusa a falta do `solar-charger`, que saiu do devicetree com o AEM10900 em 2026-12-09: fica para o item 4 (o solar pelo MAX17262).
   - **A seguir:** o pedido das peças de prova, pelo dono.
 - **Em aberto da fase 6:** o teste com cabo (o `$QRY` foi respondido em 2026-09-23).
 - **Ordem proposta do que falta:**
@@ -64,9 +65,9 @@ flowchart LR
     A["1 · base de execução<br/>feito: serviços, zbus, SMF, watchdog, auto-off, GNSS por UBX<br/>feito: board própria<br/>falta: esquemático e placa física"] --> B["2 · fidelidade<br/>Kalman, potência,<br/>distância, FDIR"]
     B --> C["3 · armazenamento<br/>SD, formatos, segmentos"]
     C --> D["4 · rádio<br/>BLE central, ANT+"]
-    D --> E["5 · interface<br/>feito: telas LVGL, driver da tela,<br/>thread, teclas e luz<br/>falta: mapa e segmentos, painel"]
+    D --> E["5 · interface<br/>feito: telas LVGL, driver da tela,<br/>thread, teclas, luz, mapa e segmentos,<br/>buzzer e LED RGB<br/>falta: painel"]
     E --> F["6 · comandos e USB"]
-    F --> G["7 · extras<br/>Komoot, LNS, EPO, WS2812"]
+    F --> G["7 · extras<br/>Komoot, LNS, EPO"]
 ```
 
 - **Decidido em 2026-09-26:** o receptor GNSS roda a **3,0 V no trilho do MCU** (`VCC` e `V_IO` juntos, `VIO_SEL` aberto: opção 1 da tabela 35 do manual de integração), sem tradutor de nível. O BUCK1 é de ±5 % e o projeto de 1,8 V pede ±2 %; o LDO de ±1 % custava 35 mW na bateria, a opção 1 custa 11 (57 mW no receptor em vez de 46,8; autonomia sem sol de cerca de 115 h para cerca de 97 h). O receptor deixa de ter trilho que se desliga: só dorme por `UBX-RXM-PMREQ`. Detalhes em [`hardware_gnssbike/02`](../../hardware_gnssbike/02-calculos.md#o-receptor-no-3v0-e-o-1v8-sem-carga).

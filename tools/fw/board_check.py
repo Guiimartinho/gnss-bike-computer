@@ -60,6 +60,7 @@ REQUIRED_ALIASES = [
     "backlight", "backlight-supply", "fuel-gauge0",
     "pmic", "pmic-charger", "pmic-regulators", "solar-charger",
     "watchdog0",
+    "buzzer-a", "buzzer-b", "rgb-red", "rgb-green", "rgb-blue",
 ]
 
 

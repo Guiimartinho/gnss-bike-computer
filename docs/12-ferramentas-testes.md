@@ -26,7 +26,7 @@ bash tools/fw/host_tests.sh             # tudo
 bash tools/fw/host_tests.sh -R tilt     # um conjunto
 ```
 
-São **53 conjuntos e 717 casos**, todos verdes em 2026-12-09 (`ctest`: 53/53).
+São **54 conjuntos e 784 casos**, todos verdes em 2026-12-10 (`ctest`: 54/54).
 
 | Conjunto | Código testado | Casos | O que garante |
 |---|---|---|---|
@@ -49,7 +49,8 @@ São **53 conjuntos e 717 casos**, todos verdes em 2026-12-09 (`ctest`: 53/53).
 | `test_sd_logger` | `model/sd_logger.c` | 7 | intervalo de 15 m, lote de 5 com cabeçalho CSV, **nenhuma escrita fora do buffer sem cartão** |
 | `test_ui_fmt` | `ui/ui_fmt.c` | 10 | números como o `_fmkstr` do legacy numa varredura, truncamento em `float` (0,21 vira `0.20`), negativos, limite de 100000, NaN, buffer pequeno, horas e hora desconhecida, larguras do `cadran` e do `cadranH`, valores com sinal |
 | `test_tilt` | `svc/sensors/tilt.c` | 11 | inclinação, rolagem e rumo contra leituras construídas por rotação (aerospacial, norte-leste-baixo), janela de 50 amostras, rugosidade contra o laço de `fxos.cpp:761-766`; a troca de eixos do magnetômetro (`tilt_axes_map`) com a montagem da placa nova, que dá o rumo certo e erra 90° sem ela |
-| `test_backlight` | `svc/ui/backlight.c` | 11 | luz por 10 s depois de uma tecla, nova tecla reinicia, automática com pouca luz até a luz voltar, histerese entre 20 e 50 lux, desligada pelo menu, volta do contador de 32 bits |
+| `test_backlight` | `svc/ui/backlight.c` | 29 | luz por 10 s depois de uma tecla, nova tecla reinicia, automática com pouca luz até a luz voltar, histerese entre 20 e 50 lux, desligada pelo menu, volta do contador de 32 bits; a curva do brilho pela luz ambiente, a leitura filtrada, a rampa e o passo atrasado |
+| `test_annunciator` | `svc/signal/annunciator.c` | 49 | o pulso do LED passo a passo contra o `notifications_tasks()` do legacy (4, 16, 36, 64 ... 0), o pulso fraco descartado, o pisca de segmento (1 passo em 9 a −5 %, mais rápido perto do recorde, só depois de 7 s e dentro de 10 %), cada melodia nota a nota, a prioridade entre melodias, o som desligado, a contagem e a sirene do incidente, o pisca do pareamento, o desligamento, a espera até a próxima mudança, o atraso e a volta do relógio de 32 bits |
 | `test_max17262` | `modules/gnss_drivers`: `max17262_regs.h` | 10 | passos da tabela 2 da ficha (78,125 µV, 156,25 µA com sinal, 1/256 %, 0,5 mAh, 5,625 s, 1/256 °C), tempo desconhecido, arredondamento da carga, `DesignCap`, `IChgTerm`, `VEmpty` (o 0xA561 de fábrica) e `ModelCfg` |
 | `test_aem10900` | `modules/gnss_drivers`: `aem10900_regs.h` | 7 | limiares de carga e de descarga da ficha (0x32 é 4,05 V, 0x2D é 3,04 V, passos de 56,25 mV, mínimos de 2,70 V e 2,51 V), tensão da bateria (4,8 V em 256 passos), energia do APM (`POWER << OFFSET`, além de 32 bits) e potência em µW sem calibração |
 | `test_ubx_m10` | `modules/gnss_drivers`: `ubx_m10.c` | 24 | quadros UBX com o checksum de Fletcher, `UBX-CFG-VALSET` de uma chave e de um lote (`ubx_m10_valset_many()`, usado nos sinais de L5 do F10) e `VALGET` (tamanho do valor pelos bits 30 a 28 da chave, camadas RAM e BBR), `UBX-RXM-PMREQ` com backup e force, `UBX-CFG-RST` de partida fria, e a leitura do `UBX-NAV-PVT` (92 B, Nancy, bits de `valid`, psmState, rumo negativo) e do `UBX-NAV-SAT` (truncado e com elevação negativa); os vetores vêm de uma implementação independente das seções das fichas do F10 SPG 6.00 e do M10 SPG 5.30 |

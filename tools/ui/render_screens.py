@@ -71,7 +71,7 @@ CAPTIONS = {
     "20_sensores": "Sensores",
     "21_parear": "Parear",
     "22_valor": "Editar valor",
-    "23_tela_luz": "Tela e luz",
+    "23_tela_luz": "Tela, luz e som",
     "24_formatar": "Formatar",
     "25_energia": "Energia",
     "26_usb": "Modo USB",

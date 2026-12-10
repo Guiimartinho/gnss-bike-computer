@@ -90,6 +90,7 @@ Prioridade no Zephyr: número menor ganha. Pilhas medidas (ver [Pilhas](#pilhas)
 | `model` | `src/svc/model/model_svc.c` | 5 | 4096 B | caixa de entrada; ao menos 1 vez por segundo | o único escritor do modelo: `attitude` e o Kalman, segmentos, zonas, percurso, máquina de modos; publica o retrato da tela e o ponto do log |
 | `gnss` | `src/svc/gnss/gnss_svc.c`, `gnss_power.c` | 6 | 2048 B | caixa de entrada | máquina de energia do receptor (backup, aquisição, rastreio; LEAP e plena só com o M10), configura o receptor por UBX, publica a época e segue o modo e o desligamento |
 | `radio` | `src/svc/radio/radio_svc.c` | 6 | 3072 B | caixa de entrada | sobe o ANT (com `ANT=1`) e o BLE, liga os clientes aos canais, atualiza o nível da bateria no BLE |
+| `signal` | `src/svc/signal/signal_svc.c`, `annunciator.c` (só onde há os apelidos do buzzer e do LED: a placa do projeto) | 6 | 1792 B | caixa de entrada; o próximo passo de 50 ms do LED ou o fim da nota | toca as melodias no buzzer e acende o LED RGB pelos sinais, pelas notificações e pelo retrato do modelo ([16](16-arquitetura-firmware.md#sinais)) |
 | `ui` | `src/svc/ui/ui_svc.c` | 7 | 6144 B | caixa de entrada, o próximo timer do LVGL; ao menos 1 vez por segundo | a única que chama o LVGL: telas do retrato, teclas, notificações, telas de USB e de desligamento, luz e COM; o driver manda ao painel só as linhas que mudaram |
 | `storage` | `src/svc/storage/storage_svc.c` | 8 | 3584 B | caixa de entrada | monta o cartão, carrega segmentos, lista percursos, grava o log de atividade |
 | `usb` | `src/svc/usb/usb_svc.c` (só no alvo com pilha USB) | 8 | 2048 B | caixa de entrada; tique de 1 s | liga o USB quando o cabo entra: porta serial com os comandos do legacy e, no modo USB, o disco do ciclista no PC; a interrupção do CDC só enfileira bytes |
@@ -122,11 +123,12 @@ Cada serviço tem uma **caixa de entrada**, uma `k_msgq` estática que um listen
 | `chan_system_state` | Partida, Ligado, MSC, Desligando, Desligado | energia | todos |
 | `chan_mode` | modo em vigor | modelo | energia, GNSS, interface |
 | `chan_shutdown_ack` | um serviço terminou a sua parte do desligamento | serviços | energia, interface (progresso na tela) |
-| `chan_notif` | notificação da tela | qualquer um | interface |
+| `chan_notif` | notificação da tela, com o sinal que toca | qualquer um | interface, sinais |
+| `chan_signal` | um sinal sem texto (`enum app_signal`): segmento começou, terminou à frente ou atrás | modelo | sinais |
 | `chan_log_point` | um ponto do log por época | modelo | armazenamento |
 | `chan_input` | tecla e tipo de toque | callback das teclas, na thread da entrada | interface |
 | `chan_storage_info` | cartão montado, segmentos carregados, percursos | armazenamento | modelo |
-| `chan_model_state` | o retrato da tela (`ui_model_t`, [18](18-interface-telas.md#implementação)) | modelo | interface |
+| `chan_model_state` | o retrato da tela (`ui_model_t`, [18](18-interface-telas.md#implementação)) | modelo | interface, sinais |
 | `chan_dfu` | fase e porcentagem da atualização por BLE ([07](07-radio-ant-ble.md#atualização-por-ble-dfu)) | rádio | interface |
 
 As mensagens estão em `zephyr_app/include/app/app_events.h`, em C sem tipos do Zephyr.
@@ -144,7 +146,7 @@ O desligamento automático é o do legacy (`legacy/source/scheduling/power_sched
 
 ## Watchdog
 
-O `task_wdt` do Zephyr dá a cada thread de serviço o seu canal de 4 s, o tempo do WDT do legacy (que tinha um canal só, alimentado pelo `boucle` e pelo LCD). São 8 canais em uso, um por serviço, de 10 reservados (`CONFIG_TASK_WDT_CHANNELS=10`); o WDT do nRF fica por trás e pega um travamento em que nem o timer do kernel roda.
+O `task_wdt` do Zephyr dá a cada thread de serviço o seu canal de 4 s, o tempo do WDT do legacy (que tinha um canal só, alimentado pelo `boucle` e pelo LCD). São 9 canais em uso na placa do projeto (8 no DK, sem o serviço de sinais), um por serviço, de 10 reservados (`CONFIG_TASK_WDT_CHANNELS=10`); o WDT do nRF fica por trás e pega um travamento em que nem o timer do kernel roda.
 
 - Cada thread alimenta o seu canal antes de cada espera na caixa, e a espera dura no máximo 1 s: um serviço preso num evento por mais de 4 s reinicia o aparelho, com o nome dele no log (`LOG_PANIC` no expirar).
 - O armazenamento carrega os segmentos antes de criar o seu canal, porque a carga pode passar de 4 s com muitos arquivos no cartão.
@@ -164,6 +166,7 @@ flowchart LR
     SS -->|"baro, imu, mag"| MOD
     RS -->|"ext_sensor, link_status"| MOD
     MOD -->|"model_state"| UI["ui_svc<br/>LVGL e luz"]
+    MOD -->|"signal, notif, model_state"| SG["signal_svc<br/>buzzer e LED RGB"]
     KEY["botões<br/>gpio-keys e longpress"] -->|"input"| UI
     UI -->|"system_cmd"| MOD
     UI --> DRVM["driver memlcd<br/>quantiza e manda<br/>as linhas que mudaram"]
@@ -191,6 +194,7 @@ Medidas com `CONFIG_STACK_USAGE=y` (arquivos `.su` do GCC) em 2026-09-19, no bui
 | `power` | `power_thread` 40 + `read_gauge` 64 + bateria crítica pela máquina de sistema (`smf_set_state` 64, `shutdown_entry` 16) + publicação no zbus (`app_publish` 56, `zbus_chan_pub` 56, `_zbus_vded_exec` 104, listener até 80, `app_inbox_put` 56) + log (~0,3 KB); a leitura I2C do medidor fica em ~0,3 KB | ~1,1 KB | 3072 B | ~1,9 KB |
 | `gnss` | `gnss_thread` 136 + `apply` 24 + `ublox_m10_configure` 24 + `valset` 32 + `ubx_m10_valset` 48 + `run_script` 32 + `modem_ubx_run_script` 40, ou a publicação no zbus (`zbus_chan_pub` 56, `_zbus_vded_exec` 104, listener até 80, `app_inbox_put` 56) + log | ~0,6 KB | 2048 B | ~1,4 KB |
 | `ui` | `ui_thread` 136 + `lv_timer_handler` 40 + `lv_display_refr_timer` 144 + `refr_area` 88 + 4 níveis da árvore de objetos × (`lv_obj_refr` 272 + `lv_obj_redraw` 352) + evento de desenho ~0,3 KB + arco (`ui_draw_disc` 200, `lv_draw_arc` 128, `lv_draw_sw_arc` 600, máscara e mistura ~0,4 KB) | ~4,7 KB | 6144 B | ~1,4 KB |
+| `signal` (placa do projeto, 2026-12-10) | `z_thread_entry` 8 + `signal_thread` 48 + `apply` 56 + `LOG_WRN` diferido 240 (`z_impl_z_log_msg_static_create` 136 + `cbvprintf_package` 104); o PWM (`pwm_set` 64 + `pwm_nrfx_set_cycles` 32 + nrfx ~40) fica abaixo | ~0,5 KB | 1792 B | ~1,3 KB |
 | entrada | `input_thread` 40 + `ui_keys_cb` 16 + publicação no zbus (`zbus_chan_pub` 56, `ui_listener` 80, `app_inbox_put` 56) + log | ~0,9 KB | 2048 B | ~1,1 KB |
 | workqueue do sistema | VCOM serial da V3: `com_work_handler` 16 + `send_mode` 32 + `spi_nrfx_transceive` 128 + `nrfx_spim_xfer` 40 + espera + log; no nRF54LM20, os eventos do nPM1300: `work_callback` 104 + leitura I2C + `pmic_event` 16 + `app_inbox_put` 56 + log, ~0,7 KB | ~1,0 KB | 2048 B | ~1,0 KB |
 | workqueue do modem | UBX no nRF54LM20 (`modem_ubx_process_handler` 48 + `pvt_handler` 144 + `ubx_m10_parse_pvt` 16 + `gnss_publish_data` 24 + `gnss_data_cb` 64 + `app_inbox_put`), ou os satélites, que publicam no zbus de lá (`sat_handler` 40, `zbus_chan_pub` 56, `_zbus_vded_exec` 104, listener até 80); com NMEA, `modem_chat_process_handler` 64 e `gnss_nmea0183_parse_rmc` | ~0,7 KB | 2048 B | ~1,3 KB |
@@ -339,6 +343,8 @@ São três alvos:
 | `fuel-gauge0` | energia | MAX17262 (`adi,max17262`) em 0x36 no `i2c24` (SDA P1.11, o pino das amostras da Nordic para o nPM1300 EK, e SCL P1.14, pino de clock) | — (o STC3100 não tem driver no Zephyr) |
 | `pmic`, `pmic-charger`, `pmic-regulators` | energia | nPM1300 em 0x6B no `i2c24`, interrupção do GPIO3 em P0.04 | — |
 | `backlight-supply` | interface | LDO2 do nPM1300 em 3,3 V (3V3BL) | — |
+| `buzzer-a`, `buzzer-b` | sinais | — (só na placa do projeto: canais 0 e 1 do `pwm21`, P1.25 e P1.28, o B invertido) | — |
+| `rgb-red`, `rgb-green`, `rgb-blue` | sinais | — (só na placa do projeto: canais 0 a 2 do `pwm22`, P1.16, P1.19 e P1.22) | — |
 | `solar-charger` | energia | AEM10900 (`e-peas,aem10900`) em 0x41 no `i2c24` | — |
 
 - O nRF52840 DK não tem leitura de bateria: o STC3100 da V3 não tem driver no Zephyr. A V3 existe só como esquema.

@@ -499,6 +499,7 @@ static void fill_settings(const struct model_ctx *ctx, ui_model_t *m)
      * receiver of the board actually does (docs/16, GNSS) */
     m->settings.gnss_leap = (ctx->fix.mode == (uint8_t)APP_GNSS_MODE_LEAP);
     m->settings.light_auto = true;     /* the ui service puts its preference over it */
+    m->settings.sound = true;          /* and this one */
     m->settings.solar_limit_mv = ctx->power.solar_limit_mv;
 
     m->routes.n = (ctx->storage.nroutes < UI_ROUTE_LIST_MAX) ? ctx->storage.nroutes

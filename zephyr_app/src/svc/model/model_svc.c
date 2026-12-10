@@ -171,10 +171,10 @@ static void mode_op_refused(enum app_mode wanted, enum mode_refusal why, void *u
     /* the rider is told why the key did nothing, instead of nothing happening */
     switch (why) {
     case MODE_REFUSED_NO_ROUTE:
-        app_notify("MODO", "Carregue um percurso", NULL, false, 0U);
+        app_notify("MODO", "Carregue um percurso", NULL, false, 0U, APP_SIG_BAD);
         break;
     case MODE_REFUSED_RECORDING:
-        app_notify("MODO", "Termine o pedal antes", NULL, false, 0U);
+        app_notify("MODO", "Termine o pedal antes", NULL, false, 0U, APP_SIG_BAD);
         break;
     default:
         break;      /* the same mode, or one that does not exist: stay quiet */
@@ -299,7 +299,7 @@ static void load_selected_workout(int32_t index)
     (void)snprintf(path, sizeof(path), "/SD:/%s", ctx.storage.workout[index]);
     fs_file_t_init(&f);
     if (fs_open(&f, path, FS_O_READ) != 0) {
-        app_notify("Treino", "Arquivo nao abriu", NULL, false, 0U);
+        app_notify("Treino", "Arquivo nao abriu", NULL, false, 0U, APP_SIG_BAD);
         return;
     }
 
@@ -334,13 +334,13 @@ static void load_selected_workout(int32_t index)
 
     if (!ok || !workout_parse_end(&ctx.wk)) {
         workout_init(&ctx.wk);
-        app_notify("Treino", "Arquivo invalido", NULL, false, 0U);
+        app_notify("Treino", "Arquivo invalido", NULL, false, 0U, APP_SIG_BAD);
         return;
     }
 
     ctx.wk_sel = index;
     LOG_INF("workout %s loaded, %u steps", workout_name(&ctx.wk), workout_steps(&ctx.wk));
-    app_notify("Treino", workout_name(&ctx.wk), NULL, true, 0U);
+    app_notify("Treino", workout_name(&ctx.wk), NULL, true, 0U, APP_SIG_INFO);
     publish_state();
 }
 
@@ -360,14 +360,14 @@ static void run_workout(const attitude_t *att, uint32_t ride_s)
     enum wk_event ev = workout_update(&ctx.wk, ride_s, att->dist);
 
     if (ev == WK_EVENT_DONE) {
-        app_notify("Treino", "Terminado", NULL, true, 0U);
+        app_notify("Treino", "Terminado", NULL, true, 0U, APP_SIG_GOOD);
         (void)ble_fec_client_set_target_power(0U);
         return;
     }
     if (ev == WK_EVENT_STEP) {
         const struct workout_step *st = workout_current(&ctx.wk);
 
-        app_notify("Treino", (st != NULL) ? st->label : NULL, NULL, true, 0U);
+        app_notify("Treino", (st != NULL) ? st->label : NULL, NULL, true, 0U, APP_SIG_INFO);
     }
 
     if (mode_fsm_is_outdoor(&ctx.fsm)) {
@@ -395,7 +395,7 @@ static void load_selected_route(void)
 
     if (parcours_load(path) != APP_OK) {
         LOG_WRN("route %s did not load", path);
-        app_notify("PRC", "Percurso nao abriu", NULL, false, 0U);
+        app_notify("PRC", "Percurso nao abriu", NULL, false, 0U, APP_SIG_BAD);
         /*
          * A failed load may have taken the route that was there with it, so
          * the machine hears the truth and not an assumption: with no route
@@ -530,7 +530,7 @@ static void on_fix(const struct app_gnss_fix *f)
                 (void)snprintf(what, sizeof(what), "%.1f km a %.0f%%",
                                (double)(climb_length(c) / 1000.0f), (double)climb_grade(c));
                 (void)snprintf(how, sizeof(how), "%d m", (int)climb_gain(c));
-                app_notify("Subida", what, how, false, 0U);
+                app_notify("Subida", what, how, false, 0U, APP_SIG_INFO);
             }
         }
     } else if (ctx.climb.on_climb) {
@@ -542,7 +542,7 @@ static void on_fix(const struct app_gnss_fix *f)
 
     if (attitude_take_fdir_notice()) {
         /* the legacy shows "FDIR / Attitude restored" (`Attitude.cpp:410`) */
-        app_notify("FDIR", "Atitude restaurada", NULL, true, 0U);
+        app_notify("FDIR", "Atitude restaurada", NULL, true, 0U, APP_SIG_NONE);
     }
 
     /* one log point per epoch; the storage keeps one per 15 m (sd_logger) */
@@ -637,6 +637,19 @@ static void on_ext(const struct app_ext_sensor *e)
  * Not a safety device: what it is and what it is not, in
  * `model/incident.h`. The rider is warned and can always say no.
  */
+/** A segment starts or ends (segment.c calls it in this thread): the buzzer and the LED */
+static void on_segment(const segment_t *seg)
+{
+    if (seg->status == SEG_START) {
+        app_signal(APP_SIG_SEG_START);
+    } else if (seg->status == SEG_FIN) {
+        /* ahead only above zero (legacy BoucleCRS.cpp:140-149) */
+        app_signal((seg->advance > 0.0f) ? APP_SIG_SEG_AHEAD : APP_SIG_SEG_BEHIND);
+    } else {
+        /* no other change is told */
+    }
+}
+
 static void on_incident(const struct app_imu *imu)
 {
     attitude_t att;
@@ -648,14 +661,14 @@ static void on_incident(const struct app_imu *imu)
 
     switch (incident_update(&ctx.inc, &s, MODEL_STATE_PERIOD_MS)) {
     case INCIDENT_EVENT_ALARM:
-        app_notify("ALARME", "A bicicleta se moveu", NULL, true, 0U);
+        app_notify("ALARME", "A bicicleta se moveu", NULL, true, 0U, APP_SIG_NONE);
         break;
     case INCIDENT_EVENT_COUNTING:
-        app_notify("QUEDA?", "Toque para cancelar", NULL, true, 0U);
+        app_notify("QUEDA?", "Toque para cancelar", NULL, true, 0U, APP_SIG_NONE);
         break;
     case INCIDENT_EVENT_CRASH:
         /* the phone is told by the radio service, which reads the model */
-        app_notify("QUEDA", "Sem resposta", NULL, true, 0U);
+        app_notify("QUEDA", "Sem resposta", NULL, true, 0U, APP_SIG_NONE);
         break;
     default:
         break;
@@ -781,7 +794,7 @@ static void run_alerts(const attitude_t *att, const loc_data_t *loc, uint32_t no
 
     for (unsigned int i = 0U; (fired != 0U) && (i < ALERT_COUNT); i++) {
         if ((fired & (1U << i)) != 0U) {
-            app_notify("Alerta", alert_text[i], NULL, false, 0U);
+            app_notify("Alerta", alert_text[i], NULL, false, 0U, APP_SIG_WARN);
         }
     }
 }
@@ -829,7 +842,7 @@ static void update_activity(const attitude_t *att, const loc_data_t *loc)
     }
 
     if (ev == ACTIVITY_EVENT_LAP) {
-        app_notify("Volta", NULL, NULL, false, 0U);
+        app_notify("Volta", NULL, NULL, false, 0U, APP_SIG_INFO);
     }
     run_alerts(att, loc, now);
     run_workout(att, activity_ride(&act)->timer_ms / 1000U);
@@ -884,7 +897,8 @@ static void on_command(const struct app_system_cmd *cmd)
         break;
     case APP_CMD_ALARM_TOGGLE:
         incident_arm(&ctx.inc, !incident_is_armed(&ctx.inc));
-        app_notify("Alarme", incident_is_armed(&ctx.inc) ? "Armado" : "Desarmado", NULL, false, 0U);
+        app_notify("Alarme", incident_is_armed(&ctx.inc) ? "Armado" : "Desarmado", NULL, false, 0U,
+                   APP_SIG_INFO);
         break;
     case APP_CMD_KEY:
         /*
@@ -898,7 +912,7 @@ static void on_command(const struct app_system_cmd *cmd)
     case APP_CMD_LAP:
         if (activity_lap_now(&act)) {
             publish_activity(ACTIVITY_EVENT_LAP, false);
-            app_notify("Volta", NULL, NULL, false, 0U);
+            app_notify("Volta", NULL, NULL, false, 0U, APP_SIG_INFO);
         }
         break;
     case APP_CMD_ZOOM:
@@ -1151,6 +1165,7 @@ void model_svc_init(void)
     }
     /* before the storage thread loads the segments into these modules */
     (void)segment_init();
+    (void)segment_register_callback(on_segment);
     (void)parcours_init();
 }
 

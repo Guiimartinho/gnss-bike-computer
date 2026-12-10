@@ -254,10 +254,10 @@ static void on_battery_event(battery_event_t ev)
 {
     if (ev == BATTERY_EV_LOW) {
         LOG_WRN("battery low: %u %%", status.pct);
-        app_notify("Bateria", "Carga baixa", "10%", false, 0U);
+        app_notify("Bateria", "Carga baixa", "10%", false, 0U, APP_SIG_WARN);
     } else if (ev == BATTERY_EV_CRITICAL) {
         LOG_WRN("battery at its end");
-        app_notify("Bateria", "No fim: desligando", "0%", false, 0U);
+        app_notify("Bateria", "No fim: desligando", "0%", false, 0U, APP_SIG_WARN);
         sys_fsm_event(&fsm, SYS_EV_BATT_CRITICAL, 0);
     } else {
         /* nothing to say */
@@ -272,10 +272,10 @@ static void on_charge_change(charge_state_t now)
 {
     if (now == CHARGE_THERMAL_PAUSE) {
         LOG_WRN("charging paused: cell or die temperature");
-        app_notify("Carga", "Pausada: temperatura", NULL, false, 0U);
+        app_notify("Carga", "Pausada: temperatura", NULL, false, 0U, APP_SIG_WARN);
     } else if (now == CHARGE_FAULT) {
         LOG_ERR("charger error");
-        app_notify("Carga", "Erro no carregador", NULL, false, 0U);
+        app_notify("Carga", "Erro no carregador", NULL, false, 0U, APP_SIG_WARN);
     } else {
         LOG_INF("charge state %u", (unsigned int)now);
     }

@@ -212,7 +212,7 @@ static bool apply(enum gnss_power_action action)
     case GNSS_POWER_ACTION_RESET:
         /* the legacy warned here too (`legacy/source/sensors/GPSMGMT.cpp:157`) */
         LOG_ERR("receiver quiet for %u s: pulling its reset", GNSS_POWER_RESET_MS / 1000U);
-        app_notify("GNSS", "Reiniciando o receptor", NULL, false, 0U);
+        app_notify("GNSS", "Reiniciando o receptor", NULL, false, 0U, APP_SIG_NONE);
         err = ublox_m10_hw_reset(m10);
         if (err == -ENOTSUP) {
             /* without the pin, UBX-CFG-RST is what there is */

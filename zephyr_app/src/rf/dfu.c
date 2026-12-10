@@ -72,7 +72,7 @@ static enum mgmt_cb_return dfu_callback(uint32_t event, enum mgmt_cb_return prev
                     conditions.battery_pct);
             dfu_state_stopped(&state, false);
             publish();
-            app_notify("DFU", "Atualizacao recusada", NULL, false, 0U);
+            app_notify("DFU", "Atualizacao recusada", NULL, false, 0U, APP_SIG_BAD);
             *rc = MGMT_ERR_EACCESSDENIED;
 
             return MGMT_CB_ERROR_RC;
@@ -95,14 +95,14 @@ static enum mgmt_cb_return dfu_callback(uint32_t event, enum mgmt_cb_return prev
         LOG_INF("update started");
         dfu_state_started(&state);
         publish();
-        app_notify("DFU", "Atualizando", NULL, true, 0U);
+        app_notify("DFU", "Atualizando", NULL, true, 0U, APP_SIG_NONE);
         break;
 
     case MGMT_EVT_OP_IMG_MGMT_DFU_PENDING:
         LOG_INF("update image in place");
         dfu_state_pending(&state);
         publish();
-        app_notify("DFU", "Reinicie para aplicar", NULL, true, 0U);
+        app_notify("DFU", "Reinicie para aplicar", NULL, true, 0U, APP_SIG_INFO);
         break;
 
     case MGMT_EVT_OP_IMG_MGMT_DFU_STOPPED:
@@ -144,7 +144,7 @@ app_err_t rf_dfu_init(void)
             return APP_ERR_IO;
         }
         LOG_INF("running image confirmed");
-        app_notify("DFU", "Firmware atualizado", NULL, true, 0U);
+        app_notify("DFU", "Firmware atualizado", NULL, true, 0U, APP_SIG_GOOD);
     }
 
     return APP_OK;

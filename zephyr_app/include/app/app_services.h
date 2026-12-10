@@ -12,6 +12,7 @@
 /** Model modules (attitude, segments, route, zones), before any thread starts */
 void model_svc_init(void);
 
+void signal_svc_start(void);
 void storage_svc_start(void);
 void power_svc_start(void);
 void sensors_svc_start(void);

@@ -97,7 +97,8 @@ static enum mgmt_cb_return file_callback(uint32_t event, enum mgmt_cb_return pre
         wrote_something = false;
         LOG_INF("file %s arrived", last_name);
         (void)app_publish(&chan_system_cmd, &cmd);
-        app_notify((kind == FILE_KIND_ROUTE) ? "PRC" : "SEG", "Recebido", last_name, true, 0U);
+        app_notify((kind == FILE_KIND_ROUTE) ? "PRC" : "SEG", "Recebido", last_name, true, 0U,
+                   APP_SIG_GOOD);
     }
 
     return MGMT_CB_OK;

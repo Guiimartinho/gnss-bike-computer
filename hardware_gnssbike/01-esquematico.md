@@ -633,11 +633,11 @@ justamente quando o `VSYS` está alto.
   e o Same Sky não foi conferido contra a faixa de 1 a 2 kΩ que a Murata
   pedia.
 
-> [!CAUTION]
-> **Nem o buzzer nem o LED RGB têm firmware, e o devicetree só declara um
-> canal de cada.** O `rgb_pwm` e o `buzzer_pwm` apontam para o canal 0 do
-> seu PWM, os dois com `PWM_POLARITY_NORMAL`, e **nada em
-> `zephyr_app/src/` menciona buzzer ou LED**. Como está, das três cores só
-> a primeira acenderia, e a contrafase que dá os 6 Vpp **não existe**. O
-> `pinctrl` já traz os cinco pinos; o que falta é o segundo canal em cada
-> nó, com polaridade invertida no buzzer, e o código que os aciona.
+> [!NOTE]
+> **Desde 2026-12-10, o buzzer e o LED RGB têm canais e firmware.** O
+> devicetree declara um nó por canal: `buzzer_a_pwm` e `buzzer_b_pwm` nos
+> canais 0 e 1 do `pwm21`, o B com polaridade invertida, que fazem a
+> contrafase dos 6 Vpp, e `rgb_red_pwm`, `rgb_green_pwm` e `rgb_blue_pwm`
+> nos canais 0 a 2 do `pwm22`. O serviço de sinais os aciona
+> ([16](../docs/16-arquitetura-firmware.md#sinais)). Não testado na placa:
+> volume, tons e brilho se acertam na bancada.

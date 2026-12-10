@@ -59,6 +59,8 @@ target_sources(app PRIVATE
     src/svc/storage/storage_svc.c
     src/svc/model/model_svc.c
     src/svc/model/model_ui.c
+    src/svc/signal/annunciator.c
+    src/svc/signal/signal_svc.c
     src/svc/ui/backlight.c
     src/svc/ui/ui_input.c
     src/svc/ui/ui_svc.c

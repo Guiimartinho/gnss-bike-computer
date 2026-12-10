@@ -141,6 +141,7 @@ gnss_add_test(test_sd_logger SOURCES model/sd_logger.c SUPPORT host_kernel.c hos
 gnss_add_test(test_ui_fmt SOURCES ui/ui_fmt.c)
 gnss_add_test(test_tilt SOURCES svc/sensors/tilt.c)
 gnss_add_test(test_backlight SOURCES svc/ui/backlight.c)
+gnss_add_test(test_annunciator SOURCES svc/signal/annunciator.c)
 # The display driver lives in a Zephyr module next to src/
 gnss_add_test(test_memlcd SOURCES ../modules/gnss_drivers/drivers/display/memlcd_frame.c)
 gnss_add_test(test_max17262)

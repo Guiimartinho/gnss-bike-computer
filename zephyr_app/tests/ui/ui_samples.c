@@ -268,6 +268,7 @@ void ui_sample_ride(ui_model_t *m)
     m->settings.weight_kg = 72U;
     m->settings.gnss_leap = true;
     m->settings.light_auto = true;
+    m->settings.sound = true;
     m->settings.solar_limit_mv = 3900U;
 
     m->debug.seg_loaded = 12U;

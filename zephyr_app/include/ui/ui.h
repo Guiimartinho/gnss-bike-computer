@@ -131,7 +131,8 @@ typedef enum {
      * value travel in one argument: `(id << 16) | value`, and a value of
      * zero turns the alert off.
      */
-    UI_ACT_SET_ALERT
+    UI_ACT_SET_ALERT,
+    UI_ACT_SOUND_TOGGLE     /**< sounds of the buzzer on or off */
 } ui_action_t;
 
 typedef void (*ui_action_cb_t)(ui_action_t action, int32_t arg, void *user);

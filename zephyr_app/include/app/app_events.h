@@ -324,13 +324,38 @@ struct app_shutdown_ack {
     uint8_t svc;                /**< enum app_svc_id */
 };
 
+/**
+ * What the buzzer and the RGB LED tell the rider (svc/annunciator.h). A
+ * notification carries one, and chan_signal carries the ones that come
+ * without a message on the screen. The sounds follow the rider's choice in
+ * the menu; the lights and the alarms of the incident do not.
+ */
+enum app_signal {
+    APP_SIG_NONE = 0,           /**< silent: progress and debug messages */
+    APP_SIG_INFO,               /**< one short beep: something new on the screen */
+    APP_SIG_GOOD,               /**< two rising notes: done, accepted */
+    APP_SIG_BAD,                /**< two falling notes: refused, failed */
+    APP_SIG_WARN,               /**< three beeps: an alert of the rider, the battery */
+    APP_SIG_CALL,               /**< a ring: a phone call */
+    APP_SIG_SEG_START,          /**< a segment starts: one beep */
+    APP_SIG_SEG_AHEAD,          /**< a segment ends ahead of the record: green pulse, rising notes */
+    APP_SIG_SEG_BEHIND,         /**< a segment ends behind it: red pulse, falling notes */
+    APP_SIG_COUNT
+};
+
 /** Channel notif: a notification for the screen (legacy Vue::addNotif) */
 struct app_notif {
     char title[16];
     char text[32];
     char value[16];
     bool good;
+    uint8_t sig;                /**< enum app_signal: what it sounds like */
     uint16_t duration_ms;       /**< 0: the interface default */
+};
+
+/** Channel signal: a signal with nothing to show on the screen */
+struct app_signal_msg {
+    uint8_t sig;                /**< enum app_signal */
 };
 
 /** Channel log_point: one model snapshot for the activity log, per epoch */

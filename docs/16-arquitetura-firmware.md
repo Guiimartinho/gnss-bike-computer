@@ -97,11 +97,12 @@ Os módulos do modelo que não estavam no plano de 2026-09-18 e entraram depois,
 | Rádio | BLE central (sensores e celular), ANT+ (HRM, BSC, FE-C), pareamento, religação | dados de cada sensor, estado de cada ligação | nRF54LM20A |
 | Armazenamento | FatFs, formatos do legacy, lotes de gravação, carga de segmentos, percursos e treinos, comandos `$LOC`, `$DWN`, `$QRY` | resultados de carga, estado do armazenamento | flash NOR **MX25R6435F** de 8 MB soldada, sozinha no `spi00` (CS P2.05, 8 MHz), com `zephyr,flash-disk` montado em `/SD:` |
 | USB | porta serial dos comandos (CDC ACM) e o disco do ciclista no PC (MSC) | estado da conexão | USBHS do nRF54LM20A |
+| Sinais | o buzzer e o LED RGB: melodias por prioridade, o pulso e o pisca de segmento do legacy, o pisca do pareamento e o alarme do incidente ([Sinais](#sinais)) | nada | buzzer piezo em contrafase no `pwm21`, LED RGB no `pwm22` |
 | Configurações | FTP, peso, sensores pareados, campos das telas, calibração do magnetômetro | mudanças de configuração | ZMS no RRAM |
 
 ## Threads
 
-Prioridade no Zephyr: número menor ganha. São **8** threads da aplicação, uma por serviço; os valores abaixo são os que estão no código (`APP_PRIO_*` em `include/app/app_svc.h` e o `K_THREAD_DEFINE` de cada serviço). A regra do projeto pede medir com `CONFIG_STACK_USAGE` e deixar 1 KB de folga: as oito foram medidas assim e todas passam da folga ([05](05-arquitetura-zephyr.md#pilhas)). Medida no build, não na placa.
+Prioridade no Zephyr: número menor ganha. São **9** threads da aplicação na placa do projeto, uma por serviço (8 no DK, onde o serviço de sinais compila vazio); os valores abaixo são os que estão no código (`APP_PRIO_*` em `include/app/app_svc.h` e o `K_THREAD_DEFINE` de cada serviço). A regra do projeto pede medir com `CONFIG_STACK_USAGE` e deixar 1 KB de folga: as nove foram medidas assim e todas passam da folga ([05](05-arquitetura-zephyr.md#pilhas)). Medida no build, não na placa.
 
 | Thread | Prioridade | Pilha | Acorda com | Faz |
 |---|---|---|---|---|
@@ -109,6 +110,7 @@ Prioridade no Zephyr: número menor ganha. São **8** threads da aplicação, um
 | `model` | 5 | 4096 B | qualquer evento que o modelo assina | o ciclo do modo (a `main_loop` do port antigo), a única que escreve o modelo; publica uma cópia do estado por época |
 | `gnss` | 6 | 2048 B | quadros UBX do receptor e pedidos da máquina de energia | configura o receptor, manda comando e espera resposta fora do workqueue do modem |
 | `radio` | 6 | 3072 B | eventos do BT e do ANT, timers de religação | máquinas de estado de cada sensor, conversão em eventos |
+| `signal` | 6 | 1792 B | sinal, notificação, retrato do modelo; o passo de 50 ms do LED e o fim de cada nota | toca as melodias e acende o LED RGB ([Sinais](#sinais)) |
 | `ui` | 7 | 6144 B | cópia nova do modelo, botão, notificação, timer do LVGL | compõe e envia a tela, menu, luz |
 | `storage` | 8 | 3584 B | lote de gravação, pedido de carga, comando | FatFs e comandos |
 | `usb` | 8 | 2048 B | interrupção do CDC ACM e mudança de modo | porta serial dos comandos e disco MSC |
@@ -118,7 +120,7 @@ Ficam por conta do Zephyr e do NCS: as threads do BT host e do MPSL, as do `sdk-
 
 ## Eventos
 
-O zbus passa mensagens por canais com cópia: quem publica não espera quem lê, e quem lê recebe um retrato consistente, sem a trava que a interface antiga usava (`model_lock()`). No código, cada serviço tem uma caixa de entrada enchida por listeners ([05](05-arquitetura-zephyr.md#eventos)), e a lista de canais cresceu para 20.
+O zbus passa mensagens por canais com cópia: quem publica não espera quem lê, e quem lê recebe um retrato consistente, sem a trava que a interface antiga usava (`model_lock()`). No código, cada serviço tem uma caixa de entrada enchida por listeners ([05](05-arquitetura-zephyr.md#eventos)), e a lista de canais cresceu para 24.
 
 | Canal | Quem publica | Quem assina | Ritmo | Conteúdo |
 |---|---|---|---|---|
@@ -130,8 +132,9 @@ O zbus passa mensagens por canais com cópia: quem publica não espera quem lê,
 | `ext_sensor` | rádio | modelo | por dado | FC e RR, potência, cadência, velocidade, rolo |
 | `phone` | rádio | modelo | por dado | posição do celular (LNS), curva do Komoot |
 | `link_status` | rádio | interface | por mudança | estado de cada sensor |
-| `model_state` | modelo | interface, armazenamento, rádio | por época | o retrato do modelo que as telas mostram |
-| `notif` | modelo, rádio, energia, armazenamento | interface | por evento | notificação com tipo e duração |
+| `model_state` | modelo | interface, armazenamento, rádio, sinais | por época | o retrato do modelo que as telas mostram |
+| `notif` | modelo, rádio, energia, armazenamento | interface, sinais | por evento | notificação com tipo, duração e o sinal que toca |
+| `signal` | modelo | sinais | por evento | um sinal sem texto: segmento começou, terminou à frente ou atrás do recorde |
 | `log_record` | modelo | armazenamento | a cada lote (5 snapshots de 15 m) | registros do log |
 | `power_status` | energia | interface, modelo | por mudança e a cada 60 s | tensão, estado de carga, fonte de carga, temperatura |
 | `system_cmd` | interface, energia, armazenamento | aplicação | por evento | trocar modo, desligar, entrar em MSC |
@@ -152,6 +155,7 @@ flowchart LR
     MOD -->|"model_state"| UI["interface"]
     MOD -->|"log_record"| ST["armazenamento"]
     MOD -->|"notif"| UI
+    MOD -->|"signal, notif"| SG["sinais<br/>buzzer e LED RGB"]
     PS["serviço de energia"] -->|"power_status"| UI
     PS -->|"power_status"| MOD
     ST --> FS[("FatFs em /SD:<br/>flash NOR MX25R6435F")]
@@ -397,6 +401,51 @@ Nova: a V3 não tem luz. O OPT3001 decide "pouca luz", com histerese para não p
 
 A placa e a caixa não mudaram: o PWM do `Q401` aceita qualquer nível, e a janela já fica sobre o sensor. A curva, a rampa e o fator são pontos de partida para a bancada; o `test_backlight` tem 29 casos, e nada disso foi testado na placa.
 
+### Sinais
+
+O buzzer e o LED RGB são novos: a V3 tinha só o NeoPixel, e nenhum som. O serviço `signal` (`src/svc/signal/`) tem thread própria, que dorme até o próximo passo do LED ou o fim da nota que toca; a lógica fica em `annunciator.c`, sem Zephyr, testada no PC (`test_annunciator`). Ele escuta o canal `signal` (o fim de um segmento, que o modelo manda pelo callback de `segment.c`), o `notif` (cada notificação diz o sinal que toca) e o `model_state` (o incidente, o pareamento e o pace do primeiro segmento).
+
+```mermaid
+stateDiagram-v2
+    [*] --> Silencio
+    Silencio --> Melodia: sinal com som
+    Melodia --> Melodia: sinal de prioridade igual ou maior
+    Melodia --> Silencio: fim da melodia ou som desligado
+    Silencio --> Alarme: queda ou alarme da bicicleta
+    Melodia --> Alarme: queda ou alarme da bicicleta
+    Alarme --> Silencio: incidente resolvido
+    Silencio --> Desligado: Desligando
+    Melodia --> Desligado: Desligando
+    Alarme --> Desligado: Desligando
+    note right of Alarme
+        toca com o som desligado
+        e nada o interrompe
+    end note
+```
+
+| Sinal | Quem manda | Som (4 kHz, a ressonância do buzzer, e 2,67 kHz) | LED |
+|---|---|---|---|
+| `APP_SIG_INFO` | celular, treino carregado e passo do treino, volta, subida, alarme armado | um bipe agudo de 80 ms | — |
+| `APP_SIG_GOOD` | atualização concluída, arquivo recebido, treino terminado | grave e agudo, subindo | — |
+| `APP_SIG_BAD` | comando recusado, atualização recusada, modo indisponível, arquivo com erro | agudo e grave, descendo | — |
+| `APP_SIG_WARN` | alertas do ciclista, bateria e carga | três bipes de 100 ms | — |
+| `APP_SIG_CALL` | ligação no celular | dois pares de bipes de 300 ms | — |
+| `APP_SIG_SEG_START` | segmento começou | o do INFO | — |
+| `APP_SIG_SEG_AHEAD` | segmento terminou à frente do recorde | o do GOOD | pulso verde |
+| `APP_SIG_SEG_BEHIND` | segmento terminou atrás | o do BAD | pulso vermelho |
+
+- **Prioridade:** o alarme do incidente (5) passa por cima de tudo; depois vêm a ligação (4), o aviso (3), o resultado, bom ou ruim (2), e a informação (1). Uma melodia começa sobre outra de prioridade igual ou menor; a de prioridade menor é descartada, sem fila. As notificações de depuração (`$DBG`), de atualização em curso, de reinício do receptor GNSS, do FDIR e do incidente não tocam nada: o incidente soa pelo retrato do modelo.
+- **Alarmes do incidente:** na contagem da queda, um bipe agudo de 100 ms por segundo; no alarme da bicicleta e na queda confirmada, a sirene, agudo e grave de 250 ms cada. O LED acende vermelho cheio nas notas agudas.
+- **Som desligado:** o item Som da tela "Tela, luz e som", guardado em `ui/prefs` (versão 2 do registro; a versão 1 é lida com o som ligado), cala as melodias e corta a que toca. O LED segue, e os alarmes do incidente tocam assim mesmo.
+- **O pulso do legacy** (`notifications_tasks()`, `legacy/source/display/notifications.c:146-228`), em passos de 50 ms: a razão sobe de 2 em 2 até 8, fica 5 passos, desce até 0, e cada cor sai como rgb × razão² / 255, com pico de 64, em 14 passos (0,7 s). Vermelho na partida; verde no fim de segmento à frente do recorde (o `SET_NEO_EVENT_BLUE` de `legacy/source/model/BoucleCRS.cpp:146` acende o verde, `rgb[1]`) e vermelho atrás. Um pulso pedido enquanto outro corre é descartado, como o `eNeoEventWeakNotify` de `notifications.c:106-131`.
+- **O pisca de segmento** (`SegmentManager::conveyLightNotification()`, `legacy/source/display/SegmentManager.cpp:43-99`): a partir de 7 s no primeiro segmento e só a até 10 % do recorde, aceso 1 passo a 0x30 e apagado de 13 passos na borda a 2 no empate (`(int)regFen()` + 1); vermelho atrás, azul à frente. Um pulso o esconde, e ele volta de onde estava.
+- **Novos, sem legacy:** o pisca azul do pareamento, 2 passos em 20 (um por segundo), por baixo do pulso e do pisca de segmento; e o vermelho do alarme, por cima de tudo.
+- **O hardware:** o buzzer passivo (Same Sky CPT-12123-81-SMT-TR, 81 dB a 4 kHz) recebe os dois canais do `pwm21` em contrafase (`buzzer-a` normal, `buzzer-b` invertido), com o período da nota e metade de ciclo; em silêncio, os dois ficam em 0 %, sem tensão sobre o piezo. Os canais de um PWM do nRF dividem o período, e por isso o `pwm21` é só do buzzer. O LED usa os três canais do `pwm22` (`rgb-red`, `rgb-green`, `rgb-blue`, a 1 kHz). Sem esses apelidos, como no DK, o serviço compila vazio.
+- **Desligamento:** no estado Desligando, o listener marca o fim e a thread cala e apaga de vez; nada volta a tocar.
+- **Thread:** prioridade 6, acima da interface, para o desenho do LVGL não esticar um bipe; 1792 B de pilha, com 1,3 KB de folga medida ([05](05-arquitetura-zephyr.md#pilhas)).
+
+Volume, tons e brilho são pontos de partida para a bancada; nada disso foi testado na placa.
+
 ## Partida e desligamento
 
 ```mermaid
@@ -498,7 +547,7 @@ O que o legacy usa e o que o `sdk-ant` oferece estão em [07](07-radio-ant-ble.m
 | `ls027` | driver próprio e LVGL, para a Sharp da lista de compras e para o JDI no mesmo conector |
 | BME280, FXOS8700, STC3100 | BMP585, BMI270 e MMC5633NJL, MAX17262 e nPM1300 |
 | `power_scheduler` pelo STC3100 | máquina de sistema no serviço de energia, ship mode do nPM1300 |
-| `neopixel` (WS2812) | `pwm-leds` com o LED RGB |
+| `neopixel` (WS2812) | `pwm-leds` com o LED RGB, no serviço de [sinais](#sinais) |
 | `user_settings` | ZMS, sem mudança |
 | `boucle`, `attitude`, segmentos, zonas | sem mudança de algoritmo; recebem eventos em vez de chamadas |
 

@@ -161,12 +161,12 @@ void app_cmd_handle(const struct cmd_data *d)
     }
 
     case CMD_ANCS:
-        app_notify(d->title, d->text, NULL, true, 0U);
+        app_notify(d->title, d->text, NULL, true, 0U, APP_SIG_INFO);
         break;
 
     case CMD_DBG:
         LOG_INF("debug message from the PC: %u %s", (unsigned int)d->code, d->text);
-        app_notify("DBG", d->text, NULL, true, 0U);
+        app_notify("DBG", d->text, NULL, true, 0U, APP_SIG_NONE);
         break;
 
     case CMD_DWN: {
@@ -174,7 +174,7 @@ void app_cmd_handle(const struct cmd_data *d)
             /* formatting and the tests only come from the menu, where the
              * rider confirms them on the screen */
             LOG_WRN("order %u refused over the radio", (unsigned int)d->code);
-            app_notify("PC", "Comando recusado", NULL, false, 0U);
+            app_notify("PC", "Comando recusado", NULL, false, 0U, APP_SIG_BAD);
             break;
         }
 

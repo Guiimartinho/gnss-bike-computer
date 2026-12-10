@@ -825,10 +825,10 @@ static bool value_key(ui_key_t key, ui_press_t press)
 const ui_screen_ops_t ui_scr_value = {value_create, list_update, value_key};
 
 /* ==========================================================================
- * Screen and light (new)
+ * Screen, light and sound (new)
  * ========================================================================== */
 
-#define LIGHT_N 3
+#define LIGHT_N 4
 
 static void light_create(lv_obj_t *scr)
 {
@@ -836,6 +836,7 @@ static void light_create(lv_obj_t *scr)
         item(ui_txt(T_BACK), NULL, UI_C_FG),
         item(ui_txt(T_LIGHT), ui_ctx.m.settings.light_auto ? ui_txt(T_AUTO) : ui_txt(T_OFF), UI_C_FG),
         item(ui_txt(T_SCREEN), (ui_ctx.theme == UI_THEME_COLOR) ? ui_txt(T_COLOURS) : ui_txt(T_BW), UI_C_FG),
+        item(ui_txt(T_SOUND), ui_ctx.m.settings.sound ? ui_txt(T_SOUND_ON) : ui_txt(T_SOUND_OFF), UI_C_FG),
     };
 
     ui_statusbar_create(scr);
@@ -848,6 +849,7 @@ static void light_update(lv_obj_t *scr)
     (void)scr;
     ui_statusbar_update();
     ui_list_set_right(1, ui_ctx.m.settings.light_auto ? ui_txt(T_AUTO) : ui_txt(T_OFF));
+    ui_list_set_right(3, ui_ctx.m.settings.sound ? ui_txt(T_SOUND_ON) : ui_txt(T_SOUND_OFF));
 }
 
 static bool light_key(ui_key_t key, ui_press_t press)
@@ -866,8 +868,10 @@ static bool light_key(ui_key_t key, ui_press_t press)
         ui_go(UI_SCREEN_SETTINGS);
     } else if (ui_ctx.sel == 1) {
         ui_action(UI_ACT_LIGHT_TOGGLE, 0);
-    } else {
+    } else if (ui_ctx.sel == 2) {
         ui_action(UI_ACT_THEME_TOGGLE, 0);
+    } else {
+        ui_action(UI_ACT_SOUND_TOGGLE, 0);
     }
     return true;
 }

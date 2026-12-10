@@ -405,6 +405,7 @@ typedef struct {
     uint8_t weight_kg;
     bool gnss_leap;
     bool light_auto;
+    bool sound;             /**< the buzzer plays the signals */
     uint16_t solar_limit_mv;
 } ui_settings_t;
 

@@ -43,7 +43,7 @@ Para gerar de novo, depois de mexer na interface: `python tools/ui/render_screen
 | 20 | [Sensores](#20-sensores) | Ajustes, Sensores |
 | 21 | [Parear](#21-parear) | Sensores, um tipo de sensor |
 | 22 | [Editar valor](#22-editar-valor) | Ajustes, FTP ou Peso |
-| 23 | [Tela e luz](#23-tela-e-luz) | Ajustes, Tela e luz |
+| 23 | [Tela, luz e som](#23-tela-luz-e-som) | Ajustes, Tela, luz e som |
 | 24 | [Formatar](#24-formatar) | Ajustes, Formatar |
 | 25 | [Energia](#25-energia) | Ajustes, Energia |
 | 26 | [Modo USB](#26-modo-usb) | cartão exposto pelo USB |
@@ -275,7 +275,7 @@ Em todas as listas: esquerda e direita mudam o item (dão a volta nas pontas, co
 |---|---|
 | ![Ajustes em 8 cores](19_ajustes_cor.png) | ![Ajustes em preto e branco](19_ajustes_mono.png) |
 
-- **Itens:** Voltar, Sensores, FTP (com o valor), Peso (com o valor), Calibrar bússola, Tela e luz, GNSS (LEAP ou potência plena), Energia, [Alertas](#41-alertas), [Lembretes](#42-lembretes), Formatar (em vermelho).
+- **Itens:** Voltar, Sensores, FTP (com o valor), Peso (com o valor), Calibrar bússola, Tela, luz e som, GNSS (LEAP ou potência plena), Energia, [Alertas](#41-alertas), [Lembretes](#42-lembretes), Formatar (em vermelho).
 - **Legacy:** o Settings (`Menuable.cpp`), com os pareamentos reunidos em Sensores e os itens novos da placa nova.
 
 ### 20 Sensores
@@ -308,13 +308,13 @@ Em todas as listas: esquerda e direita mudam o item (dão a volta nas pontas, co
 - **Limites:** de 1 a 2000 W e de 1 a 255 kg (o legacy não limitava).
 - **Legacy:** `MenuPageSetting`.
 
-### 23 Tela e luz
+### 23 Tela, luz e som
 
 | 8 cores | Preto e branco |
 |---|---|
-| ![Tela e luz em 8 cores](23_tela_luz_cor.png) | ![Tela e luz em preto e branco](23_tela_luz_mono.png) |
+| ![Tela, luz e som em 8 cores](23_tela_luz_cor.png) | ![Tela, luz e som em preto e branco](23_tela_luz_mono.png) |
 
-- **Itens:** Voltar, Luz (automática ou desligada) e Tela (cores ou preto e branco). Nova: a V3 não tinha luz nem cores.
+- **Itens:** Voltar, Luz (automática ou desligada), Tela (cores ou preto e branco) e Som (ligado ou desligado: cala as melodias do buzzer, não os alarmes do incidente). Nova: a V3 não tinha luz, cores nem som.
 
 ### 24 Formatar
 
