@@ -55,15 +55,40 @@ stateDiagram-v2
 | fórmulas de ativação, término e posição relativa | — | fiéis (`vecteur.c`) |
 | ordem do histórico | índice 0 = mais recente | igual desde 2026-09-19 |
 | janela do histórico | `push_front` e `pop_back` em `ajouteFinIso` | igual desde 2026-09-19 (antes a lista congelava ao chegar ao máximo) |
-| pontos do segmento | limitados pelo heap, ordem do arquivo | pool de 3 × 256 pontos, ordem do arquivo |
+| pontos do segmento | limitados pelo heap, ordem do arquivo | pool de 3 vagas de `CONFIG_GNSS_SEGMENT_POINTS` pontos (768 nas duas placas, 256 sem a opção), ordem do arquivo |
 | segmento maior que o slot | carrega inteiro até a memória acabar | dividido pela metade a cada vez que o slot enche (`liste_decimate()`), início e fim preservados |
 | segmentos carregados ao mesmo tempo | quantos couberem no heap | 3; o quarto espera um slot livre |
 | `DIST_ALLOC` / `MARGE_DESACT` | 300 m / 2,0 sobre a polilinha | 300 m / 2,0 sobre o 1º ponto |
 | `HISTO_POINT_SIZE` | 20 | 20 desde 2026-09-19 (era 15) |
 | FIN | 5 ciclos, mostrado na tela | 16 ciclos, `segment_get_best` ignora FIN |
 | `pct_elev` | `(z_interp − alt_atual)/Δalt` | `(z_interp − alt_inicial)/ganho` |
+| recorde do ciclista | não grava nada: o arquivo é só a referência | o esforço mais rápido vira a referência, no mesmo arquivo ([O recorde](#o-recorde-só-no-port)) |
 
 A distância ao segmento mais próximo (`segment_get_nearest_distance()`) e a lista de segmentos vizinhos (`segment_get_nearby()`) saem da posição codificada no **nome** do arquivo, então valem para os segmentos que ainda não foram abertos — é o que o legacy faz no alocador (`sd_functions.cpp:547-556`).
+
+### O recorde (só no port)
+
+O legacy só lê o segmento: o arquivo, gerado no PC, traz a referência, e o ciclista é comparado com ela até alguém gerar o arquivo de novo. Desde 2026-12-10 o port guarda o esforço do ciclista e, quando ele é mais rápido, o esforço vira a referência do próximo, no mesmo arquivo e no formato do legacy (`src/model/segment_record.c`, `test_segment_record` e `test_segment`).
+
+- **Os tempos de cada ponto:** a cada época o legacy calcula o tempo de referência na posição do ciclista e o tempo dele desde a largada, e o avanço é a diferença (`Segment.cpp:418-419`). O port guarda os dois como um par; um ponto da referência cujo tempo fica entre dois pares ganha o tempo do ciclista interpolado entre eles. Um par que volta em qualquer dos dois relógios, como num passo atrás do GPS, fica de fora. O último ponto recebe o tempo de chegada do legacy (`Segment.cpp:445-447`), os pontos que nenhum par alcançou são interpolados até ele, e nenhum tempo volta atrás.
+- **O que vale como recorde:** mais rápido que a referência e não menos que a metade dela (`SEG_RECORD_MIN_RATIO`). Um salto do GPS que corta um trecho dá um tempo muito abaixo da referência, e um recorde errado ficaria como alvo de todos os pedais seguintes; um salto que corte menos que a metade passa, como passa no avanço que o legacy mostra.
+- **O arquivo:** a linha `<Name>` do arquivo antigo e os pontos que o aparelho usa (os da vaga, até `CONFIG_GNSS_SEGMENT_POINTS`, 768 nas duas placas), com o tempo do ciclista, em `lat ; lon ; rtime ; alt` e CRLF, como os arquivos de `tools/TDD/DB`. A referência na memória muda junto, para quem repete a subida. Um segmento apagado durante o pedal, pelo telefone por exemplo, não volta: sem o arquivo, o recorde não é gravado.
+- **A gravação:** na thread do modelo, logo depois da época da chegada, em blocos de 512 B. Um setor inteiro o FatFs escreve direto no disco e deixa a FAT na sua janela única até fechar o arquivo (`FF_FS_TINY`); linha a linha, a janela trocaria a FAT pelos dados a cada cluster novo, e o flash-disk apagaria as duas páginas de 4 KB a cada vez: pela conta, umas quatro vezes mais apagamentos. Entre dois blocos o modelo alimenta o watchdog e pergunta se o cartão fica (`segment_set_progress()`).
+- **O cartão segurado:** o modelo segura o cartão durante a gravação e a leitura que repara (`storage_card_take()`); quando o cartão vai para o PC ou o aparelho desliga, o armazenamento avisa, o recorde para no bloco seguinte, apaga o temporário e devolve o cartão, e só então o volume é desmontado ([09](09-armazenamento-usb.md#o-cartão-segurado)). O recorde que parou se perde; a referência antiga fica.
+- **A troca:** o arquivo novo é gravado inteiro sob um nome que não é de segmento (o `#` vira `~`, `segment_file_temp_name()`), fechado e só então renomeado por cima do antigo; o FatFs do Zephyr faz isso apagando o antigo e renomeando o novo. Na leitura seguinte do cartão, um arquivo com `~` cujo segmento ainda existe foi cortado antes da troca e é apagado; um cujo segmento sumiu foi cortado entre os dois passos, depois de inteiro, e toma o nome.
+
+```mermaid
+flowchart TD
+    FIN["segmento terminado"] --> FAST{"mais rápido que a referência<br/>e não abaixo da metade?"}
+    FAST -- não --> KEEP["a referência fica"]
+    FAST -- sim --> TMP["grava tudo em LLLLL~OO.OOO<br/>e fecha"]
+    TMP -- "falha" --> DROP["apaga o temporário:<br/>a referência antiga fica"]
+    TMP --> REN["renomeia por cima de LLLLL#OO.OOO"]
+    REN --> RAM["a referência da memória<br/>vira o recorde"]
+    CUT["leitura do cartão<br/>depois de um corte"] --> HAS{"LLLLL#OO.OOO existe?"}
+    HAS -- sim --> DEL["apaga o temporário"]
+    HAS -- não --> TAKE["o temporário toma o nome"]
+```
 
 ## Mapa e zoom
 

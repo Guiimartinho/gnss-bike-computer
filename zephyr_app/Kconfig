@@ -35,7 +35,8 @@ config GNSS_SEGMENT_POINTS
 	range 64 4000
 	help
 	  Each of the three segments that can be loaded at the same time
-	  holds this many points, sixteen bytes each, and a longer file is
+	  holds this many points, twenty bytes each (sixteen for the point,
+	  four for its time in a record of the rider), and a longer file is
 	  halved as it loads. The longest segment of `tools/TDD/DB` has 1291
 	  points.
 

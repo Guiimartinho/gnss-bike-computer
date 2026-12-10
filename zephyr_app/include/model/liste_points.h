@@ -165,6 +165,14 @@ uint16_t liste_size(const liste_points_t *liste);
 const point_t *liste_get_at(const liste_points_t *liste, int16_t index);
 
 /**
+ * @brief The same point as liste_get_at(), to change it in place
+ * @param liste Pointer to list
+ * @param index Index, as liste_get_at() takes it
+ * @return Pointer to point or NULL
+ */
+point_t *liste_at(liste_points_t *liste, int16_t index);
+
+/**
  * @brief Get first (newest) point
  * @param liste Pointer to list
  * @return Pointer to point or NULL

@@ -9,11 +9,13 @@
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/fs/fs.h>
+#include <errno.h>
 #include <string.h>
 #include <stdio.h>
 
 #include "model/segment.h"
 #include "model/segment_file.h"
+#include "model/segment_record.h"
 
 #include "model/vecteur.h"
 #include "model/liste_points.h"
@@ -30,6 +32,21 @@ LOG_MODULE_REGISTER(segment, CONFIG_LOG_DEFAULT_LEVEL);
 
 /** Longest line of a segment file: `lat ; lon ; rtime ; alt` */
 #define SEG_LINE_MAX        96U
+
+/** Longest `<Name>` line a record keeps from the file it replaces */
+#define SEG_NAME_LINE_MAX   128U
+
+/** Records a reading of the card finishes or drops in one pass */
+#define SEG_RECOVER_MAX     4U
+
+/**
+ * A record goes to the card a sector at a time. FatFs writes a whole sector
+ * straight to the disk and keeps the FAT in its one window until the file
+ * closes (FF_FS_TINY); line by line, the window would swap the FAT and the
+ * data at every new cluster, and the flash disk would erase both 4 KB
+ * pages each time.
+ */
+#define SEG_WRITE_BLOCK     512U
 
 /** Maximum filename length */
 #define MAX_FILENAME_LEN    32U
@@ -84,6 +101,9 @@ typedef struct {
     float pct_elev;         /**< Progress percentage by elevation */
     liste_points_t pts;     /**< Segment points list, over `storage` */
     point_t storage[SEG_SLOT_POINTS]; /**< Points of the segment */
+    struct seg_record rec;  /**< The rider's effort, a record when faster */
+    float rec_t[SEG_SLOT_POINTS]; /**< Its time at each point, s since the start */
+    bool rec_ready;         /**< A record waits for segment_save_records() */
 } seg_runtime_t;
 
 /* ==========================================================================
@@ -118,6 +138,12 @@ static liste_points_t user_history;
 
 /** Status change callback */
 static seg_status_callback_t status_callback;
+
+/** Called between two blocks of a record (segment_set_progress()) */
+static segment_progress_fn progress_fn;
+
+/** The block a record is gathered in: the thread of the model is the one writer */
+static char write_block[SEG_WRITE_BLOCK];
 
 /** Initialization flag */
 static bool is_initialized;
@@ -170,6 +196,7 @@ static seg_runtime_t *slot_take(uint16_t seg_idx)
         rt->elev_total = 0.0f;
         rt->pct_dist = 0.0f;
         rt->pct_elev = 0.0f;
+        rt->rec_ready = false;
         liste_init_static(&rt->pts, rt->storage, SEG_SLOT_POINTS);
 
         return rt;
@@ -190,6 +217,7 @@ static void slot_give(uint16_t seg_idx)
     }
 
     liste_clear(&rt->pts);
+    rt->rec_ready = false;
     rt->owner = SEG_NO_OWNER;
 }
 
@@ -337,6 +365,8 @@ static void update_progress(uint16_t seg_idx, const loc_data_t *loc,
     const point_t *seg_start = liste_get_at(&rt->pts, 0);
     if (seg_start != NULL) {
         rt->advance = (rel_time - seg_start->rtime) - rt->cur_time;
+        /* the same pair the advance comes from times the points of the record */
+        seg_record_step(&rt->rec, &rt->pts, rel_time - seg_start->rtime, rt->cur_time);
     }
 
     /* Update progress percentage */
@@ -402,6 +432,8 @@ static void update_segment(uint16_t idx, const loc_data_t *loc, float current_ti
                 rt->advance = 0.0f;
                 rt->elev_start = loc->alt;
                 rt->pct_dist = 0.0f;
+                seg_record_start(&rt->rec, rt->rec_t, SEG_SLOT_POINTS);
+                rt->rec_ready = false;
                 rt->pct_elev = 0.0f;
 
                 seg->status = SEG_START;
@@ -435,6 +467,9 @@ static void update_segment(uint16_t idx, const loc_data_t *loc, float current_ti
                 liste_update_relative_position(&user_history, seg_last);
                 rt->cur_time = user_history.pos_rel.t - rt->start_time;
                 rt->advance = seg->total_time - rt->cur_time;
+                /* faster than the reference: the effort waits to take its place */
+                rt->rec_ready = seg_record_finish(&rt->rec, &rt->pts, rt->cur_time) &&
+                                seg_record_worth_keeping(rt->cur_time, seg->total_time);
             }
 
             rt->pct_dist = 1.0f;
@@ -494,6 +529,7 @@ app_err_t segment_init(void)
     /* Every slot of the pool is free and points at its own storage */
     for (uint8_t i = 0U; i < SEG_SLOTS; i++) {
         seg_slots[i].owner = SEG_NO_OWNER;
+        seg_slots[i].rec_ready = false;
         liste_init_static(&seg_slots[i].pts, seg_slots[i].storage, SEG_SLOT_POINTS);
     }
 
@@ -504,6 +540,263 @@ app_err_t segment_init(void)
     LOG_INF("Segment manager initialized");
 
     return APP_OK;
+}
+
+/**
+ * Finish or drop the records a cut left behind (segment_save_records()).
+ *
+ * A record is written whole under its temporary name and then takes the
+ * name of the segment, which the FatFs of Zephyr does by deleting the old
+ * file and renaming the new one (`fatfs_rename()`). A temporary file whose
+ * segment is still there was cut before that, maybe half written: it goes,
+ * and the old reference stays. One whose segment is gone was cut between
+ * the two steps, after it was whole: it takes the name.
+ */
+/** Feed the caller's watchdog, and hear whether the card stays */
+static bool keep_going(void)
+{
+    return (progress_fn == NULL) || progress_fn();
+}
+
+static void recover_records(void)
+{
+    char temps[SEG_RECOVER_MAX][SEGMENT_FILE_NAME_LEN + 1U];
+    char target[SEGMENT_FILE_NAME_LEN + 1U];
+    uint8_t n = 0U;
+    struct fs_dir_t dir;
+    struct fs_dirent entry;
+
+    fs_dir_t_init(&dir);
+    if (fs_opendir(&dir, SEG_DIR) < 0) {
+        return;
+    }
+    while ((n < SEG_RECOVER_MAX) && (fs_readdir(&dir, &entry) == 0) &&
+           (entry.name[0] != '\0')) {
+        if ((entry.type == FS_DIR_ENTRY_FILE) &&
+            segment_file_temp_target(entry.name, target, sizeof(target))) {
+            (void)memcpy(temps[n], entry.name, sizeof(temps[n]));
+            n++;
+        }
+    }
+    (void)fs_closedir(&dir);
+
+    /* each file a delete or a rename, each one or two pages of the flash */
+    for (uint8_t i = 0U; (i < n) && keep_going(); i++) {
+        char from[32];
+        char to[32];
+
+        (void)segment_file_temp_target(temps[i], target, sizeof(target));
+        /* the length bound tells the compiler the name fits */
+        (void)snprintf(from, sizeof(from), "%s/%.*s", SEG_DIR, (int)SEGMENT_FILE_NAME_LEN,
+                       temps[i]);
+        (void)snprintf(to, sizeof(to), "%s/%s", SEG_DIR, target);
+        if (fs_stat(to, &entry) == 0) {
+            (void)fs_unlink(from);
+            LOG_WRN("Unfinished record of %s dropped", target);
+        } else if (fs_rename(from, to) == 0) {
+            LOG_INF("Record of %s finished after a cut", target);
+        } else {
+            LOG_WRN("Record of %s left as %s", target, temps[i]);
+        }
+    }
+}
+
+/**
+ * The `<Name>` line of the file a record replaces, without its line end.
+ *
+ * Read before the record is written, so one file is open at a time. A name
+ * longer than the buffer is cut and closed again, so the line keeps the
+ * form of the files of the legacy.
+ *
+ * @return its length, 0 when the file has none, the error of the open when
+ *         the file is gone
+ */
+static int read_name_line(const char *path, char *out, size_t size)
+{
+    static const char close_tag[] = "</Name>";
+    struct fs_file_t f;
+
+    fs_file_t_init(&f);
+
+    int rc = fs_open(&f, path, FS_O_READ);
+
+    if (rc < 0) {
+        return rc;
+    }
+
+    ssize_t got = fs_read(&f, out, size - 1U);
+
+    (void)fs_close(&f);
+    if (got <= 0) {
+        return 0;
+    }
+    out[got] = '\0';
+
+    size_t len = strcspn(out, "\r\n");
+
+    out[len] = '\0';
+    if (strstr(out, "<Name>") == NULL) {
+        return 0;
+    }
+    if (strstr(out, close_tag) == NULL) {
+        size_t room = size - sizeof(close_tag);
+
+        len = (len < room) ? len : room;
+        (void)memcpy(&out[len], close_tag, sizeof(close_tag));
+        len += sizeof(close_tag) - 1U;
+    }
+
+    return (int)len;    /* under SEG_NAME_LINE_MAX */
+}
+
+/** Write all of @p len bytes, or say why not */
+static int write_all(struct fs_file_t *f, const char *buf, size_t len)
+{
+    ssize_t n = fs_write(f, buf, len);
+
+    if (n < 0) {
+        return (int)n;
+    }
+
+    return ((size_t)n == len) ? 0 : -ENOSPC;
+}
+
+/** A record on its way to the card, a block at a time */
+struct block_writer {
+    struct fs_file_t *f;
+    size_t used;            /**< bytes waiting in write_block[] */
+    int rc;                 /**< the first error; nothing goes out after it */
+};
+
+/** Send what waits in the block, then hear whether to go on */
+static void block_flush(struct block_writer *w)
+{
+    if ((w->rc == 0) && (w->used > 0U)) {
+        w->rc = write_all(w->f, write_block, w->used);
+        w->used = 0U;
+        if ((w->rc == 0) && !keep_going()) {
+            w->rc = -ECANCELED;
+        }
+    }
+}
+
+static void block_put(struct block_writer *w, const char *s, size_t len)
+{
+    while ((w->rc == 0) && (len > 0U)) {
+        size_t room = sizeof(write_block) - w->used;
+        size_t n = (len < room) ? len : room;
+
+        (void)memcpy(&write_block[w->used], s, n);
+        w->used += n;
+        s += n;
+        len -= n;
+        if (w->used == sizeof(write_block)) {
+            block_flush(w);
+        }
+    }
+}
+
+/**
+ * Write the record of a slot in place of its segment's file.
+ *
+ * Under the temporary name first (segment_file_temp_name()), closed whole,
+ * then renamed over the segment, so a cut leaves the old file or the new
+ * one and recover_records() sorts out the rest at the next reading of the
+ * card. The points are the slot's, the ones the device rides on (up to
+ * SEG_SLOT_POINTS of the file), with the rider's times. A segment whose
+ * file went while it was ridden, deleted from the phone, gets no record:
+ * the record would bring it back.
+ */
+static int write_record(const segment_t *seg, const seg_runtime_t *rt)
+{
+    char temp_name[SEGMENT_FILE_NAME_LEN + 1U];
+    char path[32];
+    char temp[32];
+    char line[SEG_NAME_LINE_MAX];
+    struct fs_file_t f;
+
+    if (!segment_file_temp_name(seg->name, temp_name, sizeof(temp_name))) {
+        return -EINVAL;
+    }
+    (void)snprintf(path, sizeof(path), "%s/%s", SEG_DIR, seg->name);
+    (void)snprintf(temp, sizeof(temp), "%s/%s", SEG_DIR, temp_name);
+
+    int head = read_name_line(path, line, sizeof(line));
+
+    if (head < 0) {
+        return head;
+    }
+
+    fs_file_t_init(&f);
+
+    int rc = fs_open(&f, temp, FS_O_CREATE | FS_O_WRITE | FS_O_TRUNC);
+
+    if (rc < 0) {
+        return rc;
+    }
+
+    struct block_writer w = {.f = &f, .used = 0U, .rc = 0};
+
+    if (head > 0) {
+        block_put(&w, line, (size_t)head);
+        block_put(&w, "\r\n", 2U);
+    }
+    for (uint16_t k = 0U; (w.rc == 0) && (k < rt->pts.count); k++) {
+        const point_t *p = liste_get_at(&rt->pts, (int16_t)k);
+
+        if (p == NULL) {
+            w.rc = -EINVAL;
+            break;
+        }
+
+        struct segment_file_point sp = {
+            .lat = p->lat,
+            .lon = p->lon,
+            .rtime = rt->rec_t[k],
+            .alt = p->alt,
+        };
+        size_t len = segment_file_format_line(line, sizeof(line), &sp);
+
+        if (len == 0U) {
+            w.rc = -EINVAL;
+        } else {
+            block_put(&w, line, len);
+        }
+    }
+    block_flush(&w);
+    rc = w.rc;
+
+    int rc_close = fs_close(&f);
+
+    if (rc == 0) {
+        rc = rc_close;
+    }
+    if ((rc == 0) && !keep_going()) {
+        rc = -ECANCELED;    /* whole, but the card is leaving: no rename now */
+    }
+    if (rc != 0) {
+        /* half written, or the card leaving: the old reference stays */
+        (void)fs_unlink(temp);
+        return rc;
+    }
+
+    /* cut halfway, it is finished by recover_records() at the next reading */
+    return fs_rename(temp, path);
+}
+
+/** The record becomes the reference in memory too, for a repeat of the climb */
+static void adopt_record(segment_t *seg, seg_runtime_t *rt)
+{
+    for (uint16_t k = 0U; k < rt->pts.count; k++) {
+        point_t *p = liste_at(&rt->pts, (int16_t)k);
+
+        if (p != NULL) {
+            p->rtime = rt->rec_t[k];
+        }
+    }
+    if (rt->pts.count > 0U) {
+        seg->total_time = rt->rec_t[rt->pts.count - 1U];
+    }
 }
 
 int segment_load_all(void)
@@ -517,6 +810,8 @@ int segment_load_all(void)
      * doubled every segment at each reading after the first.
      */
     segment_unload_all();
+    /* a record a cut left behind is finished or dropped before the list */
+    recover_records();
 
     struct fs_dir_t dir;
     struct fs_dirent entry;
@@ -605,6 +900,61 @@ app_err_t segment_update(const loc_data_t *loc)
     }
 
     return APP_OK;
+}
+
+uint8_t segment_save_records(bool can_write)
+{
+    uint8_t saved = 0U;
+
+    for (uint8_t i = 0U; i < SEG_SLOTS; i++) {
+        seg_runtime_t *rt = &seg_slots[i];
+
+        if (!rt->rec_ready) {
+            continue;
+        }
+        rt->rec_ready = false;
+        if ((rt->owner == SEG_NO_OWNER) || (rt->owner >= segment_count)) {
+            continue;
+        }
+
+        segment_t *seg = &segments[rt->owner];
+
+        if (!can_write) {
+            LOG_WRN("Record of %s dropped: the card is away", seg->name);
+            continue;
+        }
+
+        int rc = write_record(seg, rt);
+
+        if (rc == 0) {
+            adopt_record(seg, rt);
+            saved++;
+            LOG_INF("Record of %s written: %.1f s", seg->name, (double)seg->total_time);
+        } else {
+            LOG_WRN("Record of %s not written (%d)", seg->name, rc);
+            if (rc == -ECANCELED) {
+                can_write = false;  /* the card is leaving: the others go too */
+            }
+        }
+    }
+
+    return saved;
+}
+
+bool segment_has_records(void)
+{
+    for (uint8_t i = 0U; i < SEG_SLOTS; i++) {
+        if (seg_slots[i].rec_ready) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+void segment_set_progress(segment_progress_fn fn)
+{
+    progress_fn = fn;
 }
 
 uint8_t segment_get_active_count(void)
@@ -947,6 +1297,7 @@ void segment_unload_all(void)
     /* Give every slot of the pool back */
     for (uint8_t i = 0U; i < SEG_SLOTS; i++) {
         seg_slots[i].owner = SEG_NO_OWNER;
+        seg_slots[i].rec_ready = false;
         liste_init_static(&seg_slots[i].pts, seg_slots[i].storage, SEG_SLOT_POINTS);
     }
 

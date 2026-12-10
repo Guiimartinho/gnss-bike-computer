@@ -66,13 +66,32 @@ flowchart TB
 |---|---|---|
 | Sistema de arquivos | FatFs do Zephyr, montado em `/SD:` pelo serviço de armazenamento (`src/svc/storage/storage_svc.c`), com a trava do volume, porque cinco threads usam o disco, e nomes longos de até 32 caracteres na pilha de quem chama (desde 2026-12-10; até então o buffer era estático e não havia trava) | o legacy usa o FatFs do nRF5 SDK; não testado com cartão |
 | Nó do SD | `spi2` + `sdhc0` (`zephyr,sdhc-spi-slot`, disco "SD") no overlay, 8 MHz | legacy usava 4 MHz e pinos com alta corrente |
-| Segmentos | os arquivos do legacy, na raiz do cartão: a varredura só lê os nomes (posição em base 36) e o alocador abre o arquivo quando o ciclista chega a menos de 300 m, como no legacy | igual ao legacy na leitura; a escrita de segmentos pelo aparelho ainda não existe |
+| Segmentos | os arquivos do legacy, na raiz do cartão: a varredura só lê os nomes (posição em base 36) e o alocador abre o arquivo quando o ciclista chega a menos de 300 m, como no legacy; desde 2026-12-10 o esforço que bate a referência é gravado no lugar dela, no mesmo arquivo e formato, sob um nome temporário com `~` no lugar do `#` e depois renomeado ([06](06-algoritmos.md#o-recorde-só-no-port)) | igual ao legacy na leitura; o legacy não grava segmentos |
 | Percursos | texto `lat lon [alt]` do legacy, `.PAR` e `.CRS`, até 500 pontos | desde 2026-09-20 é o formato do legacy, com CRLF, linhas `<meta>` e ponto sem altitude; um percurso maior que 500 pontos é dividido pela metade enquanto carrega (os dois reais, de 848 e 950 pontos, ficam em 424 e 475), o que o legacy não fazia por usar o heap |
 | Log | `@<data>.txt` na raiz, 19 campos com `;` e CRLF, como o legacy | igual desde 2026-09-19; o ponto leva os ângulos do filtro, a correção do barômetro, a velocidade vertical e as rugosidades do acelerômetro e do barômetro |
 | EPO | `/SD:/MTK14.EPO` | offset de cabeçalho e comandos errados (ver [10](10-status-do-port.md#defeitos-abertos)) |
 | USB | serviço próprio, `src/svc/usb/usb_svc.c`, no build do alvo que tem a pilha `device_next` (`zephyr_app/CMakeLists.txt:199`): porta serial com os comandos do legacy e, no modo USB, o disco do ciclista no PC ([Estado do SD no port](#estado-do-sd-no-port)). Os arquivos da pilha USB antiga saíram em 2026-09-19 | o legacy usava o `app_usbd` composto do nRF5 SDK; **não testada com cabo** |
 
 Em 2026-09-18 o estouro do `sd_logger` com o cartão indisponível foi corrigido (`test_sd_logger`).
+
+### O cartão segurado
+
+O cartão sai do firmware para o PC (modo USB) e no desligamento, sempre pelo serviço de armazenamento (`svc/card_gate.h`), e o `fs_unmount()` do Zephyr não espera ninguém: um arquivo que outra thread escrevia perderia o fim, ou seria escrito com o disco já no PC. Desde 2026-12-10 uma thread que escreve um arquivo em mais de uma chamada **segura o cartão** (`storage_card_take()` e `storage_card_give()`, em `app/app_services.h`), sem esperar e nunca com o cartão fora ou saindo. Para soltar o cartão, o armazenamento liga o aviso (`storage_card_leaving()`), espera quem o segura devolvê-lo, até 2 s (abaixo dos 4 s do watchdog da thread), e só então fecha o log e desmonta.
+
+```mermaid
+sequenceDiagram
+    participant M as modelo
+    participant S as armazenamento
+    M->>S: storage_card_take()
+    Note over M: grava o recorde, um bloco de 512 B por vez
+    S->>S: o cartão vai sair: liga o aviso
+    M->>M: no bloco seguinte, storage_card_leaving()
+    Note over M: fecha e apaga o temporário
+    M->>S: storage_card_give()
+    S->>S: fecha o log e desmonta
+```
+
+Hoje só o modelo segura o cartão: o recorde do segmento e a leitura que repara os recordes cortados ([06](06-algoritmos.md#o-recorde-só-no-port)). Os outros que escrevem no cartão fora da thread do armazenamento, o envio de arquivos pelo Bluetooth (mcumgr) e o apagar do `$QRY`, pelo Bluetooth ou pela serial, ainda não seguram ([10](10-status-do-port.md#defeitos-abertos)).
 
 ## Estado do SD no port
 
@@ -122,7 +141,7 @@ O limite prático não é a flash e sim a memória do aparelho: um percurso é l
 
 Desde 2026-09-20 o alvo nRF54LM20 não usa cartão: a placa nova leva **flash NOR soldada** (decisão do dono, [15](15-avaliacao-componentes.md#armazenamento)), e o firmware monta o FatFs sobre um `zephyr,flash-disk` na partição dela, com o mesmo ponto de montagem `/SD:`, o mesmo código de arquivos e o mesmo disco indo ao PC quando o USB chegar. O build usa o MX25R6435F de 8 MB que o nRF54LM20 DK traz no `spi00`; uma parte em branco é formatada na primeira montagem (`CONFIG_FS_FATFS_MKFS`). O alvo nRF52840 DK, que representa a placa V3, continua com o cartão pelo `zephyr,sdhc-spi-slot`.
 
-Desde 2026-09-19 o cartão é do serviço de armazenamento: ele monta o FatFs, lista os percursos (`*.PAR` do legacy e `*.CRS` do port, na raiz) e grava o log com os pontos que o modelo publica, fora das outras threads. Cinco threads chegam ao volume: o armazenamento, o modelo (segmentos e percursos), as threads `usb` e `radio` (o `$QRY`) e o workqueue do mcumgr (arquivos pelo Bluetooth); desde 2026-12-10 o FatFs toma a trava do volume em cada chamada (`CONFIG_FS_FATFS_REENTRANT`), e antes disso duas delas ao mesmo tempo podiam estragar a FAT. A cada leitura do cartão a thread do modelo lê de novo a lista de segmentos, desde 2026-12-10. Os formatos do legacy estão lidos e escritos (segmentos em texto, `.PAR`, `@DDMMYY.txt`), e o modelo abre o percurso que a tela escolhe. O modo USB (MSC) entra pelo `$DWN,16` só com o cabo e sai quando o cabo sai, e o cartão só vai ao PC depois do FIT inteiro e da desmontagem ([16](16-arquitetura-firmware.md#armazenamento)). Falta a formatação do cartão: o item do menu ainda não faz nada. Nada disso foi testado com cartão nem com cabo.
+Desde 2026-09-19 o cartão é do serviço de armazenamento: ele monta o FatFs, lista os percursos (`*.PAR` do legacy e `*.CRS` do port, na raiz) e grava o log com os pontos que o modelo publica, fora das outras threads. Cinco threads chegam ao volume: o armazenamento, o modelo (segmentos e percursos), as threads `usb` e `radio` (o `$QRY`) e o workqueue do mcumgr (arquivos pelo Bluetooth); desde 2026-12-10 o FatFs toma a trava do volume em cada chamada (`CONFIG_FS_FATFS_REENTRANT`), e antes disso duas delas ao mesmo tempo podiam estragar a FAT. A cada leitura do cartão a thread do modelo lê de novo a lista de segmentos, desde 2026-12-10, e antes dela termina ou apaga o recorde que um corte deixou no nome temporário; o recorde é gravado na mesma thread, dona dos arquivos de segmento. Os formatos do legacy estão lidos e escritos (segmentos em texto, `.PAR`, `@DDMMYY.txt`), e o modelo abre o percurso que a tela escolhe. O modo USB (MSC) entra pelo `$DWN,16` só com o cabo e sai quando o cabo sai, e o cartão só vai ao PC depois do FIT inteiro e da desmontagem ([16](16-arquitetura-firmware.md#armazenamento)). Falta a formatação do cartão: o item do menu ainda não faz nada. Nada disso foi testado com cartão nem com cabo.
 
 ## RAM
 

@@ -88,7 +88,10 @@ gnss_add_test(test_vecteur SOURCES model/vecteur.c)
 gnss_add_test(test_liste_points SOURCES model/liste_points.c model/vecteur.c)
 gnss_add_test(test_segment
     SOURCES model/segment.c model/liste_points.c model/vecteur.c model/segment_file.c
+            model/segment_record.c
     SUPPORT host_kernel.c host_fs.c)
+gnss_add_test(test_segment_record
+    SOURCES model/segment_record.c model/liste_points.c model/vecteur.c)
 gnss_add_test(test_cmd_parser SOURCES model/cmd_parser.c)
 gnss_add_test(test_file_policy SOURCES model/file_policy.c model/segment_file.c)
 gnss_add_test(test_e2e_route

@@ -30,6 +30,7 @@
 #endif
 
 #include "app/app_channels.h"
+#include "app/app_services.h"
 #include "app/app_svc.h"
 #include "svc/card_gate.h"
 #include "model/activity.h"
@@ -93,6 +94,56 @@ static struct card_gate gate;
 static struct app_activity last_act;    /**< the last totals the model sent */
 static bool shutting_down;
 static bool acked;
+
+/*
+ * The card held through a write of more than one call (app_services.h).
+ * The unmount tells the holder the card is leaving and waits for it: the
+ * holder stops at its next block, one sector and a close away, about a
+ * second when the flash has to erase. The wait stays under the four
+ * seconds of this thread's watchdog. No card until the first mount.
+ */
+#define CARD_HOLD_WAIT_MS   2000
+
+K_MUTEX_DEFINE(card_hold);
+static atomic_t card_going = ATOMIC_INIT(1);
+
+bool storage_card_take(void)
+{
+    if (atomic_get(&card_going) != 0) {
+        return false;
+    }
+    if (k_mutex_lock(&card_hold, K_NO_WAIT) != 0) {
+        return false;
+    }
+    if (atomic_get(&card_going) != 0) {
+        /* the storage began to let go in between */
+        (void)k_mutex_unlock(&card_hold);
+        return false;
+    }
+
+    return true;
+}
+
+void storage_card_give(void)
+{
+    (void)k_mutex_unlock(&card_hold);
+}
+
+bool storage_card_leaving(void)
+{
+    return atomic_get(&card_going) != 0;
+}
+
+/** Tell the holder the card is leaving, and wait for it to give it back */
+static void card_wait_for_holder(void)
+{
+    atomic_set(&card_going, 1);
+    if (k_mutex_lock(&card_hold, K_MSEC(CARD_HOLD_WAIT_MS)) == 0) {
+        (void)k_mutex_unlock(&card_hold);
+    } else {
+        LOG_ERR("the card goes while a writer still holds it");
+    }
+}
 
 #if defined(CONFIG_FAT_FILESYSTEM_ELM)
 
@@ -436,6 +487,7 @@ static void card_read(bool mount)
     info.nroutes = 0U;
     info.nworkouts = 0U;
     if (info.mounted) {
+        atomic_set(&card_going, 0);     /* the card can be held again */
         list_routes();
         info.gen++;
     }
@@ -445,6 +497,8 @@ static void card_read(bool mount)
 /** The card goes: the last batch of the text log, the unmount, the word */
 static void card_release(void)
 {
+    /* a record being written stops at its next block and gives the card back */
+    card_wait_for_holder();
     if (sd_logger_is_active(&logger)) {
         /* the last batch and the directory entry reach the card */
         (void)sd_logger_stop(&logger);

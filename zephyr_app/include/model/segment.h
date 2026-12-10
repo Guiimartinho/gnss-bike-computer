@@ -91,6 +91,42 @@ int segment_load_all(void);
 app_err_t segment_update(const loc_data_t *loc);
 
 /**
+ * @brief Keep the efforts that beat their reference, in its place
+ *
+ * A segment finished faster than its reference, by a ride not under half
+ * of it (model/segment_record.h), takes the rider's effort as its new
+ * reference: in its file, in the format of the legacy, and in memory for a
+ * repeat of the climb. The file is written under a temporary name and then
+ * renamed over the old one (segment_file_temp_name()); a cut is sorted out
+ * at the next segment_load_all(). The legacy only reads segments.
+ *
+ * In the thread that calls segment_update(), right after it, with the card
+ * held: a record is up to one line a point of the slot
+ * (CONFIG_GNSS_SEGMENT_POINTS), written a block of 512 B at a time, and a
+ * block can wait for the flash to erase 4 KB (segment_set_progress()).
+ *
+ * @param can_write false drops the records: the card is out or going away
+ * @return records written
+ */
+uint8_t segment_save_records(bool can_write);
+
+/** @brief A finished segment waits for segment_save_records() */
+bool segment_has_records(void);
+
+/**
+ * @brief Called between two blocks while a record is written or repaired
+ *
+ * Feeds the watchdog of the caller, as parcours_set_progress() does for the
+ * routes, and says whether to go on.
+ *
+ * @return false to stop: the card is leaving, the record is dropped
+ */
+typedef bool (*segment_progress_fn)(void);
+
+/** @brief Who to call between two blocks; NULL goes on without a call */
+void segment_set_progress(segment_progress_fn fn);
+
+/**
  * @brief Get active segment count
  * @return Number of currently active segments
  */

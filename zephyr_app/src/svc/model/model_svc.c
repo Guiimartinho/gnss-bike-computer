@@ -24,6 +24,7 @@
 #include <zephyr/zbus/zbus.h>
 
 #include "app/app_channels.h"
+#include "app/app_services.h"
 #include "app/app_svc.h"
 #include "model/activity.h"
 #include "model/alerts.h"
@@ -268,6 +269,18 @@ static void model_feed_wdt(void)
     if (model_wdt_channel >= 0) {
         app_wdt_feed(model_wdt_channel);
     }
+}
+
+/**
+ * Between two blocks of a segment record: each can wait for the flash to
+ * erase 4 KB, and the record stops when the card is leaving
+ * (storage_card_take()).
+ */
+static bool model_record_progress(void)
+{
+    model_feed_wdt();
+
+    return !storage_card_leaving();
 }
 
 static void climb_scan_point(uint16_t index, float *dist_m, float *alt_m, void *user)
@@ -521,8 +534,13 @@ static void segments_follow_card(void)
     if ((ctx.storage.gen == ctx.seg_gen) || segment_is_any_active()) {
         return;
     }
+    /* the reading finishes or drops a record a cut left: it writes too */
+    if (!storage_card_take()) {
+        return;     /* the card is leaving: the next position tries again */
+    }
     int n = segment_load_all();
 
+    storage_card_give();
     ctx.seg_count = (n > 0) ? (uint16_t)n : 0U;
     ctx.seg_gen = ctx.storage.gen;
 }
@@ -629,6 +647,24 @@ static void on_fix(const struct app_gnss_fix *f)
          */
         (void)segment_run_allocator(loc.lat, loc.lon);
         (void)segment_update(&loc);
+        /*
+         * A segment beaten keeps the rider's effort as its reference
+         * (model/segment_record.h), written here, in the thread that owns
+         * the segment files, with the card held: the storage does not
+         * unmount under a record, and the record stops at its next block
+         * when the card is leaving (storage_card_take()).
+         */
+        if (segment_has_records()) {
+            bool held = ctx.storage.mounted && !ctx.shutting_down && storage_card_take();
+            uint8_t saved = segment_save_records(held);
+
+            if (held) {
+                storage_card_give();
+            }
+            if (saved > 0U) {
+                app_notify("SEG", "Recorde gravado", NULL, true, 0U, APP_SIG_NONE);
+            }
+        }
     }
     if ((ctx.mode == APP_MODE_ID_PRC) && parcours_is_active()) {
         parcours_update(loc.lat, loc.lon, loc.alt);
@@ -1244,6 +1280,7 @@ static void model_thread(void *p1, void *p2, void *p3)
     /* a course of megabytes takes longer than the watchdog allows */
     model_wdt_channel = wdt;
     parcours_set_progress(model_feed_wdt);
+    segment_set_progress(model_record_progress);
 
     for (;;) {
         uint32_t now = k_uptime_get_32();

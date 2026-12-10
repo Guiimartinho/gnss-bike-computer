@@ -33,6 +33,9 @@ static bool s_available = true;
 static unsigned int s_open_count;
 static int s_last_written = -1;
 
+/** Writes left before they fail, or -1 when they never fail */
+static int s_writes_left = -1;
+
 /** Open file, as the handle of struct fs_file_t points at it */
 struct host_open {
     int index;
@@ -92,6 +95,12 @@ void host_fs_reset(void)
     s_open_slots = 0U;
     s_dir_pos = 0U;
     s_last_written = -1;
+    s_writes_left = -1;
+}
+
+void host_fs_fail_writes_after(int n)
+{
+    s_writes_left = (n < 0) ? -1 : n;
 }
 
 void host_fs_set_available(bool available)
@@ -116,6 +125,11 @@ unsigned int host_fs_open_count(void)
     return s_open_count;
 }
 
+unsigned int host_fs_files_open(void)
+{
+    return s_open_slots;
+}
+
 bool host_fs_add_file(const char *path, const char *content)
 {
     int idx = find_file(path);
@@ -132,7 +146,8 @@ bool host_fs_add_file(const char *path, const char *content)
     if (len > HOST_FS_FILE_SIZE) {
         return false;
     }
-    (void)memcpy(s_files[idx].content, content, len);
+    /* the content may come from the file itself (host_fs_file_content()) */
+    (void)memmove(s_files[idx].content, content, len);
     s_files[idx].size = len;
     s_files[idx].content[len] = '\0';
 
@@ -228,6 +243,7 @@ int fs_close(struct fs_file_t *zfp)
     return s_available ? 0 : -ENOTSUP;
 }
 
+/* cppcheck-suppress constParameterPointer ; the signature of the Zephyr API */
 ssize_t fs_read(struct fs_file_t *zfp, void *ptr, size_t size)
 {
     if (!s_available) {
@@ -240,7 +256,7 @@ ssize_t fs_read(struct fs_file_t *zfp, void *ptr, size_t size)
         return -EBADF;
     }
 
-    struct host_file *f = &s_files[open->index];
+    const struct host_file *f = &s_files[open->index];
     size_t n = ((f->size - open->pos) < size) ? (f->size - open->pos) : size;
 
     (void)memcpy(ptr, &f->content[open->pos], n);
@@ -249,6 +265,7 @@ ssize_t fs_read(struct fs_file_t *zfp, void *ptr, size_t size)
     return (ssize_t)n;
 }
 
+/* cppcheck-suppress constParameterPointer ; the signature of the Zephyr API */
 ssize_t fs_write(struct fs_file_t *zfp, const void *ptr, size_t size)
 {
     if (!s_available) {
@@ -259,6 +276,13 @@ ssize_t fs_write(struct fs_file_t *zfp, const void *ptr, size_t size)
 
     if (open == NULL) {
         return -EBADF;
+    }
+
+    if (s_writes_left == 0) {
+        return -EIO;
+    }
+    if (s_writes_left > 0) {
+        s_writes_left--;
     }
 
     struct host_file *f = &s_files[open->index];
@@ -276,6 +300,7 @@ ssize_t fs_write(struct fs_file_t *zfp, const void *ptr, size_t size)
     return (ssize_t)size;
 }
 
+/* cppcheck-suppress constParameterPointer ; the signature of the Zephyr API */
 int fs_seek(struct fs_file_t *zfp, off_t offset, int whence)
 {
     if (!s_available) {
@@ -335,6 +360,33 @@ int fs_unlink(const char *path)
         return -ENOENT;
     }
     s_files[idx].used = false;
+
+    return 0;
+}
+
+/*
+ * As the FatFs of Zephyr does it (`fatfs_rename()` in subsys/fs/fat_fs.c):
+ * a target that is there is deleted first, and then the name changes.
+ */
+int fs_rename(const char *from, const char *to)
+{
+    if (!s_available) {
+        return -ENOTSUP;
+    }
+
+    int idx = find_file(from);
+
+    if (idx < 0) {
+        return -ENOENT;
+    }
+
+    int old = find_file(to);
+
+    if ((old >= 0) && (old != idx)) {
+        s_files[old].used = false;
+    }
+    (void)strncpy(s_files[idx].name, to, MAX_FILE_NAME);
+    s_files[idx].name[MAX_FILE_NAME] = '\0';
 
     return 0;
 }

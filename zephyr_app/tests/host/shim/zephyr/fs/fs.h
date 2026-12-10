@@ -68,6 +68,7 @@ int fs_seek(struct fs_file_t *zfp, off_t offset, int whence);
 int fs_stat(const char *path, struct fs_dirent *entry);
 int fs_mkdir(const char *path);
 int fs_unlink(const char *path);
+int fs_rename(const char *from, const char *to);
 int fs_opendir(struct fs_dir_t *zdp, const char *path);
 int fs_readdir(struct fs_dir_t *zdp, struct fs_dirent *entry);
 int fs_closedir(struct fs_dir_t *zdp);

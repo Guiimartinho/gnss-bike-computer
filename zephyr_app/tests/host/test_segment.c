@@ -19,9 +19,12 @@
 
 #include "unity.h"
 
+#include <zephyr/fs/fs.h>
+
 #include "host_fs.h"
 #include "host_kernel.h"
 #include "model/segment.h"
+#include "model/segment_file.h"
 
 #define BASE_LAT        48.6921f
 #define BASE_LON        6.1844f
@@ -93,10 +96,116 @@ static loc_data_t at(float east_m, float north_m, uint32_t ms)
     return loc;
 }
 
+/** Path of the base segment, and the name it is written under first */
+static char base_path[32];
+static char temp_path[32];
+
+/** The rider's clock, one fix a second */
+static uint32_t clock_ms;
+
+/** The base segment, @p points points of 20 m and 5 s, loaded up to its start */
+static void base_segment(unsigned int points)
+{
+    char temp[16];
+
+    add_segment(BASE_LAT, BASE_LON, points, base_name);
+    TEST_ASSERT_TRUE(segment_file_temp_name(base_name, temp, sizeof(temp)));
+    (void)snprintf(base_path, sizeof(base_path), "/SD:/%s", base_name);
+    (void)snprintf(temp_path, sizeof(temp_path), "/SD:/%s", temp);
+    TEST_ASSERT_EQUAL(1, segment_load_all());
+    (void)segment_run_allocator(BASE_LAT, BASE_LON - DEG_LON(100.0f));
+}
+
+/**
+ * Ride east on the line of the base segment, from @p from_m to @p to_m
+ * metres off its start at @p mps, a fix a second, as the model does it:
+ * the update, then the records when one waits.
+ *
+ * @return records written
+ */
+static unsigned int ride_east(float from_m, float to_m, float mps, bool can_write)
+{
+    unsigned int saved = 0U;
+    unsigned int steps = (unsigned int)((to_m - from_m) / mps);
+
+    for (unsigned int i = 0U; i <= steps; i++) {
+        clock_ms += 1000U;
+
+        loc_data_t loc = at(from_m + (mps * (float)i), 0.0f, clock_ms);
+
+        host_uptime_set(clock_ms);
+        (void)segment_update(&loc);
+        if (segment_has_records()) {
+            saved += segment_save_records(can_write);
+        }
+        /* written or dropped, nothing waits after the call */
+        TEST_ASSERT_FALSE(segment_has_records());
+    }
+
+    return saved;
+}
+
+/** The points of a segment file on the fake card, at most @p max */
+static unsigned int read_points(const char *path, struct segment_file_point *out,
+                                unsigned int max)
+{
+    const char *c = host_fs_file_content(path);
+    unsigned int n = 0U;
+    char line[128];
+
+    while ((c != NULL) && (*c != '\0') && (n < max)) {
+        size_t len = strcspn(c, "\r\n");
+
+        if (len < sizeof(line)) {
+            (void)memcpy(line, c, len);
+            line[len] = '\0';
+            if (segment_file_parse_line(line, &out[n])) {
+                n++;
+            }
+        }
+        c += len;
+        c += strspn(c, "\r\n");
+    }
+
+    return n;
+}
+
+/** Times the watchdog was fed */
+static unsigned int feeds;
+
+/** Blocks the card stays for before it leaves; negative, it stays */
+static int stay_for;
+
+static bool count_feed(void)
+{
+    feeds++;
+    if (stay_for < 0) {
+        return true;
+    }
+    if (stay_for == 0) {
+        return false;
+    }
+    stay_for--;
+
+    return true;
+}
+
+/** The card leaves once the record is closed, just before the rename */
+static bool leave_when_closed(void)
+{
+    feeds++;
+
+    return host_fs_files_open() > 0U;
+}
+
 void setUp(void)
 {
     host_fs_reset();
     host_uptime_set(0U);
+    clock_ms = 0U;
+    feeds = 0U;
+    stay_for = -1;
+    segment_set_progress(NULL);
     segment_unload_all();
     (void)segment_init();
 }
@@ -360,6 +469,413 @@ static void test_the_nearby_list_comes_sorted(void)
     TEST_ASSERT_EQUAL_STRING(base_name, near[0].name);
 }
 
+/* --------------------------------------------------------------------------
+ * The record: the legacy only reads segments, the port keeps a faster ride
+ * as the new reference (model/segment_record.h). The base segment runs
+ * 580 m in 145 s, at 4 m/s.
+ * ------------------------------------------------------------------------ */
+
+/** The file as it was before the ride */
+static char file_before[32768];
+
+static void keep_the_file(void)
+{
+    const char *c = host_fs_file_content(base_path);
+
+    TEST_ASSERT_NOT_NULL(c);
+    TEST_ASSERT_LESS_THAN_size_t(sizeof(file_before), strlen(c));
+    (void)memcpy(file_before, c, strlen(c) + 1U);
+}
+
+static void test_a_faster_ride_becomes_the_reference_of_the_file(void)
+{
+    struct segment_file_point old_pts[40];
+    struct segment_file_point new_pts[40];
+
+    base_segment(30U);
+    TEST_ASSERT_EQUAL_UINT(30U, read_points(base_path, old_pts, 40U));
+
+    /* 6 m/s: 580 m in 96.7 s, two thirds of the reference */
+    TEST_ASSERT_EQUAL_UINT(1U, ride_east(-60.0f, 700.0f, 6.0f, true));
+
+    const char *after = host_fs_file_content(base_path);
+
+    TEST_ASSERT_NOT_NULL(after);
+    /* the name line of the file stays, in the text of the legacy */
+    TEST_ASSERT_EQUAL_STRING_LEN("<Name>TEST SEGMENT</Name>\r\n", after, 27U);
+    TEST_ASSERT_EQUAL_UINT(30U, read_points(base_path, new_pts, 40U));
+    for (unsigned int k = 0U; k < 30U; k++) {
+        /* each point where it was, at the time the rider went by it */
+        TEST_ASSERT_FLOAT_WITHIN(0.00001f, old_pts[k].lat, new_pts[k].lat);
+        TEST_ASSERT_FLOAT_WITHIN(0.00001f, old_pts[k].lon, new_pts[k].lon);
+        TEST_ASSERT_FLOAT_WITHIN(0.05f, old_pts[k].alt, new_pts[k].alt);
+        TEST_ASSERT_FLOAT_WITHIN(0.6f, (20.0f * (float)k) / 6.0f, new_pts[k].rtime);
+    }
+    /* nothing left under the temporary name */
+    TEST_ASSERT_NULL(host_fs_file_content(temp_path));
+    TEST_ASSERT_EQUAL_UINT(1U, host_fs_file_count());
+
+    /* and the device races against it at once */
+    segment_t seg;
+
+    TEST_ASSERT_EQUAL(APP_OK, segment_get(0U, &seg));
+    TEST_ASSERT_FLOAT_WITHIN(0.6f, 580.0f / 6.0f, seg.total_time);
+}
+
+static void test_a_slower_ride_leaves_the_reference_as_it_was(void)
+{
+    base_segment(30U);
+    keep_the_file();
+
+    TEST_ASSERT_EQUAL_UINT(0U, ride_east(-60.0f, 700.0f, 3.0f, true));
+    TEST_ASSERT_EQUAL_STRING(file_before, host_fs_file_content(base_path));
+
+    segment_t seg;
+
+    TEST_ASSERT_EQUAL(APP_OK, segment_get(0U, &seg));
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 145.0f, seg.total_time);
+}
+
+static void test_a_repeat_of_the_climb_races_the_new_record(void)
+{
+    base_segment(30U);
+    TEST_ASSERT_EQUAL_UINT(1U, ride_east(-60.0f, 700.0f, 6.0f, true));
+    keep_the_file();
+
+    /*
+     * Back down and up again at 5 m/s: 116 s, faster than the 145 s of the
+     * old reference but not than the 96.7 s of the new one.
+     */
+    TEST_ASSERT_EQUAL_UINT(0U, ride_east(-300.0f, 700.0f, 5.0f, true));
+    TEST_ASSERT_EQUAL_STRING(file_before, host_fs_file_content(base_path));
+}
+
+static void test_a_ride_while_the_card_is_away_writes_nothing(void)
+{
+    base_segment(30U);
+    keep_the_file();
+
+    TEST_ASSERT_EQUAL_UINT(0U, ride_east(-60.0f, 700.0f, 6.0f, false));
+    /* dropped, not kept for later */
+    TEST_ASSERT_EQUAL_UINT8(0U, segment_save_records(true));
+    TEST_ASSERT_EQUAL_STRING(file_before, host_fs_file_content(base_path));
+}
+
+static void test_a_write_cut_short_keeps_the_old_reference(void)
+{
+    base_segment(30U);
+    keep_the_file();
+
+    /* the card goes away after the first block of 512 B */
+    host_fs_fail_writes_after(1);
+    TEST_ASSERT_EQUAL_UINT(0U, ride_east(-60.0f, 700.0f, 6.0f, true));
+    host_fs_fail_writes_after(-1);
+
+    TEST_ASSERT_EQUAL_STRING(file_before, host_fs_file_content(base_path));
+    TEST_ASSERT_NULL(host_fs_file_content(temp_path));
+
+    segment_t seg;
+
+    TEST_ASSERT_EQUAL(APP_OK, segment_get(0U, &seg));
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 145.0f, seg.total_time);
+}
+
+static void test_a_record_cut_before_the_rename_is_dropped(void)
+{
+    base_segment(30U);
+    keep_the_file();
+    /* a cut while the record was written: the old file is still there */
+    TEST_ASSERT_TRUE(host_fs_add_file(temp_path, "<Name>TEST SEGMENT</Name>\r\n48.69"));
+
+    TEST_ASSERT_EQUAL(1, segment_load_all());
+    TEST_ASSERT_NULL(host_fs_file_content(temp_path));
+    TEST_ASSERT_EQUAL_STRING(file_before, host_fs_file_content(base_path));
+}
+
+static void test_a_record_cut_after_the_old_file_went_takes_its_name(void)
+{
+    base_segment(30U);
+    keep_the_file();
+    /* a cut between the two steps of the rename: only the record is there */
+    TEST_ASSERT_EQUAL(0, fs_rename(base_path, temp_path));
+
+    TEST_ASSERT_EQUAL(1, segment_load_all());
+    TEST_ASSERT_NULL(host_fs_file_content(temp_path));
+    TEST_ASSERT_EQUAL_STRING(file_before, host_fs_file_content(base_path));
+}
+
+static void test_a_record_keeps_the_points_the_device_rides_on(void)
+{
+    static struct segment_file_point pts[300];
+
+    /* 400 points, 8 km in 1995 s: the slot keeps one point in two past 256 */
+    base_segment(400U);
+
+    /* 6 m/s: 7980 m in 1330 s */
+    TEST_ASSERT_EQUAL_UINT(1U, ride_east(-60.0f, 8100.0f, 6.0f, true));
+
+    segment_t seg;
+
+    TEST_ASSERT_EQUAL(APP_OK, segment_get(0U, &seg));
+
+    unsigned int n = read_points(base_path, pts, 300U);
+
+    TEST_ASSERT_LESS_THAN_UINT(400U, n);
+    TEST_ASSERT_EQUAL_UINT(seg.num_points, n);
+    TEST_ASSERT_FLOAT_WITHIN(0.6f, 7980.0f / 6.0f, pts[n - 1U].rtime);
+    TEST_ASSERT_FLOAT_WITHIN(0.6f, 7980.0f / 6.0f, seg.total_time);
+    for (unsigned int k = 1U; k < n; k++) {
+        TEST_ASSERT_TRUE(pts[k].rtime >= pts[k - 1U].rtime);
+    }
+}
+
+static void test_each_point_keeps_the_time_the_rider_passed_it(void)
+{
+    struct segment_file_point pts[40];
+
+    base_segment(30U);
+
+    /*
+     * 8 m/s up to 284 m, then 4 m/s: 109.5 s. A ride at one speed gives the
+     * times a straight line from the start to the finish would give too;
+     * this one tells them apart.
+     */
+    TEST_ASSERT_EQUAL_UINT(0U, ride_east(-60.0f, 290.0f, 8.0f, true));
+    TEST_ASSERT_EQUAL_UINT(1U, ride_east(288.0f, 700.0f, 4.0f, true));
+    TEST_ASSERT_EQUAL_UINT(30U, read_points(base_path, pts, 40U));
+    for (unsigned int k = 0U; k < 30U; k++) {
+        float x = 20.0f * (float)k;
+        float t = (x <= 284.0f) ? (x / 8.0f) : (35.5f + ((x - 284.0f) / 4.0f));
+
+        TEST_ASSERT_FLOAT_WITHIN(0.6f, t, pts[k].rtime);
+    }
+}
+
+static void test_a_temporary_file_left_from_before_is_written_over(void)
+{
+    static char stale[8192];
+    struct segment_file_point pts[80];
+    size_t len = 0U;
+
+    base_segment(30U);
+
+    /* a record whose rename failed earlier in the ride, longer than this one */
+    len += (size_t)snprintf(stale, sizeof(stale), "<Name>TEST SEGMENT</Name>\r\n");
+    for (unsigned int i = 0U; i < 60U; i++) {
+        len += (size_t)snprintf(&stale[len], sizeof(stale) - len, "%.6f ; %.6f ; %.1f ; 100.0\r\n",
+                                (double)BASE_LAT, (double)BASE_LON, (double)i);
+    }
+    TEST_ASSERT_TRUE(host_fs_add_file(temp_path, stale));
+
+    TEST_ASSERT_EQUAL_UINT(1U, ride_east(-60.0f, 700.0f, 6.0f, true));
+    TEST_ASSERT_EQUAL_UINT(30U, read_points(base_path, pts, 80U));
+    TEST_ASSERT_NULL(host_fs_file_content(temp_path));
+}
+
+static void test_a_long_name_is_cut_and_closed_again(void)
+{
+    static char body[32768];
+    char name[201];
+    struct segment_file_point pts[40];
+
+    base_segment(30U);
+
+    /* the same points under a name of 200 characters */
+    const char *points = strstr(host_fs_file_content(base_path), "\r\n");
+
+    TEST_ASSERT_NOT_NULL(points);
+    (void)memset(name, 'A', sizeof(name) - 1U);
+    name[sizeof(name) - 1U] = '\0';
+    (void)snprintf(body, sizeof(body), "<Name>%s</Name>%s", name, points);
+    TEST_ASSERT_TRUE(host_fs_add_file(base_path, body));
+
+    TEST_ASSERT_EQUAL_UINT(1U, ride_east(-60.0f, 700.0f, 6.0f, true));
+
+    const char *after = host_fs_file_content(base_path);
+    size_t first = strcspn(after, "\r\n");
+
+    /* cut, and still a name line of the legacy */
+    TEST_ASSERT_LESS_THAN_size_t(strlen(name) + 13U, first);
+    TEST_ASSERT_EQUAL_STRING_LEN("<Name>AAAA", after, 10U);
+    TEST_ASSERT_EQUAL_STRING_LEN("</Name>\r\n", &after[first - 7U], 9U);
+    TEST_ASSERT_EQUAL_UINT(30U, read_points(base_path, pts, 40U));
+}
+
+static void test_a_segment_deleted_during_the_ride_does_not_come_back(void)
+{
+    base_segment(30U);
+    /* the phone takes it away while it is ridden */
+    TEST_ASSERT_EQUAL(0, fs_unlink(base_path));
+
+    TEST_ASSERT_EQUAL_UINT(0U, ride_east(-60.0f, 700.0f, 6.0f, true));
+    TEST_ASSERT_NULL(host_fs_file_content(base_path));
+    TEST_ASSERT_NULL(host_fs_file_content(temp_path));
+}
+
+static void test_a_segment_without_a_name_line_is_written_without_one(void)
+{
+    static char body[32768];
+    struct segment_file_point pts[40];
+
+    base_segment(30U);
+
+    /* a copy first: the content of the fake is the file itself */
+    const char *points = strstr(host_fs_file_content(base_path), "\r\n");
+
+    TEST_ASSERT_NOT_NULL(points);
+    TEST_ASSERT_LESS_THAN_size_t(sizeof(body), strlen(points + 2));
+    (void)memcpy(body, points + 2, strlen(points + 2) + 1U);
+    TEST_ASSERT_TRUE(host_fs_add_file(base_path, body));
+
+    TEST_ASSERT_EQUAL_UINT(1U, ride_east(-60.0f, 700.0f, 6.0f, true));
+    TEST_ASSERT_EQUAL_UINT(30U, read_points(base_path, pts, 40U));
+    /* the first line is the first point, as before */
+    TEST_ASSERT_TRUE(segment_file_parse_line(host_fs_file_content(base_path), &pts[0]));
+}
+
+static void test_a_full_card_keeps_the_old_reference(void)
+{
+    char path[32];
+
+    base_segment(30U);
+    /* no room left for the record under its temporary name */
+    for (unsigned int i = 0U; host_fs_file_count() < 8U; i++) {
+        (void)snprintf(path, sizeof(path), "/SD:/F%u.TXT", i);
+        TEST_ASSERT_TRUE(host_fs_add_file(path, "x"));
+    }
+    keep_the_file();
+
+    TEST_ASSERT_EQUAL_UINT(0U, ride_east(-60.0f, 700.0f, 6.0f, true));
+    TEST_ASSERT_EQUAL_STRING(file_before, host_fs_file_content(base_path));
+    TEST_ASSERT_NULL(host_fs_file_content(temp_path));
+
+    segment_t seg;
+
+    TEST_ASSERT_EQUAL(APP_OK, segment_get(0U, &seg));
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 145.0f, seg.total_time);
+}
+
+static void test_a_record_feeds_the_watchdog_while_it_is_written(void)
+{
+    base_segment(30U);
+    segment_set_progress(count_feed);
+
+    TEST_ASSERT_EQUAL_UINT(1U, ride_east(-60.0f, 700.0f, 6.0f, true));
+
+    size_t len = strlen(host_fs_file_content(base_path));
+
+    /* after each block of 512 B, and once more before the rename */
+    TEST_ASSERT_GREATER_THAN_size_t(1024U, len);
+    TEST_ASSERT_EQUAL_UINT(((len + 511U) / 512U) + 1U, feeds);
+}
+
+static void test_a_record_stops_at_its_next_block_when_the_card_is_leaving(void)
+{
+    base_segment(30U);
+    keep_the_file();
+    stay_for = 1;
+    segment_set_progress(count_feed);
+
+    TEST_ASSERT_EQUAL_UINT(0U, ride_east(-60.0f, 700.0f, 6.0f, true));
+    /* one block out, the second told to stop, nothing after */
+    TEST_ASSERT_EQUAL_UINT(2U, feeds);
+    TEST_ASSERT_EQUAL_STRING(file_before, host_fs_file_content(base_path));
+    TEST_ASSERT_NULL(host_fs_file_content(temp_path));
+
+    segment_t seg;
+
+    TEST_ASSERT_EQUAL(APP_OK, segment_get(0U, &seg));
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 145.0f, seg.total_time);
+}
+
+static void test_a_whole_record_is_not_renamed_when_the_card_is_leaving(void)
+{
+    base_segment(30U);
+    keep_the_file();
+    segment_set_progress(leave_when_closed);
+
+    TEST_ASSERT_EQUAL_UINT(0U, ride_east(-60.0f, 700.0f, 6.0f, true));
+    TEST_ASSERT_EQUAL_STRING(file_before, host_fs_file_content(base_path));
+    TEST_ASSERT_NULL(host_fs_file_content(temp_path));
+}
+
+static void test_the_repair_after_a_cut_feeds_the_watchdog(void)
+{
+    base_segment(30U);
+    TEST_ASSERT_TRUE(host_fs_add_file(temp_path, "<Name>TEST SEGMENT</Name>"));
+    segment_set_progress(count_feed);
+
+    TEST_ASSERT_EQUAL(1, segment_load_all());
+    TEST_ASSERT_EQUAL_UINT(1U, feeds);
+}
+
+static void test_the_repair_waits_for_the_next_reading_when_the_card_is_leaving(void)
+{
+    base_segment(30U);
+    TEST_ASSERT_TRUE(host_fs_add_file(temp_path, "<Name>TEST SEGMENT</Name>"));
+    stay_for = 0;
+    segment_set_progress(count_feed);
+
+    TEST_ASSERT_EQUAL(1, segment_load_all());
+    TEST_ASSERT_NOT_NULL(host_fs_file_content(temp_path));
+
+    stay_for = -1;
+    TEST_ASSERT_EQUAL(1, segment_load_all());
+    TEST_ASSERT_NULL(host_fs_file_content(temp_path));
+}
+
+/** Path of a second segment 1 m east of the base one, on the same road */
+static char second_path[32];
+
+/** The base segment and the second one, both loaded */
+static void two_segments(void)
+{
+    char name[16];
+
+    add_segment(BASE_LAT, BASE_LON + DEG_LON(1.0f), 30U, name);
+    (void)snprintf(second_path, sizeof(second_path), "/SD:/%s", name);
+    add_segment(BASE_LAT, BASE_LON, 30U, base_name);
+    (void)snprintf(base_path, sizeof(base_path), "/SD:/%s", base_name);
+    TEST_ASSERT_EQUAL(2, segment_load_all());
+    (void)segment_run_allocator(BASE_LAT, BASE_LON - DEG_LON(100.0f));
+}
+
+static void test_two_segments_finished_together_are_both_written(void)
+{
+    struct segment_file_point pts[40];
+
+    two_segments();
+
+    /* both end within the same second: two records in one call */
+    TEST_ASSERT_EQUAL_UINT(2U, ride_east(-60.0f, 700.0f, 6.0f, true));
+    TEST_ASSERT_EQUAL_UINT(30U, read_points(base_path, pts, 40U));
+    TEST_ASSERT_FLOAT_WITHIN(0.6f, 580.0f / 6.0f, pts[29].rtime);
+    TEST_ASSERT_EQUAL_UINT(30U, read_points(second_path, pts, 40U));
+    TEST_ASSERT_FLOAT_WITHIN(0.6f, 580.0f / 6.0f, pts[29].rtime);
+}
+
+static void test_once_the_card_is_leaving_the_other_records_are_dropped(void)
+{
+    static char second_before[32768];
+
+    two_segments();
+    keep_the_file();
+
+    const char *c = host_fs_file_content(second_path);
+
+    TEST_ASSERT_NOT_NULL(c);
+    (void)memcpy(second_before, c, strlen(c) + 1U);
+    stay_for = 1;
+    segment_set_progress(count_feed);
+
+    TEST_ASSERT_EQUAL_UINT(0U, ride_east(-60.0f, 700.0f, 6.0f, true));
+    /* the first told to stop at its second block, the other never opened */
+    TEST_ASSERT_EQUAL_UINT(2U, feeds);
+    TEST_ASSERT_EQUAL_STRING(file_before, host_fs_file_content(base_path));
+    TEST_ASSERT_EQUAL_STRING(second_before, host_fs_file_content(second_path));
+    TEST_ASSERT_EQUAL_UINT(2U, host_fs_file_count());
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -378,6 +894,27 @@ int main(void)
     RUN_TEST(test_a_bad_position_is_refused);
     RUN_TEST(test_unloading_everything_empties_the_list);
     RUN_TEST(test_the_nearby_list_comes_sorted);
+    RUN_TEST(test_a_faster_ride_becomes_the_reference_of_the_file);
+    RUN_TEST(test_a_slower_ride_leaves_the_reference_as_it_was);
+    RUN_TEST(test_a_repeat_of_the_climb_races_the_new_record);
+    RUN_TEST(test_a_ride_while_the_card_is_away_writes_nothing);
+    RUN_TEST(test_a_write_cut_short_keeps_the_old_reference);
+    RUN_TEST(test_a_record_cut_before_the_rename_is_dropped);
+    RUN_TEST(test_a_record_cut_after_the_old_file_went_takes_its_name);
+    RUN_TEST(test_a_record_keeps_the_points_the_device_rides_on);
+    RUN_TEST(test_each_point_keeps_the_time_the_rider_passed_it);
+    RUN_TEST(test_a_temporary_file_left_from_before_is_written_over);
+    RUN_TEST(test_a_long_name_is_cut_and_closed_again);
+    RUN_TEST(test_a_segment_deleted_during_the_ride_does_not_come_back);
+    RUN_TEST(test_a_segment_without_a_name_line_is_written_without_one);
+    RUN_TEST(test_a_full_card_keeps_the_old_reference);
+    RUN_TEST(test_a_record_feeds_the_watchdog_while_it_is_written);
+    RUN_TEST(test_the_repair_after_a_cut_feeds_the_watchdog);
+    RUN_TEST(test_a_record_stops_at_its_next_block_when_the_card_is_leaving);
+    RUN_TEST(test_a_whole_record_is_not_renamed_when_the_card_is_leaving);
+    RUN_TEST(test_the_repair_waits_for_the_next_reading_when_the_card_is_leaving);
+    RUN_TEST(test_two_segments_finished_together_are_both_written);
+    RUN_TEST(test_once_the_card_is_leaving_the_other_records_are_dropped);
 
     return UNITY_END();
 }

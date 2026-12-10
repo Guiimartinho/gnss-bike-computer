@@ -23,9 +23,11 @@
  * | the system is back on after MSC | mount again and list again |
  * | back on before the card left | it never left: nothing to do |
  *
- * Letting go is the service's job, in this order: the last batch of the
- * text log, the unmount, and telling the others (chan_storage_info) that
- * the card is out; at the shutdown, the answer to the system machine.
+ * Letting go is the service's job, in this order: the word to a thread
+ * that holds the card and the wait for it (storage_card_take()), the last
+ * batch of the text log, the unmount, and telling the others
+ * (chan_storage_info) that the card is out; at the shutdown, the answer to
+ * the system machine.
  */
 #ifndef SVC_CARD_GATE_H_
 #define SVC_CARD_GATE_H_
