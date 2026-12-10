@@ -384,6 +384,14 @@ stateDiagram-v2
 
 Nova: a V3 não tem luz. O OPT3001 decide "pouca luz", com histerese para não piscar; limite, tempo e brilho (PWM) se ajustam na bancada. Com a luz acesa, a ficha do JDI pede o COM perto de 60 Hz; como o COM é metade do EXTCOMIN (até 70 e 140 Hz na ficha), o EXTCOMIN vai a cerca de 120 Hz, e volta a 1 Hz com a luz apagada. Na Sharp da [lista de compras](19-lista-de-compras.md#display), a luz é o filme frontal da Azumo (10 mA), alimentado pela LDSW2 em 3,3 V; a frequência do EXTCOMIN com a luz acesa se acerta na bancada, dentro da faixa da ficha da Sharp.
 
+**Pendente, a pedido do dono (2026-12-10): o brilho acompanhar a luz ambiente.** Hoje a luz só acende e apaga: no modo automático, ela acende abaixo de 20 lux e apaga acima de 50 (`BACKLIGHT_DARK_LUX` e `BACKLIGHT_BRIGHT_LUX`), e acesa fica sempre em 50 % de PWM (`UI_LIGHT_PCT`, em `src/svc/ui/ui_svc.c`). Falta:
+
+- no modo automático, uma curva de lux para PWM: fraca no escuro total, para não ofuscar à noite, e mais forte no fim de tarde, com a mudança suavizada, sem degraus;
+- um fator de calibração da janela de TPU translúcido sobre o OPT3001 na leitura em lux, valendo 1 até ser medido na bancada, porque o TPU impresso sai leitoso e muda a leitura ([revisão da caixa](../hardware_gnssbike/12-revisao-da-caixa.md#o-teclado-em-tpu-impresso));
+- os casos novos no `test_backlight`, e este documento e o [18](18-interface-telas.md) atualizados.
+
+A placa e a caixa não mudam: o PWM do `Q401` aceita qualquer nível, e a janela já fica sobre o sensor. A curva e o fator se acertam na bancada; nada disso foi testado na placa.
+
 ## Partida e desligamento
 
 ```mermaid

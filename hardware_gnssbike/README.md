@@ -253,7 +253,9 @@ e não vira química na célula** — 1,89 W, que põem a caixa em **45,1 °C** 
 dá 44,1; a de 68 × 106 × 18,2, de 2026-10-26, tem 207 cm² e dá 43,2; a de
 60,2 × 111 × 18, de 2026-12-10, arredondada, tem 181 cm² de envoltória e dá
 45,9: [02](02-calculos.md#calor-da-caixa-inteira)), no corte do JEITA ou
-acima dele **antes de qualquer sol**.
+acima dele **antes de qualquer sol**. Por isso a carga caiu para 400 mA em
+2026-12-10, decisão do dono, no devicetree e sem mudar a placa: 1,39 W, e a
+caixa de 2026-12-10 fica em 40,4 °C.
 
 ### O que os dry-runs deixaram para trás
 
