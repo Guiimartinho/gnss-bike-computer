@@ -440,12 +440,13 @@ app_err_t ble_fec_client_set_grade(int8_t grade)
 
     /* FTMS simulation params: wind, grade, crr, cw */
     /* Grade is in 0.01% resolution, range -100% to +100% */
-    int16_t grade_ftms = grade * 100;
+    /* two's complement, little endian: shift the unsigned image, never the negative value */
+    uint16_t grade_ftms = (uint16_t)(int16_t)(grade * 100);
 
     uint8_t cmd[] = {
         FTMS_OP_SET_SIMULATION,
         0, 0,                           /* Wind speed (int16, m/s * 1000) */
-        (uint8_t)(grade_ftms & 0xFF),   /* Grade low byte */
+        (uint8_t)(grade_ftms & 0xFFU),  /* Grade low byte */
         (uint8_t)(grade_ftms >> 8),     /* Grade high byte */
         50,                             /* Crr * 10000 (0.005) */
         50                              /* Cw * 100 (0.5) */
