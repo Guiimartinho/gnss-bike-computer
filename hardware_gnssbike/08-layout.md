@@ -27,7 +27,7 @@ existe.
 |---|---|---|
 | Trilha e afastamento mínimos | 0,127 mm (5 mil) | sob o MAX17262 (WLP de 0,4 mm). **Não** sob o módulo: a matriz LGA do ME54BS13 é folgada, ilhas de 0,6 mm com passo de 1,5 × 1,2 mm (desenho mecânico da ficha V1.0.0) |
 | Via padrão | furo 0,2 mm, ilha 0,45 mm | em qualquer lugar |
-| Via na ilha (*via-in-pad*) | tampada e aplainada | nas 9 vias térmicas do pad central do nPM1300, que o layout de referência da Nordic desenha em matriz de 3 × 3 (PS v1.1, figuras 61 a 64); proibida sob os pads térmicos do TPS7A02, do ADP5091 e do OPT3001 (regra `AL6` do dry run) |
+| Via na ilha (*via-in-pad*) | tampada e aplainada (POFV, cobrada pela regra `FA1` do dry run) | em 94 vias dentro de ilhas de SMD ([09](09-dry-run-da-pcb.md)): as 11 do pad central do nPM1300, onde o layout de referência da Nordic desenha 9 em matriz de 3 × 3 (PS v1.1, figuras 61 a 64), e as das ilhas do ME54BS13, do MAX-F10S e do `J302`, entre outras ([14](14-revisao-da-placa.md#na-montagem)); proibida sob os pads térmicos do TPS7A02, do ADP5091 e do OPT3001 (regra `AL6` do dry run) |
 | Anel anular mínimo | 0,125 mm | — |
 | Afastamento ao contorno | 0,25 mm | borda de cima, onde a antena chega perto |
 | Máscara entre ilhas | 0,1 mm | LGA do módulo. As vias saem cobertas de máscara (*tented*: no KiCad 8 nenhuma via fica nas camadas de máscara, e a plotagem não as abre), então entre via e ilha vale só o isolamento de 0,127 mm (`route.FOLGA_MASCARA`) |

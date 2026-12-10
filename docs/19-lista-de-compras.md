@@ -2,6 +2,9 @@
 
 Lista de materiais do protótipo da placa nova, com cada peça validada em duas passagens: a **compra** (a peça existe, está ativa e tem estoque num distribuidor autorizado) e a **integração** (a peça funciona no circuito da [especificação](14-hardware-placa-nova.md): pinos, tensões, componentes externos, altura, driver e firmware). Onde uma peça falhou, a lista já traz a substituta, e a especificação, a [avaliação](15-avaliacao-componentes.md) e a [arquitetura do firmware](16-arquitetura-firmware.md) seguem as correções. As peças de cada folha do esquemático, com o designador, estão em [materiais por folha](../hardware_gnssbike/05-materiais.md).
 
+> [!WARNING]
+> **Antes do pedido, leia a revisão da placa fabricada** ([hardware_gnssbike/14](../hardware_gnssbike/14-revisao-da-placa.md#antes-do-pedido), 2026-12-09). Ela achou divergências entre este documento e as planilhas de `hardware_gnssbike/fabricacao/`. Aqui as peças da Sharp entram em toda placa, os módulos solares são seis por placa (com os painéis da faceta, bastam dois) e há reservas que as planilhas não compram. O `U501` está na planilha da DigiKey, que ficou sem estoque, e nenhuma das duas listas traz as contrapartes do `J102` e do `J103`. Para a JDI, valem as planilhas, com as mudanças da lista de lá.
+
 > [!IMPORTANT]
 > Estoque e preço da DigiKey são de 2026-09-18, em US$ por unidade para 1 e 10 peças; os da LCSC, da JLCPCB e da DigiKey marcados com 2026-10-18 vêm da [revisão do esquemático](../hardware_gnssbike/11-revisao-do-esquematico.md#fim-de-vida-e-fornecimento). Tudo muda rápido: confira no dia do pedido. Onde a célula diz **preço e estoque não conferidos**, ninguém leu o distribuidor para aquela peça. A Mouser bloqueia acesso automático, então **nenhum dado da Mouser foi conferido**. Nenhuma peça foi montada nem medida: a validação é sobre datasheets, desenhos e o código do NCS v3.3.0.
 

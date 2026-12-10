@@ -28,18 +28,31 @@ com nome, os passivos com valor, e o mapa de pinos do
 componente.
 
 > [!WARNING]
-> **Nada disto foi montado, medido ou fabricado.** A placa existe como
-> arquivo de CAD — 166 peças, 118 redes, 2.683 segmentos, 769 vias, **todas
-> as ligações roteadas** (0 itens desconectados e 0 erros no DRC completo,
-> [CAD](cad/README.md#o-acabamento-uma-ligação-de-cada-vez), 2026-10-19) e
-> as regras das fichas medidas, 35 cumpridas, nenhuma violada e 2 com desvio aceito
-> ([09](09-dry-run-da-pcb.md))
-> —, e a caixa existe como proposta medida por um dry run próprio (12
-> regras cumpridas, 0 violadas e 1 ainda sem medida, [caixa](caixa/README.md));
-> mas nenhuma foi feita e nenhum componente passou por bancada. A revisão do esquemático de 2026-10-18 ([11](11-revisao-do-esquematico.md)) achou 6 bloqueios, e as correções entraram no gerador no mesmo dia; a placa ainda não vai para a fábrica: o roteamento fechou em 2026-10-19, o dry run não viola regra nenhuma e os arquivos da JLCPCB já saem do `make_fab.py`, mas faltam escolhas e confirmações da lista abaixo (o módulo e o espelhamento do mapa de pads dele, o domínio de tensão dos pinos do nPM1300, o conector SWD, o cabo e o NTC da bateria pronta do AliExpress), e a dobra das fitas das telas e a polaridade do LED do Azumo só se confirmam com as peças na mão. Este aviso já disse "0 ligações sem trilha" com 47 em aberto:
-> o DRC rodava só com erros, e os não roteados são aviso. Todo valor
-> abaixo vem de ficha ou de conta feita aqui, e está marcado como tal. O
-> que depende de decisão, de ficha por ler ou de medida está na lista de
+> **A placa foi fabricada, mas nada foi montado nem medido.** As placas
+> nuas da JLCPCB chegaram (registrado em 2026-12-09), e das peças o dono só
+> comprou o módulo ME54BS13 e a tela JDI LPM027M128C. O CAD tem 166 peças,
+> 118 redes, 2.683 segmentos e 769 vias, **todas as ligações roteadas** (0
+> itens desconectados e 0 erros no DRC completo,
+> [CAD](cad/README.md#o-acabamento-uma-ligação-de-cada-vez), 2026-10-19), e
+> as regras das fichas medidas: 35 cumpridas, nenhuma violada e 2 com
+> desvio aceito ([09](09-dry-run-da-pcb.md)). A caixa existe como proposta
+> medida por um dry run próprio (12 regras cumpridas, 0 violadas e 1 ainda
+> sem medida) e pelas regras em sólidos (19 cumpridas; só a do plugue do
+> `J102` violada, na placa; [caixa](caixa/README.md)); nada foi impresso, e
+> nenhum componente passou por bancada. A revisão do esquemático de
+> 2026-10-18 ([11](11-revisao-do-esquematico.md)) achou 6 bloqueios,
+> corrigidos no gerador antes da fábrica. A revisão da placa fabricada, de
+> 2026-12-09 ([14](14-revisao-da-placa.md)), não achou bloqueio e achou 7
+> graves, com o que fazer antes do pedido das peças, na montagem e no
+> firmware. O mapa de pads do módulo só se prova com ele na mão, num teste
+> de continuidade ([14](14-revisao-da-placa.md#m1--o-mapa-de-pads-do-me54bs13)),
+> e a dobra das fitas das telas e a polaridade do LED do Azumo, com as
+> peças. Seguem por confirmar o domínio de tensão dos pinos do nPM1300, o
+> conector SWD, o cabo e o NTC da bateria pronta do AliExpress. Este aviso
+> já disse "0 ligações sem trilha" com 47 em aberto: o DRC rodava só com
+> erros, e os não roteados são aviso. Todo valor abaixo vem de ficha ou de
+> conta feita aqui, e está marcado como tal. O que depende de decisão, de
+> ficha por ler ou de medida está na lista de
 > [Antes de mandar fabricar](#antes-de-mandar-fabricar).
 
 ## O CAD e o que sai dele
@@ -80,6 +93,7 @@ fontes, cada um na sua pasta (2026-09-26):
 | [11 · Revisão do esquemático](11-revisao-do-esquematico.md) | a revisão de 2026-10-18 antes da fábrica: 6 bloqueios, 2 peças fora de venda ou em fim de vida, 15 graves, a correção de cada um e as decisões do dono |
 | [12 · Revisão da caixa](12-revisao-da-caixa.md) | a caixa parte por parte (2026-10-18), e montada em sólidos de CAD com cada componente no tamanho real (2026-10-26): o que estava errado e o que mudou |
 | [13 · Montagem da caixa](13-montagem-da-caixa.md) | a ordem de montagem com uma imagem 3D por passo, as peças e os materiais, e como fixar e vedar os painéis solares |
+| [14 · Revisão da placa fabricada](14-revisao-da-placa.md) | a revisão de 2026-12-09 sobre a placa que a JLCPCB fabricou: nenhum bloqueio, 7 graves, e o que fazer antes do pedido das peças, na montagem e no firmware |
 | [CAD](cad/README.md) | como o esquemático e a placa são gerados, e como se confere cada etapa |
 | [Caixa](caixa/README.md) | a proposta de caixa em volta da placa: o gerador, o dry run de 13 regras, a medição em sólidos com 12 regras, o PDF, e os STL e STEP para imprimir |
 
@@ -263,7 +277,7 @@ esquemático não está pronto para virar layout**.
 - [ ] **Brown-out e `VSYSPOF` do nPM1300** — a partida suave já está levantada (cerca de 1,2 ms, 360 µs/V), estes dois não ([07](07-sequencias-e-protecao.md)).
 - [x] **Pinagem do cabo Tag-Connect TC2030-CTX-NL** — conferida em 2026-09-25 na ficha oficial `TC2030-CTX_1.pdf`: o `nRESET` fica no contato **3** e o `SWO` no **6**. O projeto tinha o reset no 6 e **foi corrigido** ([06](06-conectores-e-pontos-de-teste.md#j201--depuração-swd)).
 - [x] **Pad de cada GPIO do módulo** — **levantado**, da ficha ME54BS13 V1.0.0 (p. 6 a 9): os 80 pads estão transcritos em [`cad/parts.py`](cad/parts.py) (`PADS_ME54BS13`), e os 31 pinos desta placa, mais os dois reservados, saem todos neles ([01](01-esquematico.md#folha-2--mcu)).
-- [ ] **Espelhamento do mapa de pads do ME54BS13** — a V1.0.0 e a V0.5.0 discordam de qual lado é qual. Conferir **num módulo real** que os `GND` `D0`, `E0` e `F0` ficam do lado do `VDD` (pad 19) antes de mandar fabricar.
+- [ ] **Espelhamento do mapa de pads do ME54BS13** — a V1.0.0 e a V0.5.0 discordam de qual lado é qual. Conferir **num módulo real** que os `GND` `D0`, `E0` e `F0` ficam do lado do `VDD` (pad 19) antes de mandar fabricar. A placa foi fabricada sem essa prova: o teste de continuidade com o módulo comprado está na [14](14-revisao-da-placa.md#m1--o-mapa-de-pads-do-me54bs13) e decide antes do pedido das peças.
 - [ ] **Certificação do ME54BS13** — a ficha V0.5.0 não traz nenhuma e a V1.0.0 não foi lida quanto a isso. O módulo que este esquemático descrevia antes, o Fanstel BM20C, trazia FCC, ISED, TELEC e conformidade europeia; **esse aval não vale para o ME54BS13 até alguém ler a ficha**.
 - [ ] **Tolerância do cristal de 32,768 kHz do módulo** — o ANT+ pede ±50 ppm e essa tolerância **não está levantada para o ME54BS13**. Perguntar à MinewSemi, e medir o LFCLK contra o 1 PPS do receptor no protótipo.
 - [ ] **Um termistor para o corte térmico, não dois** — o `RT101` da placa é o do comparador; a via 4 do `J102` (`TH_MON`) fica sem montar. Em paralelo dão 5 kΩ e o comparador corta a carga solar com cada NTC a 25,7 °C ([01](01-esquematico.md#folha-1--energia)).
