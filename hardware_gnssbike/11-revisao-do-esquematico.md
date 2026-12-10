@@ -7,7 +7,7 @@ Este documento responde às duas perguntas do dono antes de mandar a placa para 
 ## Resposta curta
 
 > [!IMPORTANT]
-> **As correções foram aplicadas em 2026-10-18** ([abaixo](#correções-aplicadas)): os 6 bloqueios, as 2 peças fora de venda ou em fim de vida e os 15 graves estão resolvidos no gerador, e a placa aceita a JDI ou a Sharp no mesmo conector. **A placa ainda não vai para a fábrica**: o roteamento não fecha (48 itens desconectados em 2026-10-19, com o DRC sem nenhum erro), e a dobra das fitas das telas e a polaridade do LED do Azumo só se confirmam com as peças na mão. O que vinha abaixo é o retrato da revisão antes das correções.
+> **As correções foram aplicadas em 2026-10-18** ([abaixo](#correções-aplicadas)): os 6 bloqueios, as 2 peças fora de venda ou em fim de vida e os 15 graves estão resolvidos no gerador, e a placa aceita a JDI ou a Sharp no mesmo conector. Depois disso, o roteamento fechou em 2026-10-19 e a placa foi fabricada. A revisão da placa fabricada, de 2026-12-09, conferiu cada correção no cobre ([14](14-revisao-da-placa.md#a-primeira-revisão-no-cobre)): todas chegaram, menos o `C107` do G4, que ficou perto do pino mas ligado pela volta da rede. A dobra das fitas das telas e a polaridade do LED do Azumo só se confirmam com as peças na mão. O que vinha abaixo é o retrato da revisão antes das correções.
 
 | Pergunta | Resposta |
 |---|---|
@@ -29,7 +29,7 @@ O dono aprovou a lista e as decisões D1 a D4 em 2026-10-18 e, no mesmo dia, ped
 | G1 | OPT3001: pad térmico 7 no GND e land da p. 42 da ficha; o roteador não põe via sob nenhum dos quatro pads térmicos | `footprints.py`, `route.py` |
 | G2 | L101 e L102 no land da Murata DFE201610 | `footprints.py` |
 | G3 | comparador do corte térmico no `VBAT_SYS`, que o ship mode não corta | `nets.py` |
-| G4 | C107 no `PVDD`, junto do pino 4 do nPM1300; C108 no `3V3BL` | `nets.py`, `make_pcb.py` |
+| G4 | C107 no `PVDD`, junto do pino 4 do nPM1300; C108 no `3V3BL`. **No cobre fabricado, o C107 ficou perto do pino, mas a trilha dá a volta pela rede** ([14](14-revisao-da-placa.md#e1--o-pvdd-do-npm1300-sem-capacitor-junto-do-pino)) | `nets.py`, `make_pcb.py` |
 | G5, D2 | TVS do VBUS: Nexperia PESD24VS1UL, 24 V de trabalho, unidirecional, SOD-882 (C477994) | `parts.py`, `footprints.py` |
 | G6 | flash no `3V0`; o `LDSW1` fica sem carga, com o ponto de teste | `nets.py`, `parts.py` |
 | G7 | marca de pino 1 na serigrafia de todo footprint gerado | `footprints.py` |

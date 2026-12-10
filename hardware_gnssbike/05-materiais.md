@@ -89,7 +89,7 @@ da carga solar ([01](01-esquematico.md#folha-1--energia)). São 79 posições.
 | R113, R114, R115 | 0 Ω que junta cada grupo de módulos ao `SRC`; abrir para medir um grupo sozinho | 0 Ω, 0402; LCSC C17168 | 3 | [Passivos](../docs/19-lista-de-compras.md#passivos) |
 | D105 | Grampo ESD da entrada solar, unidirecional, junto do `J103` no verso (2026-10-18) | Nexperia PESD3V3S1UB-N, SOD-523, LCSC C920299 | 1 | [Energia](../docs/19-lista-de-compras.md#energia) |
 | — | Carcaça e terminais do chicote do painel | JST ZHR-4 e 4 × SZH-002T-P0.5, mais cerca de 1 m de AWG 28 | 1 + 4, fora da placa | [Energia](../docs/19-lista-de-compras.md#energia) |
-| BT101 | Célula LiPo 1S, 2000 mAh, com PCM e NTC | sob encomenda, 60 × 36 × 7 mm; não está no CAD | 1 | [Compras fora da DigiKey](../docs/19-lista-de-compras.md#compras-fora-da-digikey) |
+| BT101 | Célula LiPo 1S, 2000 mAh, com PCM e NTC | pronta, do AliExpress: 705050 (7 × 50 × 50 mm), 2500 mAh; não está no CAD da placa, só no da caixa | 1 | [Compras fora da DigiKey](../docs/19-lista-de-compras.md#compras-fora-da-digikey) |
 | RT102 | NTC do pack, no `NTC` do nPM1300 (JEITA de 0 a 45 °C desde 2026-10-18) | 10 kΩ B3380, **dentro da bateria**; não está no CAD | 1 | [Compras fora da DigiKey](../docs/19-lista-de-compras.md#compras-fora-da-digikey) |
 | J102 | Conector da célula, **na frente**, em pé na borda esquerda | JST SM06B-SRSS-TB (SH, 1,0 mm, 2,9 mm de altura); LCSC C160405. Era o GH SM06B-GHS-TB, de 4,25 mm, que não cabe sob a tampa: a troca perde a trava positiva ([19](../docs/19-lista-de-compras.md#trocas)) | 1 | [Energia](../docs/19-lista-de-compras.md#energia) |
 | — | Carcaça e terminais do cabo da célula | JST SHR-06V-S-B e 6 × SSH-003T-P0.2 (série SH; conferir no catálogo ao fechar o pedido) | 1 + 6, fora da placa | [Energia](../docs/19-lista-de-compras.md#energia) |
@@ -402,7 +402,7 @@ Conferido em `cad/parts.py` (campo `lcsc`) em 2026-10-19. Os 48 resistores, os s
 | **Módulos solares** (`PV101` a `PV106`) | 1 | fora da LCSC, a outra exceção da regra do dono; compra na DigiKey |
 | **Painel JDI LPM027M128C** (`DS401`) | 4 | **fora de venda**: nenhum distribuidor autorizado a vende, e a Switch Science encerrou a venda. Só o mercado paralelo (AliExpress, sem garantia e sem procedência); a decisão D1 manda comprar agora todas as telas do lote, mais duas de reserva ([19](../docs/19-lista-de-compras.md#display)) |
 | **Sharp ou Azumo** (`DS402`) | 4 | fora da placa; entra no pedido só se a montagem for a da Sharp ([19](../docs/19-lista-de-compras.md#display)) |
-| **Célula LiPo de 2000 mAh** | 1 | sem código: encomenda a um fabricante de packs, com PCM, NTC de 10 kΩ B3380, cabo com a JST SHR-06V-S-B e UN38.3 |
+| **Célula LiPo de 2000 mAh** | 1 | sem código: pronta, do AliExpress (705050, 2500 mAh), com PCM e NTC de 10 kΩ (3 fios, ou um NTC avulso B3380 colado nela); o dono crimpa a JST SHR-06V-S-B no cabo dela |
 
 Têm código e mesmo assim vão **consignadas**, porque a JLCPCB não tinha
 estoque em 2026-10-18: a flash `U501` (2 peças na JLCPCB) e, se o estoque

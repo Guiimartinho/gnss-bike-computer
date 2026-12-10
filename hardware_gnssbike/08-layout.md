@@ -8,26 +8,26 @@ proibidas — está em [04](04-pcb-e-caixa.md); aqui é o **roteamento**.
 **Nesta página:** [Regras de projeto](#regras-de-projeto) · [Ordem de roteamento](#ordem-de-roteamento) · [Terra e retorno](#terra-e-caminhos-de-retorno) · [Os nós críticos](#os-nós-críticos-um-a-um) · [Térmica](#térmica-no-cobre) · [Fabricação](#fabricação) · [Subida da primeira placa](#subida-da-primeira-placa) · [O que o layout não decide](#o-que-o-layout-não-decide)
 
 > [!WARNING]
-> **Nenhuma placa foi fabricada.** O layout, porém, deixou de ser só projeto
-> em 2026-09-23: o arquivo de CAD existe em [`cad/`](cad/), com as peças
-> posicionadas, o plano de terra e parte das trilhas. Este documento
-> continua sendo **as regras**; quem diz o que a placa é de fato são
-> [`cad/check_pcb.py`](cad/check_pcb.py), a verificação de regras do KiCad e
-> o [dry-run das regras das fichas](09-dry-run-da-pcb.md).
+> **A placa foi fabricada, mas nada foi montado nem medido** (as placas
+> nuas da JLCPCB chegaram, registrado em 2026-12-09). O arquivo de CAD
+> existe em [`cad/`](cad/) desde 2026-09-23 e foi roteado por inteiro em
+> 2026-10-19. Este documento continua sendo **as regras**; quem diz o que a
+> placa é de fato são [`cad/check_pcb.py`](cad/check_pcb.py), a verificação
+> de regras do KiCad, o [dry-run das regras das fichas](09-dry-run-da-pcb.md)
+> e a [revisão da placa fabricada](14-revisao-da-placa.md).
 
 ## Regras de projeto
 
 A pilha é de **quatro camadas em 0,8 mm** ([04](04-pcb-e-caixa.md#camadas)),
 e a espessura vem do conector USB-C, não de escolha. Os valores abaixo são
 os que um fabricante comum de protótipo entrega sem custo extra; **quem os
-confirma é a folha de processo do fabricante escolhido**, que ainda não
-existe.
+confirma é a folha de processo da JLCPCB**, que fabricou a placa.
 
 | Regra | Valor de partida | Onde aperta |
 |---|---|---|
 | Trilha e afastamento mínimos | 0,127 mm (5 mil) | sob o MAX17262 (WLP de 0,4 mm). **Não** sob o módulo: a matriz LGA do ME54BS13 é folgada, ilhas de 0,6 mm com passo de 1,5 × 1,2 mm (desenho mecânico da ficha V1.0.0) |
 | Via padrão | furo 0,2 mm, ilha 0,45 mm | em qualquer lugar |
-| Via na ilha (*via-in-pad*) | tampada e aplainada | nas 9 vias térmicas do pad central do nPM1300, que o layout de referência da Nordic desenha em matriz de 3 × 3 (PS v1.1, figuras 61 a 64); proibida sob os pads térmicos do TPS7A02, do ADP5091 e do OPT3001 (regra `AL6` do dry run) |
+| Via na ilha (*via-in-pad*) | tampada e aplainada (POFV, cobrada pela regra `FA1` do dry run) | em 94 vias dentro de ilhas de SMD ([09](09-dry-run-da-pcb.md)): as 11 do pad central do nPM1300, onde o layout de referência da Nordic desenha 9 em matriz de 3 × 3 (PS v1.1, figuras 61 a 64), e as das ilhas do ME54BS13, do MAX-F10S e do `J302`, entre outras ([14](14-revisao-da-placa.md#na-montagem)); proibida sob os pads térmicos do TPS7A02, do ADP5091 e do OPT3001 (regra `AL6` do dry run) |
 | Anel anular mínimo | 0,125 mm | — |
 | Afastamento ao contorno | 0,25 mm | borda de cima, onde a antena chega perto |
 | Máscara entre ilhas | 0,1 mm | LGA do módulo. As vias saem cobertas de máscara (*tented*: no KiCad 8 nenhuma via fica nas camadas de máscara, e a plotagem não as abre), então entre via e ilha vale só o isolamento de 0,127 mm (`route.FOLGA_MASCARA`) |
@@ -270,4 +270,4 @@ layout. **Nada disto foi feito.**
 | **Ordem das cinco vias do conector da luz** — a ficha já diz que são **5 vias, passo 0,5 mm**, num conector à parte do de 10 vias dos sinais; falta qual é anodo e qual é catodo | ficha em mãos ou amostra |
 | **Peça do conector de 5 vias** do `J402` | escolha de componente |
 | **Orientação do divisor do `DIS_STO_CH`** | ficha do AEM10900 |
-| **Onde fica o NTC do JEITA na célula** | fabricante do pack |
+| **Onde fica o NTC do JEITA na célula** | a bateria pronta que chegar |

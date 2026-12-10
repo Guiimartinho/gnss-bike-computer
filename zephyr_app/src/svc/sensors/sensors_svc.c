@@ -42,6 +42,22 @@ static const struct device *const imu = DEVICE_DT_GET_OR_NULL(DT_ALIAS(imu0));
 static const struct device *const mag = DEVICE_DT_GET_OR_NULL(DT_ALIAS(mag0));
 static const struct device *const light = DEVICE_DT_GET_OR_NULL(DT_ALIAS(light0));
 
+/*
+ * How the board mounts the magnetometer against the body, X forward, Y
+ * left, Z up (tilt_axes_map): the mag-axes and mag-flip of the board's
+ * zephyr,user node, or the body's own axes when the board says nothing.
+ */
+#define USER_NODE DT_PATH(zephyr_user)
+#if DT_NODE_HAS_PROP(USER_NODE, mag_axes) && DT_NODE_HAS_PROP(USER_NODE, mag_flip)
+BUILD_ASSERT((DT_PROP_LEN(USER_NODE, mag_axes) == 3) && (DT_PROP_LEN(USER_NODE, mag_flip) == 3),
+             "mag-axes and mag-flip take one cell per axis");
+static const uint8_t mag_axes[3] = DT_PROP(USER_NODE, mag_axes);
+static const uint8_t mag_flip[3] = DT_PROP(USER_NODE, mag_flip);
+#else
+static const uint8_t mag_axes[3] = {1U, 2U, 3U};
+static const uint8_t mag_flip[3] = {0U, 0U, 0U};
+#endif
+
 struct sensors_msg {
     const struct zbus_channel *chan;
     union {
@@ -168,11 +184,13 @@ static void publish_second(bool have_imu, bool have_mag, bool have_light)
 
         if ((sensor_sample_fetch_chan(mag, SENSOR_CHAN_MAGN_XYZ) == 0) &&
             (sensor_channel_get(mag, SENSOR_CHAN_MAGN_XYZ, f) == 0)) {
+            const float raw[3] = {sensor_value_to_float(&f[0]), sensor_value_to_float(&f[1]),
+                                  sensor_value_to_float(&f[2])};
+            float body[3];
+
             /* without the attitude, the heading of a level device */
-            m.heading_deg = tilt_heading_deg(out.pitch_deg, out.roll_deg,
-                                             sensor_value_to_float(&f[0]),
-                                             sensor_value_to_float(&f[1]),
-                                             sensor_value_to_float(&f[2]));
+            tilt_axes_map(mag_axes, mag_flip, raw, body);
+            m.heading_deg = tilt_heading_deg(out.pitch_deg, out.roll_deg, body[0], body[1], body[2]);
             m.valid = true;
         }
         (void)app_publish(&chan_mag, &m);

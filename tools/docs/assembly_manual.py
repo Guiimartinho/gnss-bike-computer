@@ -320,9 +320,9 @@ pv = View(PX + 60, PY + 150, SP)
 desenha_caixa(pv, 0, 0, com_modulos=False)
 pv.text(CAIXA_W / 2, CAIXA_H + 7, f"caixa · {br(CAIXA_W)} × {br(CAIXA_H)} × {br(CAIXA_T)}",
         16, C["texto"], "middle", 700)
-pv.text(CAIXA_W / 2, CAIXA_H + 12, "concha, tampa, 3 teclas, membrana,",
+pv.text(CAIXA_W / 2, CAIXA_H + 12, "concha, tampa, faceta, 3 teclas, membrana,",
         15, C["fraco"], "middle")
-pv.text(CAIXA_W / 2, CAIXA_H + 16.5, "5 coberturas e a porta do USB-C",
+pv.text(CAIXA_W / 2, CAIXA_H + 16.5, "5 coberturas e o tampão de TPU do USB-C",
         15, C["fraco"], "middle")
 
 pv2 = View(PX + 420, PY + 150, SP)
@@ -675,10 +675,10 @@ linhas(x + 60, y + 530, [
     f"{br(lado)} mm",
     f"de cada lado, {br(PY0 - CX.PAREDE)} em cima (o berço da antena externa) e "
     f"{br(CX.FOLGA_PLACA)}",
-    "embaixo, para a boca do USB-C chegar ao entalhe da parede,",
-    "que tem uma porta por fora. Os dois parafusos M2 entram nas",
+    "embaixo, para a boca do USB-C chegar à abertura da parede,",
+    "fechada por um tampão de TPU. Dois M2 × 6 entram nas",
     "bossas dos furos da placa; quatro pilares apoiam os cantos.",
-    "A tampa fecha com quatro M2 nos cantos.",
+    "A tampa fecha com quatro M2 × 8 nos cantos.",
 ])
 
 # 8 ------------------------------------------------------------- fechar

@@ -73,6 +73,20 @@ bool tilt_compute(const struct tilt_window *w, struct tilt_out *out);
  */
 float tilt_heading_deg(float pitch_deg, float roll_deg, float mx, float my, float mz);
 
+/**
+ * @brief A sensor's raw axes in the body frame (X forward, Y left, Z up)
+ *
+ * How the board mounts the sensor: body axis i is raw axis axes[i] (1 for
+ * X, 2 for Y, 3 for Z), negated where flip[i] is not zero. An index out of
+ * 1..3 gives 0 on that axis.
+ *
+ * @param axes Raw axis of each body axis, 1 to 3
+ * @param flip Non-zero where that body axis points against the raw one
+ * @param raw The reading in the sensor's own axes
+ * @param body The reading in the body frame
+ */
+void tilt_axes_map(const uint8_t axes[3], const uint8_t flip[3], const float raw[3], float body[3]);
+
 #ifdef __cplusplus
 }
 #endif

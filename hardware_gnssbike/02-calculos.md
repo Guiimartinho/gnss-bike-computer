@@ -408,12 +408,18 @@ O [calor do carregador](#calor-do-carregador) é a junção de um chip. A
 outra pergunta é o que acontece com a **caixa**, que é vedada e fica no
 guidão.
 
-Área externa (**conta**, caixa de 64 × 106 × 18,2 mm, a de
-[`caixa/make_caixa.py`](caixa/make_caixa.py) desde 2026-10-19; a de
-62 × 106 × 17 dava 189 cm², e o conceito de 62 × 104 × 19, 192 cm²):
+Área externa (**conta**, caixa de 60,2 × 111 × 18 mm, a de
+[`caixa/make_caixa.py`](caixa/make_caixa.py) desde 2026-12-10, sem o macho
+Garmin do fundo, que fica dentro do suporte). A caixa é arredondada e
+chanfrada, e a caixa retangular superestima a área: a envoltória convexa da
+concha e da tampa montadas, medida nos STL de [`caixa/`](caixa/README.md),
+tem 181 cm². As anteriores, pela caixa retangular: a de 68 × 106 × 18,2
+dava 207 cm², a de 64 × 106 × 18,2, 198 cm², a de 62 × 106 × 17, 189 cm², e
+o conceito de 62 × 104 × 19, 192 cm²:
 
 ```
-2×(64×106) + 2×(64×18,2) + 2×(106×18,2) = 19.756 mm² = 198 cm² = 0,0198 m²
+caixa retangular: 2×(60,2×111) + 2×(60,2×18) + 2×(111×18) = 19.528 mm² = 195 cm²
+envoltória medida nos STL: 18.111 mm² = 181 cm² = 0,0181 m²
 ```
 
 Dissipação no pior caso, que é **carregando**. E aqui a conta não é "o
@@ -431,28 +437,31 @@ Com convecção natural em ar parado, cujo coeficiente fica entre 5 e
 
 | `h` | Elevação da caixa | Caixa a 25 °C de ambiente |
 |---|---|---|
-| 5 W/m²·K (pior) | 19,1 °C | **44,1 °C** |
-| 7 W/m²·K | 13,7 °C | 38,7 °C |
-| 10 W/m²·K (melhor) | 9,6 °C | 34,6 °C |
+| 5 W/m²·K (pior) | 20,9 °C | **45,9 °C** |
+| 7 W/m²·K | 14,9 °C | 39,9 °C |
+| 10 W/m²·K (melhor) | 10,4 °C | 35,4 °C |
 
 **Pedalando, o problema não existe:** sem carga o aparelho dissipa 263 mW
-no pior caso, e a caixa sobe de 1,3 a 2,7 °C. O calor é inteiramente do
+no pior caso, e a caixa sobe de 1,5 a 2,9 °C. O calor é inteiramente do
 caminho de carga, e só com o cabo ligado.
 
 > [!CAUTION]
-> **No pior caso a caixa já encosta no corte do JEITA sem nenhum sol.** O
-> corte de carga da célula é **45 °C** e a conta acima dá **44,1 °C** com
-> 25 °C de ambiente e o pior coeficiente. Não é margem: é empate. E as duas
-> saídas já estão escritas e nenhuma foi tomada — baixar o `I_CHG` para
-> 400 mA (0,2 C), o que alonga a carga, ou dar caminho térmico do
-> carregador à caixa. **Decisão do dono, e antes do layout**, porque a
-> segunda muda o posicionamento.
+> **No pior caso, a caixa passa do corte do JEITA sem nenhum sol.** O
+> corte de carga da célula é **45 °C**, e a conta acima dá **45,9 °C** com
+> 25 °C de ambiente e o pior coeficiente, na caixa de 2026-12-10, que tem
+> menos área que as anteriores (43,2 na de 68 × 106 × 18,2). Carregando
+> pelo USB em ar parado, a carga pode parar no JEITA antes de terminar, e
+> qualquer sol piora. Das duas saídas que estavam escritas, a do caminho
+> térmico do carregador à caixa ficou para trás com a placa fabricada. A
+> outra é baixar o `I_CHG` para 400 mA (0,2 C), que alonga a carga e, pela
+> mesma conta, dissipa 1,39 W e põe a caixa em 40,4 °C. **Decisão do
+> dono.** Não medido.
 
 > [!NOTE]
 > **A junção do carregador é mais quente do que os 73 °C da seção
 > anterior.** Aqueles 73 °C usam 25 °C de ambiente, e o ar que rodeia o
 > chip **é o interior da caixa**, que esta seção acabou de mostrar subir
-> até 19,1 °C. Compondo, a junção vai a cerca de **92 °C**. O `θ_JA` de
+> até 20,9 °C. Compondo, a junção vai a cerca de **94 °C**. O `θ_JA` de
 > 32 °C/W supõe ar livre, então compor os dois é aproximação grosseira nos
 > dois sentidos — mas o sinal é claro, e o número de 73 °C é otimista.
 
