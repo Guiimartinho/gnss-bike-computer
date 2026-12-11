@@ -17,6 +17,7 @@
  */
 
 #include <stdio.h>
+#include <errno.h>
 #include <string.h>
 
 #include <zephyr/kernel.h>
@@ -303,6 +304,31 @@ static const struct fit_sink fit_sink = {
 };
 
 /**
+ * This ride's FIT gave up (fit_give_up()): no other file opens for it until
+ * the model says the ride finished, which every way out of a ride does
+ * (the card going to the PC, ZWIFT, the power-off)
+ */
+static bool fit_gave_up;
+
+/**
+ * No other FIT for this ride; the text log goes on.
+ *
+ * Until 2026-12-11 the next point opened another file. On a full card that
+ * was an empty file a second, the card taking the name and not the bytes,
+ * up to the letter Z, and then 27 lookups of the directory at every point.
+ * After an error of writing in the middle of a ride, it was a second file
+ * whose session carried the totals of the whole ride over the points of
+ * its part only: the first part counted twice once both reached Garmin.
+ * The first file keeps its points and is closed at the next mount
+ * (`model/fit_repair.h`).
+ */
+static void fit_give_up(const char *why)
+{
+    fit_gave_up = true;
+    LOG_WRN("FIT: %s; no other file for this ride", why);
+}
+
+/**
  * Open `<DDMMYY>.FIT` in the root, as the legacy names its text log.
  *
  * A second ride on the same day takes a letter: `210926A.FIT`. Eight
@@ -327,11 +353,21 @@ static bool fit_start(const struct app_log_point *p)
             (void)snprintf(name, sizeof(name), MOUNT_POINT "/%06u%c.FIT",
                            (unsigned int)p->date.date, (char)('A' + (int)i - 1));
         }
-        if (fs_stat(name, &ent) != 0) {
+        int rc = fs_stat(name, &ent);
+
+        if (rc == -ENOENT) {
             break;      /* free */
         }
+        if (rc != 0) {
+            /*
+             * Not "free": opened without truncating, a file of an earlier
+             * ride with this name would be written over from its start.
+             */
+            fit_give_up("the directory cannot be read");
+            return false;
+        }
         if (i == 26U) {
-            LOG_WRN("FIT: no free name for today");
+            fit_give_up("no free name for today");
             return false;
         }
     }
@@ -339,17 +375,21 @@ static bool fit_start(const struct app_log_point *p)
     fs_file_t_init(&fit_file);
     if (fs_open(&fit_file, name, FS_O_CREATE | FS_O_WRITE) != 0) {
         LOG_ERR("FIT: cannot open %s", name);
+        fit_give_up("cannot open the file");
         return false;
     }
 
     /*
-     * The model's lap count of this moment: a file that opens in the middle
-     * of a ride, with the card back from the PC, takes only the laps that
-     * close from now on (`model/fit_session.h`).
+     * The model's lap count of this moment: a file that opens after the
+     * ride began, the date of the receiver coming late, takes only the
+     * laps that close from now on (`model/fit_session.h`).
      */
     fit_session_init(&fit, &fit_sink, NULL);
     if (!fit_session_begin(&fit, created, last_act.laps)) {
         (void)fs_close(&fit_file);
+        /* the card took the name and not the bytes (full): no empty file stays */
+        (void)fs_unlink(name);
+        fit_give_up("the card took no bytes");
         return false;
     }
     LOG_INF("FIT: %s", name);
@@ -360,8 +400,13 @@ static bool fit_start(const struct app_log_point *p)
 /** One point of the ride */
 static void fit_point(const struct app_log_point *p)
 {
-    if (!fit_session_is_open(&fit) && !fit_start(p)) {
-        return;
+    if (!fit_session_is_open(&fit)) {
+        if (fit_gave_up) {
+            return;     /* this ride has no FIT any more */
+        }
+        if (!fit_start(p)) {
+            return;
+        }
     }
 
     struct fit_record r = {
@@ -379,6 +424,7 @@ static void fit_point(const struct app_log_point *p)
 
     if (!fit_session_point(&fit, &r)) {
         (void)fs_close(&fit_file);
+        fit_give_up("a point was not written");
     }
 }
 
@@ -444,6 +490,7 @@ static void fit_activity(const struct app_activity *a)
 {
     if (a->finished) {
         fit_stop(a);
+        fit_gave_up = false;    /* the next ride tries a file of its own */
         return;
     }
     if (!fit_session_is_open(&fit)) {
@@ -455,6 +502,7 @@ static void fit_activity(const struct app_activity *a)
     fit_ride_from(&r, a);
     if (!fit_session_update(&fit, &r)) {
         (void)fs_close(&fit_file);
+        fit_give_up("a pause or a lap was not written");
     }
 }
 
