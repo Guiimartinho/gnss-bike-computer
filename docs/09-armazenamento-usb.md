@@ -22,7 +22,7 @@ Tudo na **raiz** do cartão; o tipo é decidido pelo nome (`legacy/source/sd/sd_
 
 ## Arquivo da atividade em FIT
 
-Desde 2026-09-21 o aparelho grava **um arquivo FIT por passeio**, ao lado do `@DDMMYY.txt` do legacy, porque é o formato que Strava, Garmin Connect e Komoot leem sem conversor. O codificador é `zephyr_app/src/model/fit_encode.c`, C puro sobre um buffer de quem chama, e quem grava é o serviço de armazenamento (`CONFIG_GNSS_FIT`, ligado de fábrica).
+Desde 2026-09-21 o aparelho grava **um arquivo FIT por passeio**, ao lado do `@DDMMYY.txt` do legacy, porque é o formato que Strava, Garmin Connect e Komoot leem sem conversor. O codificador é `zephyr_app/src/model/fit_encode.c`, C puro sobre um buffer de quem chama. O que entra no arquivo e quando é da sessão, `zephyr_app/src/model/fit_session.c`, também C puro, que escreve por um sink; o serviço de armazenamento (`CONFIG_GNSS_FIT`, ligado de fábrica) só dá o nome, abre, grava e fecha o arquivo.
 
 | Item | Escolha | Porquê |
 |---|---|---|
@@ -31,10 +31,12 @@ Desde 2026-09-21 o aparelho grava **um arquivo FIT por passeio**, ao lado do `@D
 | Fabricante | 255, "development" | o formato reserva esse número para aparelho que não é produto |
 | Pausa | uma mensagem `event` de cronômetro em cada pausa e cada retomada | o leitor sabe que o buraco nos pontos é parada, e não receptor mudo |
 | Voltas | uma `lap` a cada volta fechada, automática ou pela tecla | cada uma com distância, tempo, subida, descida e médias próprias |
-| Fim | `timer stop`, a última `lap`, a `session`, a `activity` e o CRC do arquivo | é o que faz do arquivo uma atividade e não uma lista de pontos |
+| Fim | `timer stop`, a `lap` que o fim fechou (se fechou uma), a `session`, a `activity` e o CRC do arquivo | é o que faz do arquivo uma atividade e não uma lista de pontos |
 | Cabeçalho | escrito de novo no fim, com o tamanho que o arquivo ficou | o tamanho só se sabe no fim, e reescrever o cabeçalho **não** estraga o CRC: ver abaixo |
 
 **O cabeçalho no fim não estraga o CRC.** Os dois últimos bytes de um cabeçalho FIT são o CRC dos doze anteriores, e alimentar uma mensagem seguida do próprio CRC deixa esse CRC em zero. Então o estado depois de **qualquer** cabeçalho válido é zero, diga ele o tamanho que disser, e o CRC do arquivo nunca depende do tamanho escrito ali. É isso que deixa o aparelho fechar um arquivo de centenas de quilobytes sem reler um byte do que gravou. `test_fit_encode` confere a propriedade em separado e o CRC final contra o cálculo direto em 33 tamanhos de arquivo.
+
+**Cada volta entra uma vez.** Em toda mensagem, o modelo manda os totais da última volta que fechou e quantas voltas fechou até ali (`app_activity`). A sessão guarda essa conta da última vez que gravou uma volta e só grava outra quando a conta passa dela. Até 2026-12-10 o fim do arquivo gravava sempre a última volta fechada, e um passeio que terminava logo depois de uma volta fechar, a automática ou a da tecla, tinha essa volta duas vezes: o `activity_finish()` não fecha uma volta vazia (`src/model/activity.c:201-204`). A mesma conta cobre os outros dois começos e fins: o arquivo que abre no meio do passeio, com o cartão de volta do PC, parte da conta daquele momento e não recebe volta de antes dele; e o fechamento forçado, quando o modelo não fecha o passeio a tempo ([o cartão segurado](#o-cartão-segurado)), vem com a conta das voltas já gravadas e não grava volta nenhuma. `test_fit_session` confere cada caso, e `test_e2e_activity` o passeio que termina no segundo em que a terceira volta automática fecha.
 
 **Tamanho.** Uma mensagem `record` tem 26 bytes: hora, posição, altitude, frequência, cadência, distância, velocidade, potência e temperatura. A 1 Hz isso dá cerca de 94 KB por hora, ou **380 KB num passeio de quatro horas**. Os 8 MB da placa nova ([19](19-lista-de-compras.md#armazenamento)) guardam perto de vinte passeios desses ao lado dos segmentos; quando encher, o ciclista apaga pelo USB ou pelo telefone.
 

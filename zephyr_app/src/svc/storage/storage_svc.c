@@ -35,14 +35,16 @@
 #include "svc/card_gate.h"
 #include "model/activity.h"
 #include "model/fit_encode.h"
+#include "model/fit_session.h"
 #include "model/sd_logger.h"
 
 LOG_MODULE_REGISTER(storage_svc, CONFIG_LOG_DEFAULT_LEVEL);
 
 /*
- * Deepest chain: the start of the text log (sd_logger_start(),
- * ensure_directory()) through FatFs to the flash, about 2.0 KB, with the
- * mount close behind (CONFIG_STACK_USAGE on the board, docs/05,
+ * Deepest chain: mounting the volume (card_read(), fs_mount() and FatFs
+ * down to the flash), 1.7 KB of frames and about 2.1 KB with a log call
+ * and the exception frame; the start of the text log comes next, 1.6 KB of
+ * frames, and the end of the FIT 1.3 KB (CONFIG_STACK_USAGE, docs/05,
  * 2026-12-10); 1.5 KB margin.
  */
 #define STORAGE_STACK_SIZE  3584
@@ -239,32 +241,43 @@ static void list_routes(void)
 #if defined(CONFIG_GNSS_FIT) && defined(CONFIG_FAT_FILESYSTEM_ELM)
 
 /*
- * One FIT file per ride, written as the points come in
- * (`model/fit_encode.h`). Everything here is the shell around the pure
- * encoder: open the file, push the blocks it builds, and at the end seek
- * back to write the header with the size the file ended up with.
+ * One FIT file per ride, written as the points come in. What goes in the
+ * file and when is the session's (`model/fit_session.h`, tested on the
+ * host); everything here is the file around it: the name, the open, the
+ * writes the session asks for and the close.
  */
 
-static struct fit_enc fit;
 static struct fs_file_t fit_file;
-static uint8_t fit_block[FIT_BLOCK_MAX];
-static bool fit_open;
-static bool fit_running;        /**< the timer was running at the last epoch */
+static struct fit_session fit;
 
-/** Push what the encoder built; a short write closes the file for good */
-static bool fit_push(size_t n)
+/** The session's bytes at the end of the file; a short write stops the file */
+static bool fit_file_append(void *ctx, const uint8_t *buf, size_t n)
 {
-    if (n == 0U) {
-        LOG_ERR("FIT: the encoder refused a block");
-        return false;
-    }
-    if (fs_write(&fit_file, fit_block, n) != (ssize_t)n) {
+    ARG_UNUSED(ctx);
+    if (fs_write(&fit_file, buf, n) != (ssize_t)n) {
         LOG_ERR("FIT: write failed, the file stops here");
         return false;
     }
 
     return true;
 }
+
+/** The header the session rebuilt at the end, over the first bytes */
+static bool fit_file_overwrite_head(void *ctx, const uint8_t *buf, size_t n)
+{
+    ARG_UNUSED(ctx);
+    if ((fs_seek(&fit_file, 0, FS_SEEK_SET) != 0) || (fs_write(&fit_file, buf, n) != (ssize_t)n)) {
+        LOG_ERR("FIT: the header did not reach the file");
+        return false;
+    }
+
+    return true;
+}
+
+static const struct fit_sink fit_sink = {
+    .append = fit_file_append,
+    .overwrite_head = fit_file_overwrite_head,
+};
 
 /**
  * Open `<DDMMYY>.FIT` in the root, as the legacy names its text log.
@@ -306,13 +319,14 @@ static bool fit_start(const struct app_log_point *p)
         return false;
     }
 
-    fit_open = true;
-    fit_running = true;
-    if (!fit_push(fit_enc_begin(&fit, fit_block, sizeof(fit_block))) ||
-        !fit_push(fit_enc_file_id(&fit, fit_block, sizeof(fit_block), 0U, created)) ||
-        !fit_push(fit_enc_timer(&fit, fit_block, sizeof(fit_block), created, true))) {
+    /*
+     * The model's lap count of this moment: a file that opens in the middle
+     * of a ride, with the card back from the PC, takes only the laps that
+     * close from now on (`model/fit_session.h`).
+     */
+    fit_session_init(&fit, &fit_sink, NULL);
+    if (!fit_session_begin(&fit, created, last_act.laps)) {
         (void)fs_close(&fit_file);
-        fit_open = false;
         return false;
     }
     LOG_INF("FIT: %s", name);
@@ -323,7 +337,7 @@ static bool fit_start(const struct app_log_point *p)
 /** One point of the ride */
 static void fit_point(const struct app_log_point *p)
 {
-    if (!fit_open && !fit_start(p)) {
+    if (!fit_session_is_open(&fit) && !fit_start(p)) {
         return;
     }
 
@@ -340,15 +354,15 @@ static void fit_point(const struct app_log_point *p)
         .temp_c = INT8_MIN,
     };
 
-    if (!fit_push(fit_enc_record(&fit, fit_block, sizeof(fit_block), &r))) {
+    if (!fit_session_point(&fit, &r)) {
         (void)fs_close(&fit_file);
-        fit_open = false;
     }
 }
 
 /** The compact totals of the channel, as the encoder wants them */
 static void fit_totals_from(struct fit_totals *out, const struct app_totals *t)
 {
+    (void)memset(out, 0, sizeof(*out));
     out->start_time = t->start_time;
     out->end_time = t->end_time;
     out->elapsed_ms = t->elapsed_ms;
@@ -366,74 +380,58 @@ static void fit_totals_from(struct fit_totals *out, const struct app_totals *t)
     out->avg_cadence_rpm = t->avg_cadence_rpm;
 }
 
-/** Close the file: the last lap, the session, the activity and the header */
+/** The ride as the session reads it, from the message of the model */
+static void fit_ride_from(struct fit_session_ride *out, const struct app_activity *a)
+{
+    fit_totals_from(&out->ride, &a->ride);
+    fit_totals_from(&out->lap, &a->lap);
+    out->laps = a->laps;
+    out->running = a->running;
+}
+
+/**
+ * Close the file: the session writes its end and the header, and the file
+ * is closed whatever happened. Called with the message that finished the
+ * ride, or with the last one when the card gate cannot wait any longer.
+ */
 static void fit_stop(const struct app_activity *a)
 {
-    if (!fit_open) {
+    if (!fit_session_is_open(&fit)) {
         return;
     }
-    fit_open = false;
 
-    struct fit_totals ride;
-    struct fit_totals lap;
+    struct fit_session_ride r;
 
-    fit_totals_from(&ride, &a->ride);
-    fit_totals_from(&lap, &a->lap);
+    fit_ride_from(&r, a);
 
-    bool ok = fit_push(fit_enc_timer(&fit, fit_block, sizeof(fit_block), ride.end_time, false));
+    bool ok = fit_session_end(&fit, &r);
 
-    /* activity_finish() closed the lap that was open, so it goes out here */
-    ok = ok && fit_push(fit_enc_lap(&fit, fit_block, sizeof(fit_block), &lap));
-    ok = ok && fit_push(fit_enc_session(&fit, fit_block, sizeof(fit_block), &ride));
-    ok = ok && fit_push(fit_enc_end(&fit, fit_block, sizeof(fit_block), &ride));
-
-    /*
-     * The header went out with the size still zero; now that the size is
-     * known it is written over the first fourteen bytes. The file CRC the
-     * encoder just wrote already takes this header into account.
-     */
-    if (ok && (fs_seek(&fit_file, 0, FS_SEEK_SET) == 0)) {
-        size_t n = fit_enc_header(&fit, fit_block, sizeof(fit_block));
-
-        if (fs_write(&fit_file, fit_block, n) != (ssize_t)n) {
-            LOG_ERR("FIT: the header did not reach the file");
-        }
-    }
     (void)fs_close(&fit_file);
-    LOG_INF("FIT: closed, %u bytes of data, %u laps",
-            (unsigned int)fit.data_size, (unsigned int)a->laps);
+    LOG_INF("FIT: closed%s, %u bytes of data, %u laps", ok ? "" : " short",
+            (unsigned int)fit.enc.data_size, (unsigned int)fit.enc.laps);
 }
 
-/** What the ride is doing: laps, pauses and the end */
 static bool fit_is_open(void)
 {
-    return fit_open;
+    return fit_session_is_open(&fit);
 }
 
+/** What the ride is doing: pauses, laps and the end */
 static void fit_activity(const struct app_activity *a)
 {
     if (a->finished) {
         fit_stop(a);
         return;
     }
-    if (!fit_open) {
+    if (!fit_session_is_open(&fit)) {
         return;
     }
 
-    /*
-     * A pause is a timer event in the file, so a reader knows the gap in
-     * the records is a stop and not a receiver that went quiet.
-     */
-    if (a->running != fit_running) {
-        fit_running = a->running;
-        (void)fit_push(fit_enc_timer(&fit, fit_block, sizeof(fit_block), a->ride.end_time,
-                                     a->running));
-    }
-    if (a->event == (uint8_t)ACTIVITY_EVENT_LAP) {
-        struct fit_totals lap;
+    struct fit_session_ride r;
 
-        fit_totals_from(&lap, &a->lap);
-        (void)fit_push(fit_enc_lap(&fit, fit_block, sizeof(fit_block), &lap));
+    fit_ride_from(&r, a);
+    if (!fit_session_update(&fit, &r)) {
+        (void)fs_close(&fit_file);
     }
 }
 

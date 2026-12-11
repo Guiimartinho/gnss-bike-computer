@@ -103,6 +103,7 @@ target_sources(app PRIVATE
     src/model/radar.c
     src/model/radar_wire.c
     src/model/fit_encode.c
+    src/model/fit_session.c
     src/model/parcours.c
     src/model/power_scheduler.c
     src/model/distance.c
