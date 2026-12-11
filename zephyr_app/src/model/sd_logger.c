@@ -226,6 +226,17 @@ app_err_t sd_logger_add_entry(sd_logger_t *logger,
         return APP_ERR_NOT_INIT;
     }
 
+    /*
+     * A distance behind the last one logged is a new ride: the model starts
+     * one entering and leaving ZWIFT, with the distance back at zero. The
+     * gate starts over from it, as the legacy's own did, which lived in the
+     * attitude (`m_last_save_dist`, reset at `Attitude.cpp:61`); kept from
+     * the ride before, it would hold the log shut for as many metres.
+     */
+    if (current_distance < logger->last_log_distance) {
+        logger->last_log_distance = current_distance;
+    }
+
     /* Check distance threshold */
     if ((current_distance - logger->last_log_distance) < SD_LOG_MIN_DISTANCE_M) {
         return APP_OK; /* Not enough distance traveled */

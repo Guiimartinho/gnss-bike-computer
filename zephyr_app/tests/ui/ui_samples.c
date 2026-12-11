@@ -239,14 +239,15 @@ void ui_sample_ride(ui_model_t *m)
     m->gnss.fix_age_s = 0U;
     m->gnss.hacc_m = 2.1f;
 
+    m->energy.gauge = true;
     m->energy.mv = 3920U;
-    m->energy.ma = -42;
+    m->energy.ma = 4;                 /* the sun shows as current into the cell */
     m->energy.pct = 91U;
     m->energy.source = UI_CHARGE_SOLAR;
     m->energy.solar_mw = 18U;
-    m->energy.solar_limit_mv = 3900U;
+    m->energy.solar_limit_mv = 3970U;   /* the TERM of the ADP5091, by calculation */
     m->energy.temp_c = 31;
-    m->energy.autonomy_h = 290U;
+    m->energy.autonomy_h = UI_AUTONOMY_NONE;   /* charging: no estimate */
 
     m->sensors.n = 6U;
     m->sensors.s[0] = (ui_sensor_t){UI_SENSOR_HR, UI_LINK_CONNECTED, true, 17334U, "", "147 bpm"};
@@ -268,7 +269,7 @@ void ui_sample_ride(ui_model_t *m)
     m->settings.weight_kg = 72U;
     m->settings.gnss_leap = true;
     m->settings.light_auto = true;
-    m->settings.solar_limit_mv = 3900U;
+    m->settings.sound = true;
 
     m->debug.seg_loaded = 12U;
     copy(m->debug.version, sizeof(m->debug.version), "3.0.0");
@@ -296,6 +297,7 @@ void ui_sample_searching(ui_model_t *m)
 {
     m->status.gnss = UI_GNSS_SEARCH;
     m->status.recording = false;
+    m->status.pos_age_ms = 8000U;   /* no source for 8 s */
     m->gnss.mode = UI_GNSS_MODE_FULL;
     m->gnss.fix3d = false;
     m->gnss.nsat = 8U;

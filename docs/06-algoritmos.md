@@ -55,15 +55,40 @@ stateDiagram-v2
 | fórmulas de ativação, término e posição relativa | — | fiéis (`vecteur.c`) |
 | ordem do histórico | índice 0 = mais recente | igual desde 2026-09-19 |
 | janela do histórico | `push_front` e `pop_back` em `ajouteFinIso` | igual desde 2026-09-19 (antes a lista congelava ao chegar ao máximo) |
-| pontos do segmento | limitados pelo heap, ordem do arquivo | pool de 3 × 256 pontos, ordem do arquivo |
+| pontos do segmento | limitados pelo heap, ordem do arquivo | pool de 3 vagas de `CONFIG_GNSS_SEGMENT_POINTS` pontos (768 nas duas placas, 256 sem a opção), ordem do arquivo |
 | segmento maior que o slot | carrega inteiro até a memória acabar | dividido pela metade a cada vez que o slot enche (`liste_decimate()`), início e fim preservados |
 | segmentos carregados ao mesmo tempo | quantos couberem no heap | 3; o quarto espera um slot livre |
 | `DIST_ALLOC` / `MARGE_DESACT` | 300 m / 2,0 sobre a polilinha | 300 m / 2,0 sobre o 1º ponto |
 | `HISTO_POINT_SIZE` | 20 | 20 desde 2026-09-19 (era 15) |
 | FIN | 5 ciclos, mostrado na tela | 16 ciclos, `segment_get_best` ignora FIN |
 | `pct_elev` | `(z_interp − alt_atual)/Δalt` | `(z_interp − alt_inicial)/ganho` |
+| recorde do ciclista | não grava nada: o arquivo é só a referência | o esforço mais rápido vira a referência, no mesmo arquivo ([O recorde](#o-recorde-só-no-port)) |
 
 A distância ao segmento mais próximo (`segment_get_nearest_distance()`) e a lista de segmentos vizinhos (`segment_get_nearby()`) saem da posição codificada no **nome** do arquivo, então valem para os segmentos que ainda não foram abertos — é o que o legacy faz no alocador (`sd_functions.cpp:547-556`).
+
+### O recorde (só no port)
+
+O legacy só lê o segmento: o arquivo, gerado no PC, traz a referência, e o ciclista é comparado com ela até alguém gerar o arquivo de novo. Desde 2026-12-10 o port guarda o esforço do ciclista e, quando ele é mais rápido, o esforço vira a referência do próximo, no mesmo arquivo e no formato do legacy (`src/model/segment_record.c`, `test_segment_record` e `test_segment`).
+
+- **Os tempos de cada ponto:** a cada época o legacy calcula o tempo de referência na posição do ciclista e o tempo dele desde a largada, e o avanço é a diferença (`Segment.cpp:418-419`). O port guarda os dois como um par; um ponto da referência cujo tempo fica entre dois pares ganha o tempo do ciclista interpolado entre eles. Um par que volta em qualquer dos dois relógios, como num passo atrás do GPS, fica de fora. O último ponto recebe o tempo de chegada do legacy (`Segment.cpp:445-447`), os pontos que nenhum par alcançou são interpolados até ele, e nenhum tempo volta atrás.
+- **O que vale como recorde:** mais rápido que a referência e não menos que a metade dela (`SEG_RECORD_MIN_RATIO`). Um salto do GPS que corta um trecho dá um tempo muito abaixo da referência, e um recorde errado ficaria como alvo de todos os pedais seguintes; um salto que corte menos que a metade passa, como passa no avanço que o legacy mostra.
+- **O arquivo:** a linha `<Name>` do arquivo antigo e os pontos que o aparelho usa (os da vaga, até `CONFIG_GNSS_SEGMENT_POINTS`, 768 nas duas placas), com o tempo do ciclista, em `lat ; lon ; rtime ; alt` e CRLF, como os arquivos de `tools/TDD/DB`. A referência na memória muda junto, para quem repete a subida. Um segmento apagado durante o pedal, pelo telefone por exemplo, não volta: sem o arquivo, o recorde não é gravado.
+- **A gravação:** na thread do modelo, logo depois da época da chegada, em blocos de 512 B. Um setor inteiro o FatFs escreve direto no disco e deixa a FAT na sua janela única até fechar o arquivo (`FF_FS_TINY`); linha a linha, a janela trocaria a FAT pelos dados a cada cluster novo, e o flash-disk apagaria as duas páginas de 4 KB a cada vez: pela conta, umas quatro vezes mais apagamentos. Entre dois blocos o modelo alimenta o watchdog e pergunta se o cartão fica (`segment_set_progress()`).
+- **O cartão segurado:** o modelo segura o cartão durante a gravação e a leitura que repara (`storage_card_take()`); quando o cartão vai para o PC ou o aparelho desliga, o armazenamento avisa, o recorde para no bloco seguinte, apaga o temporário e devolve o cartão, e só então o volume é desmontado ([09](09-armazenamento-usb.md#o-cartão-segurado)). O recorde que parou se perde; a referência antiga fica.
+- **A troca:** o arquivo novo é gravado inteiro sob um nome que não é de segmento (o `#` vira `~`, `segment_file_temp_name()`), fechado e só então renomeado por cima do antigo; o FatFs do Zephyr faz isso apagando o antigo e renomeando o novo. Na leitura seguinte do cartão, um arquivo com `~` cujo segmento ainda existe foi cortado antes da troca e é apagado; um cujo segmento sumiu foi cortado entre os dois passos, depois de inteiro, e toma o nome.
+
+```mermaid
+flowchart TD
+    FIN["segmento terminado"] --> FAST{"mais rápido que a referência<br/>e não abaixo da metade?"}
+    FAST -- não --> KEEP["a referência fica"]
+    FAST -- sim --> TMP["grava tudo em LLLLL~OO.OOO<br/>e fecha"]
+    TMP -- "falha" --> DROP["apaga o temporário:<br/>a referência antiga fica"]
+    TMP --> REN["renomeia por cima de LLLLL#OO.OOO"]
+    REN --> RAM["a referência da memória<br/>vira o recorde"]
+    CUT["leitura do cartão<br/>depois de um corte"] --> HAS{"LLLLL#OO.OOO existe?"}
+    HAS -- sim --> DEL["apaga o temporário"]
+    HAS -- não --> TAKE["o temporário toma o nome"]
+```
 
 ## Mapa e zoom
 
@@ -135,6 +160,8 @@ O legacy não tem nada disso: grava do momento em que liga até desligar, sem in
 
 Os dois limiares são separados de propósito. Os 7 km/h dizem se o ciclista está pedalando para valer, e uma subida a 6 km/h ainda é pedalar; a pausa só precisa distinguir bicicleta parada de bicicleta andando. Os três segundos de espera antes de parar o cronômetro contam como tempo em movimento, porque foram pedalados até onde o aparelho sabia.
 
+**Os totais do arquivo que ficou aberto.** Quando um corte de energia deixa o FIT aberto, a montagem seguinte o fecha ([09](09-armazenamento-usb.md#arquivo-da-atividade-em-fit)) e refaz os totais a partir dos pontos gravados, com as regras do modelo (`src/model/fit_repair.c`): o cronômetro pelas marcas de parada e de partida; as médias e as máximas só com ele andando; a energia em kJ; a subida e a descida com a banda morta de 2 m da subida de `attitude.c` (`src/model/attitude.c:261-265`) e da descida de `activity.c` (`src/model/activity.c:148-154`). Os números só diferem dos do modelo no que o arquivo não guarda: a altitude vai em passos de 0,2 m, e uma subida que o modelo conta como 97,5 m, de 200,5 m a 298 m, sai 97,4 m do arquivo, porque 200,5 m fica gravado como 200,6 m; a distância vai em centímetros e a velocidade em mm/s. O legacy não grava FIT e não tem nada disso.
+
 ## Subidas do percurso (ClimbPro)
 
 O legacy mostra o percurso inteiro e a subida total, e nada sobre a subida em que o ciclista está (`legacy/source/vue/VuePRC.cpp`). Numa estrada de montanha o perfil do percurso é uma linha reta com um calombo, e o que serve é o calombo ocupando a tela. `model/climb.c` acha as subidas uma vez, quando o percurso abre, e a cada época só diz onde o ciclista está na que vem.
@@ -192,13 +219,101 @@ Legacy: `legacy/source/sensors/fxos.cpp`. Port: `zephyr_app/src/svc/sensors/tilt
 | Janela | média de 50 amostras, 1 s (`MAX_ACCEL_AVG_COUNT`, `:72`, `:741-758`) | igual |
 | Rugosidade | desvio médio absoluto de cada eixo na janela, em contagens (`:761-766`) | igual, convertida para contagens de ±4 g (2048 por g) para os números da tela baterem com os do legacy; o quarto valor, do barômetro (`baro.getRoughness()`), ainda não foi portado |
 | Inclinação e rolagem | `atan2f` sobre os eixos da V11 | equações do AN4248 da Freescale sobre os eixos da placa (X à frente, Y à esquerda, Z para cima); na placa nova, o BMI270 já está nesses eixos e o MMC5603NJ fica 90° girado dele: o `mag-axes` e o `mag-flip` do nó `zephyr,user` da placa dizem a troca, e o `tilt_axes_map` leva a leitura aos eixos do corpo (X = −Y do sensor, Y = X do sensor) antes do rumo; conferido nas fichas e no cobre em 2026-12-09, não testado na placa |
-| Rumo | magnetômetro médio menos os offsets da calibração (`:776-777`), `atan2f` sem compensação da inclinação (`:815-821`) | AN4248, eq. 22, com a inclinação e a rolagem da janela; calibração ainda não portada |
+| Rumo | magnetômetro médio menos os offsets da calibração (`:776-777`), `atan2f` sem compensação da inclinação (`:815-821`) | AN4248, eq. 22, com a inclinação e a rolagem da janela, sobre o magnetômetro menos os offsets da [calibração](#calibração-da-bússola), nos três eixos |
+
+### Calibração da bússola
+
+Legacy: `legacy/source/sensors/fxos.cpp:245-341`, com a carga no boot em `:685-705` e o uso em `:776-778`. Port: `zephyr_app/src/model/mag_cal.c`, que a thread de sensores (`src/svc/sensors/sensors_svc.c`) alimenta, testado por `test_mag_cal`, desde 2026-12-10. Não testado na placa.
+
+O ferro perto do magnetômetro (bateria, parafusos, buzzer) soma um campo que gira junto com o aparelho e puxa o rumo para ele: o offset de ferro duro. O ciclista pede a calibração no menu Ajustes (Calibrar bússola) ou com `$DWN,18` e gira o aparelho em todas as direções por um minuto. A cada segundo, a calibração guarda a menor e a maior leitura de cada eixo; o meio das duas é o offset do eixo.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Parada
+    Parada --> Girando: menu ou $DWN,18
+    Girando --> Girando: leituras 1 a 60, ou um pedido novo, que recomeça
+    Girando --> Passou: leitura 61, os três eixos varreram mais de 10 µT
+    Girando --> Falhou: leitura 61, algum eixo varreu 10 µT ou menos
+    Passou --> Parada: offsets em vigor na hora e gravados pelo modelo
+    Falhou --> Parada: os offsets de antes continuam
+```
+
+| Item | Legacy | Port |
+|---|---|---|
+| Pedido | `$DWN,18` (`legacy/source/model/Model.cpp:198-199`) | o mesmo `$DWN,18` (`src/app/app_cmd.c`) e o menu Ajustes, Calibrar bússola; a thread de sensores recebe `APP_CMD_CALIB_COMPASS` |
+| Começo | a menor e a maior valem a última leitura (`fxos.cpp:330-336`) | igual; sem leitura anterior, valem a primeira do ciclo |
+| Fim | na 61ª leitura: `FXOS_MEAS_CAL_LIM_IDX` vale 60 (`legacy/source/parameters.h:31`) e o teste é `> 60` (`fxos.cpp:279`) | igual, uma leitura por segundo |
+| Critério | cada eixo varre mais de 100 contagens de 0,1 µT, 10 µT (`:280`) | igual; a API de sensores do Zephyr dá gauss, e um gauss são 1000 contagens |
+| Offset | `(max + min) / 2` em contagens, com divisão inteira (`:273-275`) | o mesmo meio, arredondado à contagem mais próxima |
+| Durante o ciclo | os offsets mudam a cada leitura, e um ciclo que falha os deixa mudados (`:273-275`, `:307-321`) | o rumo usa os offsets em vigor até um ciclo passar; um ciclo que falha não muda nada |
+| Gravação | o campo `mag_cal` das configurações, com `is_present` em `0xCF` (`:293-300`) | o mesmo campo (`mag_cal_t`), com o marcador `MAG_CAL_PRESENT_ID` em `0xCAFE`, gravado pela thread do modelo, a única que escreve as configurações, quando chega o canal `chan_mag_cal`; o marcador diferente não pesa, porque o port não lê as configurações gravadas pelo legacy |
+| Boot sem calibração gravada | calibra sozinho, com a menor e a maior em 0 (`:105-115`, `:694-700`) | espera o pedido |
+| Uso | subtrai X e Y (`:776-778`) | subtrai os três eixos, nos eixos do próprio sensor, antes do mapa de montagem: o rumo compensado pelo AN4248 usa Z |
+| Avisos | "Calibrating magnetometer..." por 4 s (`:340`); "MG cal OK" ou "MG cal ERROR" com a varredura em contagens, por 8 s (`:288-290`, `:313-315`) | "Gire em todas as direções" por 4 s; "Calibrada" ou "Falhou: gire mais" com a varredura em µT, por 8 s, com o sinal de sucesso ou de falha; sem magnetômetro, "Sem magnetômetro" |
+| Ferro doce (a escala de cada eixo) | não mede | não mede |
+
+O boot não calibra sozinho porque o começo em 0 do legacy erra: um eixo que fica sempre do mesmo lado do zero ganha metade do próprio campo como offset, e a sua varredura passa sem giro nenhum (um eixo parado em 40 µT varre de 0 a 40). Com o aparelho parado na mesa, o legacy pode gravar esse offset errado. Pedida pelo ciclista, a calibração começa na leitura de verdade e só conta o giro que ele fizer.
 
 ## Fontes de posição
 
-Legacy (`legacy/source/model/Locator.cpp:111-134`): a simulada (`$LOC`) vence e bloqueia as outras por 2 s; o GPS vence e bloqueia por 1,5 s; o LNS (celular via BLE) só é aceito sem fix no pino FIX. Depois de 5 posições LNS seguidas, envia host aiding (`$PMTK741`) ao GPS.
+Legacy (`legacy/source/model/Locator.cpp:111-134`): a simulada (`$LOC`) vence e bloqueia as outras por 2 s; o GPS vence e bloqueia por 1,5 s; o LNS (celular via BLE) só é aceito sem fix no pino FIX (`legacy/source/sensors/GPSMGMT.cpp`, `isFix()`). Só uma posição válida do GPS conta: uma época sem fix não renova o `gps_loc` (`Locator.cpp:320-339`). Depois de 5 posições LNS seguidas, envia host aiding (`$PMTK741`) ao GPS (`Locator.cpp:215-217`, `GPSMGMT.cpp:441-479`).
 
-O port tem o árbitro em `src/model/loc_arbiter.c`, e ele **é chamado**: o serviço do modelo alimenta a fonte e escolhe a cada época (`src/svc/model/model_svc.c:466-468`, com `loc_arbiter_init()` no começo do passeio, `:1087`). O `loc_source.c` que este documento citava foi apagado em 2026-09-21, junto com o `locator.c` ([05](05-arquitetura-zephyr.md#módulos)). A fonte do celular já chega ao árbitro: `src/rf/ble_lns_client.c` recebe a notificação do LNS e `src/model/lns_parse.c` a interpreta. Não testado com celular nenhum.
+O port tem o árbitro em `src/model/loc_arbiter.c`, e ele **é chamado**: o serviço do modelo alimenta a fonte e escolhe a cada época (`on_fix()` em `src/svc/model/model_svc.c`, com `loc_arbiter_init()` na partida e em cada pedal novo). O `loc_source.c` que este documento citava foi apagado em 2026-09-21, junto com o `locator.c` ([05](05-arquitetura-zephyr.md#módulos)). A fonte do celular chega ao árbitro: `src/rf/ble_lns_client.c` recebe a notificação do LNS e `src/model/lns_parse.c` a interpreta. Não testado com celular nenhum.
+
+Até 2026-12-10 o port alimentava o árbitro com toda época do receptor, com ou sem fix, e passava como fix do receptor o da última posição tomada. Com o receptor ligado e procurando, cada época bloqueava o celular por 1,5 s, e o celular nunca entrava; com o receptor calado, a primeira posição do celular entrava e, como ela tem fix, recusava as seguintes. Corrigido como o legacy:
+
+| O quê | Legacy | Port |
+|---|---|---|
+| Época do receptor | só a posição válida renova o `gps_loc` (`Locator.cpp:320-339`) | `loc_arbiter_receiver()`: só a época com fix entra como posição |
+| Fix do receptor | o pino FIX (`GPSMGMT.cpp`, `isFix()`) | a última época do receptor, por até 6 s (`LOC_ARB_RX_FIX_MS`, `loc_arbiter_rx_fix()`) |
+| Estado na barra e na tela do GNSS | o do receptor (`Locator::displayGPS2()`, `Locator.cpp:409-427`) | o da última época do receptor, ou do PC no Zwift; a posição do celular não entra ali |
+| Troca para a tela do GNSS | `getLastUpdateAge()` passa de 6 s: a posição mais nova das três fontes, mesmo a recusada (`Locator.cpp:157-163`, `legacy/source/vue/VueCRS.cpp:28`, `VuePRC.cpp:33-34`) | `loc_arbiter_last_age()` passa de 6 s (`src/ui/ui_core.c`); antes, a tela trocava na primeira época sem fix |
+| Posição no mapa e gravação | a da fonte escolhida | a última posição tomada, de qualquer fonte, enquanto tem até 6 s; antes, o mapa perdia o ciclista na primeira época sem fix |
+
+**Diferença registrada:** a placa não tem o pino FIX. A última época do receptor faz o papel dele por 6 s, a mesma janela em que a barra de status mostra o fix: um receptor que se cala com fix recusa o celular por 6 s, e não até a máquina de energia agir (10 s para mandar a configuração de novo, 30 s para o RESET_N).
+
+### A posição do celular para o receptor
+
+O legacy manda ao receptor a posição do celular quando toma a quinta seguida, e o port faz o mesmo desde 2026-12-10:
+
+| O quê | Legacy | Port |
+|---|---|---|
+| Quando | `if (5 == ++m_nb_nrf_pos)` a cada posição do celular tomada (`Locator.cpp:215-217`); uma posição do receptor zera a conta (`Locator.cpp:234`), e uma do PC, ou nenhuma, a deixa como está | `loc_arbiter_pick()` conta e `loc_arbiter_aid_due()` diz se a última escolha foi a quinta (`src/model/loc_arbiter.c`); o modelo publica a posição no `chan_gnss_aid` |
+| Mensagem | `$PMTK741` com latitude, longitude, altitude, data e hora do celular (`GPSMGMT.cpp:441-479`) | `UBX-MGA-INI-POS_LLH` com latitude, longitude e altura do celular e 10 km de precisão (`ublox_m10_aid_position()`), só ao receptor acordado e configurado |
+| Aviso | "EPO: Host aiding sent" por 5 s, ao mandar (`GPSMGMT.cpp:478`) | "Posicao do celular enviada" por 5 s, quando o receptor responde `UBX-MGA-ACK-DATA0` dizendo que usou |
+
+**Diferenças registradas:**
+
+- A hora do celular não vai. O MediaTek pedia a posição e a hora na mesma sentença; o F10 guarda a hora no RTC, que o `V_BCKP` segura a partir da bateria ([14](14-hardware-placa-nova.md)), e a hora do host serve ao receptor sem RTC (manual de integração 3.10.2) e às órbitas do AssistNow Offline (3.12.3.2), que o port não tem. Só com a bateria a zero o receptor perde a hora, e com ela as efemérides; e com o relógio do celular errado, uma hora dada com precisão de segundos faria o receptor ir pior do que sem ela (ficha do F10, 3.12.8.3).
+- A precisão vai em 10 km. O celular dá uma posição bem melhor, mas a altura pode faltar e ir como 0 m, como no legacy, em estradas que passam de 5 km de altitude; e uma posição fora da precisão dada também faria o receptor ir pior (ficha, 3.12.8.2). Para achar os satélites, o receptor não perde nada: visto de 10 km ao lado, um satélite a 20 000 km de altura fica no mesmo lugar do céu a poucos centésimos de grau.
+- O aviso espera a resposta do receptor (`CFG-NAVSPG-ACKAIDING` ligado na configuração); o legacy avisava ao mandar, sem esperar resposta.
+- A conta para em 65 535. O `uint16_t` do legacy dá a volta e mandaria a posição de novo depois de mais 65 536 posições do celular, umas 18 h a uma por segundo.
+- Só o F10 recebe a posição. O M10N do mesmo encaixe espera a sua ficha ser conferida, como no AssistNow Autonomous.
+
+Não testado na placa nem com celular.
+
+### A posição do PC no Zwift
+
+No Zwift o legacy roda o laço do CRS com a posição do PC (`legacy/source/model/BoucleZwift.h:38-40`), e o port faz o mesmo desde 2026-12-10:
+
+| O quê | Legacy | Port |
+|---|---|---|
+| Sentença | `$LOC` volta só no quinto termo (`libraries/VParser/VParser.cpp:148-163`); o checksum é somado e nunca conferido | `src/model/cmd_parser.c`: os cinco termos, nenhum vazio, sem conferir o checksum |
+| Hora | a última hora do GPS mais o `secj` do `$LOC`, na data do GPS (`legacy/source/Model.cpp:133-135`); passa de 86400 depois da meia-noite | `on_fix()` em `src/svc/model/model_svc.c`, com a hora do receptor guardada à parte; o FIT aceita o `secj` acima de 86400 |
+| Fonte | no Zwift só a do PC; fora dele a do PC é ignorada (`legacy/source/model/BoucleCRS.cpp:80-98`) | o mesmo, depois do árbitro, que ainda dá 2 s de prioridade à do PC |
+| Ponto | `addNewSIMPoint()`: velocidade vertical = altitude − altitude anterior, altitude tomada como exata, sem barômetro nem Kalman, subida com a histerese (`legacy/source/model/Attitude.cpp:538-550`, `filterElevation()`) | `attitude_update_sim()` em `src/model/attitude.c`, com a distância, o tempo ativo, a potência e o retrato do FDIR do receptor |
+| Pedal | `attitude.reset()` ao entrar e ao sair (`legacy/source/model/BoucleZwift.h:23-36`) | a máquina de modos pede um pedal novo nas duas pontas: fecha a atividade e o FIT, zera a atitude, a atividade, os números da sessão e o treino ([16](16-arquitetura-firmware.md#modo)) |
+| Tela e desligamento | páginas do CRS (`legacy/source/vue/Menuable.cpp:41`); cada ponto do PC reinicia os 15 min (`legacy/source/model/BoucleCRS.cpp:197`) | `src/ui/ui_core.c` e `src/svc/power/sys_fsm.c` |
+
+**Diferenças registradas:**
+
+- Um termo vazio joga a posição fora. O legacy guardava nele o valor da sentença anterior; com a memória zerada a cada sentença, o port poria a latitude em zero ou a altitude no nível do mar.
+- O primeiro ponto depois do reset tem velocidade vertical zero. O legacy dava a altitude inteira (a anterior era zero) por uma época; a potência dele não usava esse ponto, mas a tela mostrava a velocidade vertical.
+- O reset da atitude deixa o registro da última falha. A função do port o apagava, o que não fazia mal enquanto ninguém a chamava; o legacy não mexe no `m_app_error`.
+- O registro em texto de 15 m recomeça quando a distância volta: o do legacy morava na atitude e voltava com ela (`m_last_save_dist`); o do port mora no armazenamento e guardava a distância do pedal anterior.
+- O treino não manda no rolo no Zwift: no legacy não há treino, e no Zwift quem comanda o rolo é o PC.
+
+Não testado com PC: o `LNS.js` depende do tráfego do Zwift, criptografado desde 2022 ([12](12-ferramentas-testes.md)).
 
 ### Do MAX-F10S (placa nova)
 
@@ -221,7 +336,7 @@ O port tem o árbitro em `src/model/loc_arbiter.c`, e ele **é chamado**: o serv
 | Restaurar | ao inicializar a referência do nível do mar (depois de 15 pontos), se o CRC bate **e** a data é a mesma | igual |
 | Uma vez | zera o CRC depois de restaurar | zera o bloco e marca 0xFF no CRC (o CRC-8 de um bloco de zeros é zero) |
 | Avisar | notificação "FDIR / Attitude restored" | `app_notify("FDIR", "Atitude restaurada", ...)` pelo serviço do modelo |
-| Causa do reset | `RESETREAS` lido uma vez | `hwinfo` lido e guardado no boot: a leitura limpa o registrador, então o valor fica latcheado |
+| Causa do reset | não lê: nada em `legacy/` nem em `libraries/` toca o `RESETREAS` | `hwinfo` lido uma vez no boot, pelo `main()`, e guardado: a leitura limpa o registrador. Até 2026-12-10 o `attitude_init()` lia de novo, guardava um power-on no lugar da causa verdadeira e contava o boot duas vezes |
 
 ## Bateria
 

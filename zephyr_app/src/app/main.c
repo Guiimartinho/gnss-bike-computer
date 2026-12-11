@@ -2,7 +2,8 @@
  * @file main.c
  * @brief Boot of the GNSS bike computer (docs/16-arquitetura-firmware.md, Partida)
  *
- * main() prepares what the services share (crash record, settings, task
+ * main() sends a device woken only by its cable going away back to ship
+ * mode, prepares what the services share (crash record, settings, task
  * watchdog), sets up the model modules and starts the service threads in
  * the order of docs/16: storage and settings first, then energy, sensors,
  * GNSS, radio, the model and the screen. Then it tells the system machine
@@ -28,6 +29,9 @@ int main(void)
     /* a watchdog that survived a soft reset keeps counting */
     app_wdt_feed_if_running();
 
+    /* off with the cable in and woken by the cable going: back to ship mode */
+    power_svc_boot_check();
+
     /* the reset cause and a crash record from before (FDIR) */
     if (crash_recovery_init() != APP_OK) {
         LOG_WRN("crash record unavailable");
@@ -45,6 +49,7 @@ int main(void)
 
     model_svc_init();
 
+    signal_svc_start();
     storage_svc_start();
 #if defined(CONFIG_USB_DEVICE_STACK_NEXT)
     usb_svc_start();

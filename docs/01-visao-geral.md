@@ -10,7 +10,7 @@ Funcionalidades do stravaV10 original e o estado no port em 2026-09-22 (detalhes
 
 | Funcionalidade | No legacy | No port |
 |---|---|---|
-| Segmentos do Strava em tempo real (avanço contra o recorde, até 2 na tela, LED azul ou vermelho) | sim | lógica portada, com a carga dos arquivos do legacy e a projeção na tela; não testado com cartão |
+| Segmentos do Strava em tempo real (avanço contra o recorde, até 2 na tela, LED azul ou vermelho) | sim | lógica portada, com a carga dos arquivos do legacy e a projeção na tela; desde 2026-12-10 o esforço que bate o recorde vira o recorde, no mesmo arquivo, o que o legacy não fazia; não testado com cartão |
 | Percurso GPX com mapa e zoom | sim (`.PAR`) | o modelo carrega o `.PAR` e projeta o mapa com o zoom em cinco passos; não visto num painel |
 | Altitude por fusão barômetro + acelerômetro (Kalman de 3 estados), subida, inclinação | sim | portado com diferenças |
 | Potência estimada pela física (peso, subida, rolamento, arrasto) | sim | fórmula diferente |
@@ -82,7 +82,7 @@ timeline
 | Linguagem | C/C++ com Adafruit GFX e TinyGPS++ | C puro |
 | Execução | task manager cooperativo | threads preemptivas |
 | Rádio | ANT+ e BLE central | BLE periférico + central |
-| Estado | completo, testado pelo autor, não compila aqui | compila, 53 conjuntos de testes de host (714 casos), sem teste na placa |
+| Estado | completo, testado pelo autor, não compila aqui | compila, 61 conjuntos de testes de host (1000 casos), sem teste na placa |
 | Licença | CC BY-NC 4.0 | CC BY-NC 4.0, a mesma, porque deriva do legacy ([`LICENSE`](../LICENSE), decisão de 2026-09-26) |
 
 ## Onde começar

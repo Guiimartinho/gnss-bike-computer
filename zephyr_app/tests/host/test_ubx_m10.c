@@ -15,6 +15,11 @@
  * | UBX-NAV-PVT (0x01 0x07) | 3.15.11 |
  * | UBX-NAV-SAT (0x01 0x35) | 3.15.13 |
  *
+ * AssistNow Autonomous follows "u-blox F10 SPG 6.00 Interface description"
+ * (UBX-23002975, R02), the firmware of the MAX-F10S: CFG-ANA-USE_ANA in
+ * tables 5 and 64, UBX-NAV-AOPSTATUS (0x01 0x60) in section 3.14.1. Its
+ * frames were computed apart, with the checksum written again in Python.
+ *
  * The position is the one of the other tests of the project: Nancy,
  * 48.6921 N, 6.1844 E, where the simulation traces of the legacy come from.
  */
@@ -40,6 +45,38 @@ static const uint8_t valset_leap[] = {
 static const uint8_t valset_baudrate_flash[] = {
     0xB5U, 0x62U, 0x06U, 0x8AU, 0x0CU, 0x00U, 0x00U, 0x04U, 0x00U, 0x00U, 0x01U, 0x00U,
     0x52U, 0x40U, 0x00U, 0x96U, 0x00U, 0x00U, 0xC9U, 0x40U,
+};
+
+static const uint8_t valset_ana_on[] = {
+    0xB5U, 0x62U, 0x06U, 0x8AU, 0x09U, 0x00U, 0x00U, 0x03U, 0x00U, 0x00U, 0x01U, 0x00U,
+    0x23U, 0x10U, 0x01U, 0xD1U, 0xD0U,
+};
+
+static const uint8_t poll_aopstatus[] = {
+    0xB5U, 0x62U, 0x01U, 0x60U, 0x00U, 0x00U, 0x61U, 0x24U,
+};
+
+/* CFG-NAVSPG-ACKAIDING (0x10110025, L) on, in RAM and BBR */
+static const uint8_t valset_ackaiding_on[] = {
+    0xB5U, 0x62U, 0x06U, 0x8AU, 0x09U, 0x00U, 0x00U, 0x03U, 0x00U, 0x00U, 0x25U, 0x00U,
+    0x11U, 0x10U, 0x01U, 0xE3U, 0x4EU,
+};
+
+/*
+ * UBX-MGA-INI-POS_LLH (F10 SPG 6.00, 3.12.8.2): Nancy, 48.6921 N 6.1844 E,
+ * 230 m, 1 km of accuracy; and a point south and west below sea level, for
+ * the signs. Both computed apart from the firmware.
+ */
+static const uint8_t mga_ini_pos_nancy[] = {
+    0xB5U, 0x62U, 0x13U, 0x40U, 0x14U, 0x00U, 0x01U, 0x00U, 0x00U, 0x00U, 0x28U, 0xD3U,
+    0x05U, 0x1DU, 0x20U, 0xAAU, 0xAFU, 0x03U, 0xD8U, 0x59U, 0x00U, 0x00U, 0xA0U, 0x86U,
+    0x01U, 0x00U, 0x59U, 0xF2U,
+};
+
+static const uint8_t mga_ini_pos_sw[] = {
+    0xB5U, 0x62U, 0x13U, 0x40U, 0x14U, 0x00U, 0x01U, 0x00U, 0x00U, 0x00U, 0x40U, 0x4EU,
+    0x08U, 0xECU, 0x80U, 0x4BU, 0xEBU, 0xD5U, 0x08U, 0x58U, 0xFFU, 0xFFU, 0xA0U, 0x86U,
+    0x01U, 0x00U, 0xFAU, 0xE7U,
 };
 
 static const uint8_t valget_dynmodel[] = {
@@ -196,6 +233,162 @@ static void test_valset_of_a_one_byte_key_carries_one_byte(void)
 
     TEST_ASSERT_EQUAL_size_t(sizeof(valset_leap), len);
     TEST_ASSERT_EQUAL_UINT8_ARRAY(valset_leap, buf, len);
+}
+
+static void test_valset_of_assistnow_autonomous_matches_the_f10_document(void)
+{
+    uint8_t buf[32];
+    size_t len = ubx_m10_valset(buf, sizeof(buf), UBX_M10_KEY_ANA_USE_ANA, 1U,
+                                UBX_M10_LAYER_RAM | UBX_M10_LAYER_BBR);
+
+    TEST_ASSERT_EQUAL_size_t(1U, ubx_m10_key_size(UBX_M10_KEY_ANA_USE_ANA));
+    TEST_ASSERT_EQUAL_size_t(sizeof(valset_ana_on), len);
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(valset_ana_on, buf, len);
+}
+
+static void test_poll_of_the_aop_status_is_the_message_with_no_payload(void)
+{
+    uint8_t buf[16];
+    size_t len = ubx_m10_frame(buf, sizeof(buf), UBX_M10_CLASS_NAV, UBX_M10_NAV_AOPSTATUS, NULL, 0U);
+
+    TEST_ASSERT_EQUAL_size_t(sizeof(poll_aopstatus), len);
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(poll_aopstatus, buf, len);
+}
+
+static void test_aop_status_reads_the_status_byte_and_not_the_config(void)
+{
+    uint8_t p[16] = {0};    /* the length of the document, not the constant */
+    bool busy = true;
+
+    /* the feature on (aopCfg bit 0) and the subsystem idle */
+    p[4] = 0x01U;
+    TEST_ASSERT_TRUE(ubx_m10_parse_aopstatus(p, sizeof(p), &busy));
+    TEST_ASSERT_FALSE(busy);
+
+    p[5] = 0x01U;
+    TEST_ASSERT_TRUE(ubx_m10_parse_aopstatus(p, sizeof(p), &busy));
+    TEST_ASSERT_TRUE(busy);
+
+    /* "running (not 0)": any value, bit 0 clear included */
+    p[5] = 0x02U;
+    busy = false;
+    TEST_ASSERT_TRUE(ubx_m10_parse_aopstatus(p, sizeof(p), &busy));
+    TEST_ASSERT_TRUE(busy);
+
+    p[5] = 0xFFU;
+    busy = false;
+    TEST_ASSERT_TRUE(ubx_m10_parse_aopstatus(p, sizeof(p), &busy));
+    TEST_ASSERT_TRUE(busy);
+
+    /* nothing else of the message moves it */
+    (void)memset(p, 0xFF, sizeof(p));
+    p[5] = 0x00U;
+    TEST_ASSERT_TRUE(ubx_m10_parse_aopstatus(p, sizeof(p), &busy));
+    TEST_ASSERT_FALSE(busy);
+}
+
+static void test_aop_status_shorter_than_16_bytes_is_refused(void)
+{
+    uint8_t p[16] = {0};
+    bool busy = true;
+
+    TEST_ASSERT_FALSE(ubx_m10_parse_aopstatus(p, 15U, &busy));
+    TEST_ASSERT_TRUE(busy);     /* untouched */
+    TEST_ASSERT_FALSE(ubx_m10_parse_aopstatus(NULL, sizeof(p), &busy));
+    TEST_ASSERT_FALSE(ubx_m10_parse_aopstatus(p, sizeof(p), NULL));
+}
+
+static void test_valset_of_the_aiding_ack_matches_the_f10_document(void)
+{
+    uint8_t buf[32];
+    size_t len = ubx_m10_valset(buf, sizeof(buf), UBX_M10_KEY_NAVSPG_ACKAIDING, 1U,
+                                UBX_M10_LAYER_RAM | UBX_M10_LAYER_BBR);
+
+    TEST_ASSERT_EQUAL_size_t(1U, ubx_m10_key_size(UBX_M10_KEY_NAVSPG_ACKAIDING));
+    TEST_ASSERT_EQUAL_size_t(sizeof(valset_ackaiding_on), len);
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(valset_ackaiding_on, buf, len);
+}
+
+static void test_position_aid_of_nancy_matches_the_f10_document(void)
+{
+    uint8_t buf[40];
+    size_t len = ubx_m10_mga_ini_pos_llh(buf, sizeof(buf), 486921000, 61844000, 23000, 100000U);
+
+    TEST_ASSERT_EQUAL_size_t(28U, len);     /* 20 bytes of payload, from the document */
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(mga_ini_pos_nancy, buf, len);
+}
+
+static void test_position_aid_keeps_the_sign_south_and_west(void)
+{
+    uint8_t buf[40];
+    size_t len =
+        ubx_m10_mga_ini_pos_llh(buf, sizeof(buf), -335000000, -706000000, -43000, 100000U);
+
+    TEST_ASSERT_EQUAL_size_t(sizeof(mga_ini_pos_sw), len);
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(mga_ini_pos_sw, buf, len);
+}
+
+static void test_position_aid_refuses_a_point_off_the_earth_or_a_short_buffer(void)
+{
+    uint8_t buf[40];
+
+    /* the edges are on the Earth */
+    TEST_ASSERT_EQUAL_size_t(28U, ubx_m10_mga_ini_pos_llh(buf, sizeof(buf), 900000000,
+                                                          1800000000, 0, 1U));
+    TEST_ASSERT_EQUAL_size_t(28U, ubx_m10_mga_ini_pos_llh(buf, sizeof(buf), -900000000,
+                                                          -1800000000, 0, 1U));
+    /* one step past them is not */
+    TEST_ASSERT_EQUAL_size_t(0U, ubx_m10_mga_ini_pos_llh(buf, sizeof(buf), 900000001, 0, 0, 1U));
+    TEST_ASSERT_EQUAL_size_t(0U, ubx_m10_mga_ini_pos_llh(buf, sizeof(buf), -900000001, 0, 0, 1U));
+    TEST_ASSERT_EQUAL_size_t(0U, ubx_m10_mga_ini_pos_llh(buf, sizeof(buf), 0, 1800000001, 0, 1U));
+    TEST_ASSERT_EQUAL_size_t(0U,
+                             ubx_m10_mga_ini_pos_llh(buf, sizeof(buf), 0, -1800000001, 0, 1U));
+    /* a frame that does not fit is not cut */
+    TEST_ASSERT_EQUAL_size_t(0U, ubx_m10_mga_ini_pos_llh(buf, 27U, 0, 0, 0, 1U));
+    TEST_ASSERT_EQUAL_size_t(28U, ubx_m10_mga_ini_pos_llh(buf, 28U, 0, 0, 0, 1U));
+}
+
+static void test_aiding_ack_says_whether_the_position_was_used(void)
+{
+    /* type, version, infoCode, msgId, then the first bytes of POS_LLH */
+    const uint8_t taken[8] = {0x01U, 0x00U, 0x00U, 0x40U, 0x01U, 0x00U, 0x00U, 0x00U};
+    const uint8_t no_time[8] = {0x00U, 0x00U, 0x01U, 0x40U, 0x01U, 0x00U, 0x00U, 0x00U};
+    const uint8_t odd_type[8] = {0x02U, 0x00U, 0x00U, 0x40U, 0x01U, 0x00U, 0x00U, 0x00U};
+    const uint8_t time_utc[8] = {0x01U, 0x00U, 0x00U, 0x40U, 0x10U, 0x00U, 0x00U, 0x80U};
+    struct ubx_m10_mga_ack ack;
+
+    TEST_ASSERT_TRUE(ubx_m10_parse_mga_ack(taken, sizeof(taken), &ack));
+    TEST_ASSERT_TRUE(ack.used);
+    TEST_ASSERT_EQUAL_UINT8(0U, ack.info_code);
+    TEST_ASSERT_EQUAL_UINT8(UBX_M10_MGA_INI, ack.msg_id);
+    TEST_ASSERT_EQUAL_UINT8(UBX_M10_MGA_INI_POS_LLH, ack.msg_type);
+
+    TEST_ASSERT_TRUE(ubx_m10_parse_mga_ack(no_time, sizeof(no_time), &ack));
+    TEST_ASSERT_FALSE(ack.used);
+    TEST_ASSERT_EQUAL_UINT8(1U, ack.info_code);
+
+    /* only type 1 is "accepted for use" */
+    TEST_ASSERT_TRUE(ubx_m10_parse_mga_ack(odd_type, sizeof(odd_type), &ack));
+    TEST_ASSERT_FALSE(ack.used);
+
+    /* the answer to another UBX-MGA-INI message tells itself apart */
+    TEST_ASSERT_TRUE(ubx_m10_parse_mga_ack(time_utc, sizeof(time_utc), &ack));
+    TEST_ASSERT_EQUAL_UINT8(0x10U, ack.msg_type);
+}
+
+static void test_aiding_ack_short_or_of_another_version_is_refused(void)
+{
+    const uint8_t taken[8] = {0x01U, 0x00U, 0x00U, 0x40U, 0x01U, 0x00U, 0x00U, 0x00U};
+    const uint8_t version1[8] = {0x01U, 0x01U, 0x00U, 0x40U, 0x01U, 0x00U, 0x00U, 0x00U};
+    struct ubx_m10_mga_ack ack = {.used = false, .msg_id = 0xEEU};
+
+    TEST_ASSERT_FALSE(ubx_m10_parse_mga_ack(taken, 7U, &ack));
+    TEST_ASSERT_FALSE(ack.used);    /* untouched */
+    TEST_ASSERT_EQUAL_UINT8(0xEEU, ack.msg_id);
+    TEST_ASSERT_FALSE(ubx_m10_parse_mga_ack(version1, sizeof(version1), &ack));
+    TEST_ASSERT_FALSE(ack.used);
+    TEST_ASSERT_FALSE(ubx_m10_parse_mga_ack(NULL, sizeof(taken), &ack));
+    TEST_ASSERT_FALSE(ubx_m10_parse_mga_ack(taken, sizeof(taken), NULL));
 }
 
 static void test_valset_of_the_baud_rate_goes_to_the_layer_asked(void)
@@ -471,6 +664,16 @@ int main(void)
     RUN_TEST(test_valset_of_the_rate_matches_the_document);
     RUN_TEST(test_valset_of_a_one_byte_key_carries_one_byte);
     RUN_TEST(test_valset_of_the_baud_rate_goes_to_the_layer_asked);
+    RUN_TEST(test_valset_of_assistnow_autonomous_matches_the_f10_document);
+    RUN_TEST(test_poll_of_the_aop_status_is_the_message_with_no_payload);
+    RUN_TEST(test_aop_status_reads_the_status_byte_and_not_the_config);
+    RUN_TEST(test_aop_status_shorter_than_16_bytes_is_refused);
+    RUN_TEST(test_valset_of_the_aiding_ack_matches_the_f10_document);
+    RUN_TEST(test_position_aid_of_nancy_matches_the_f10_document);
+    RUN_TEST(test_position_aid_keeps_the_sign_south_and_west);
+    RUN_TEST(test_position_aid_refuses_a_point_off_the_earth_or_a_short_buffer);
+    RUN_TEST(test_aiding_ack_says_whether_the_position_was_used);
+    RUN_TEST(test_aiding_ack_short_or_of_another_version_is_refused);
     RUN_TEST(test_valset_refuses_an_unknown_key_or_layer);
     RUN_TEST(test_valset_many_puts_every_pair_in_one_frame);
     RUN_TEST(test_valset_many_with_one_pair_is_the_same_as_valset);

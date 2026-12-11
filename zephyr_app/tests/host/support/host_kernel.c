@@ -1,8 +1,13 @@
 /**
  * @file host_kernel.c
- * @brief Controllable uptime for host tests (see shim/zephyr/kernel.h).
+ * @brief Controllable uptime and reset cause for host tests (see
+ * shim/zephyr/kernel.h and shim/zephyr/drivers/hwinfo.h).
  */
 
+#include <errno.h>
+#include <stdbool.h>
+
+#include <zephyr/drivers/hwinfo.h>
 #include <zephyr/kernel.h>
 
 #include "host_kernel.h"
@@ -42,4 +47,34 @@ void sys_reboot(int type)
 {
     (void)type;
     host_reboot_count++;
+}
+
+static uint32_t s_reset_cause;
+static bool s_reset_cause_known;
+
+void host_reset_cause_set(uint32_t cause)
+{
+    s_reset_cause = cause;
+    s_reset_cause_known = true;
+}
+
+int hwinfo_get_reset_cause(uint32_t *cause)
+{
+    if (!s_reset_cause_known) {
+        return -ENOSYS;
+    }
+    *cause = s_reset_cause;
+
+    return 0;
+}
+
+int hwinfo_clear_reset_cause(void)
+{
+    if (!s_reset_cause_known) {
+        return -ENOSYS;
+    }
+    /* as RESETREAS: what was read is gone */
+    s_reset_cause = 0U;
+
+    return 0;
 }

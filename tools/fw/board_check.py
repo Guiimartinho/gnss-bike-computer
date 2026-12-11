@@ -58,8 +58,10 @@ PORT_PINS = {0: 10, 1: 32, 2: 11, 3: 13}
 REQUIRED_ALIASES = [
     "gnss", "baro0", "imu0", "mag0", "light0",
     "backlight", "backlight-supply", "fuel-gauge0",
-    "pmic", "pmic-charger", "pmic-regulators", "solar-charger",
+    "pmic", "pmic-charger", "pmic-regulators", "solar-harvester",
     "watchdog0",
+    "buzzer-a", "buzzer-b", "rgb-red", "rgb-green", "rgb-blue",
+    "power-key", "power-flags",
 ]
 
 

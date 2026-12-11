@@ -40,7 +40,7 @@ static void test_the_sun_without_vbus_is_solar(void)
 
 static void test_vbus_wins_over_the_sun(void)
 {
-    /* the hardware blocks the solar charger with VBUS (DIS_STO_CH) */
+    /* the hardware blocks the solar harvester with VBUS (DIS_SW of the ADP5091) */
     in.vbus = true;
     in.solar = true;
     in.status = CHARGE_STATUS_CC;

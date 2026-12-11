@@ -78,16 +78,24 @@
 		pmic = &npm1300_pmic;
 		pmic-charger = &npm1300_charger;
 		pmic-regulators = &npm1300_regulators;
+		solar-harvester = &solar_harvester;
 		watchdog0 = &wdt31;
-		buzzer = &buzzer_pwm;
-		led-rgb = &rgb_pwm;
+		buzzer-a = &buzzer_a_pwm;
+		buzzer-b = &buzzer_b_pwm;
+		rgb-red = &rgb_red_pwm;
+		rgb-green = &rgb_green_pwm;
+		rgb-blue = &rgb_blue_pwm;
+		power-key = &key_centre;
+		power-flags = &gpregret2;
 	};
 
 	/*
 	 * The three keys of the case. The centre one also reaches the SHPHLD
-	 * of the nPM1300, which is what turns the device on out of ship mode
-	 * and is therefore the only wake source the case needs; these GPIOs
-	 * are how the firmware reads the keys while it is running.
+	 * of the nPM1300, which turns the device on out of ship mode; these
+	 * GPIOs are how the firmware reads the keys while it is running. Off
+	 * with the cable in, the nPM1300 is not in ship mode and only the MCU
+	 * sleeps (System OFF): then the centre key wakes it through its own
+	 * GPIO, armed for that by the power service (alias power-key).
 	 */
 	keys: gpio_keys {
 		compatible = "gpio-keys";
@@ -133,14 +141,42 @@
 			label = "Display light";
 		};
 
-		rgb_pwm: rgb_pwm {
+		/*
+		 * D601, common anode on VSYS: each colour lights while its
+		 * gate (Q601 to Q603) is high, and the pull-downs keep it dark
+		 * at reset. One channel of pwm22 per colour.
+		 */
+		rgb_red_pwm: rgb_red_pwm {
 			pwms = <&pwm22 0 PWM_MSEC(1) PWM_POLARITY_NORMAL>;
-			label = "RGB indicator";
+			label = "RGB indicator, red";
 		};
 
-		buzzer_pwm: buzzer_pwm {
+		rgb_green_pwm: rgb_green_pwm {
+			pwms = <&pwm22 1 PWM_MSEC(1) PWM_POLARITY_NORMAL>;
+			label = "RGB indicator, green";
+		};
+
+		rgb_blue_pwm: rgb_blue_pwm {
+			pwms = <&pwm22 2 PWM_MSEC(1) PWM_POLARITY_NORMAL>;
+			label = "RGB indicator, blue";
+		};
+
+		/*
+		 * LS601, a passive piezo straight on two pins through R607 and
+		 * R608, 4 kHz at rest. Side B is side A inverted while it
+		 * plays, so the piezo sees twice the swing. The service turns
+		 * both sides to 0 % with normal polarity to be silent: an
+		 * inverted channel at 0 % would park its pin high and leave DC
+		 * across the piezo (src/svc/signal/signal_svc.c).
+		 */
+		buzzer_a_pwm: buzzer_a_pwm {
 			pwms = <&pwm21 0 PWM_USEC(250) PWM_POLARITY_NORMAL>;
-			label = "Buzzer";
+			label = "Buzzer, side A";
+		};
+
+		buzzer_b_pwm: buzzer_b_pwm {
+			pwms = <&pwm21 1 PWM_USEC(250) PWM_POLARITY_INVERTED>;
+			label = "Buzzer, side B";
 		};
 	};
 
@@ -251,10 +287,11 @@ temp_sensor: &temp {
  * the MAX-M10N-10B, which has LEAP; the compatible is what tells the two
  * apart.
  *
- * vcc-supply points at BUCK2, which is always on: the driver's
- * regulator_disable() in standby becomes a no-op and the receiver only
- * sleeps by software (UBX-RXM-PMREQ, 46 uA on V_IO). The rail cannot be
- * cut without cutting the MCU (hardware_gnssbike/02, "O receptor no 3V0").
+ * vcc-supply points at BUCK2, which is always on and feeds the MCU too: the
+ * driver only turns it on at start, and the receiver sleeps by software
+ * (UBX-RXM-PMREQ, 46 uA on V_IO), woken by an edge on its RX. The rail
+ * cannot be cut without cutting the MCU (hardware_gnssbike/02, "O receptor
+ * no 3V0").
  *
  * P1.08 (EXTINT) and P1.09 (TIMEPULSE) are wired on the board and left out
  * of this node: the driver has no property for either, and a pin that the
@@ -273,6 +310,12 @@ temp_sensor: &temp {
 		fix-rate-ms = <1000>;
 		dynamic-model = "portable";
 		satellites-rate = <1>;
+		/*
+		 * The orbits it computes stay in the backup memory, which the
+		 * TPS7A02 keeps on V_BCKP with the device off: a start within
+		 * three to six days needs no new ephemeris.
+		 */
+		assistnow-autonomous;
 		/*
 		 * RESET_N, open drain and active low. A reset clears the
 		 * backup memory of the receiver, so the driver only holds
@@ -340,11 +383,25 @@ temp_sensor: &temp {
  * 0x6B and the MAX17262 gauge on the cell at 0x36 (docs/14, Alimentação).
  * The solar harvester, an ADP5091, has no bus and no line to the MCU (its
  * PGOOD and LLD are left open): it works on its resistors alone, and its
- * charge shows only as current into the cell, on the gauge. The USB blocks
- * it in hardware, through VBUSOUT, so no pin of the MCU is spent on it.
- * Until 2026-12-09 this file declared an AEM10900 at 0x41, which the board
- * does not have.
+ * charge shows only as current into the cell, on the gauge (svc/solar.h).
+ * The USB blocks it in hardware, through VBUSOUT, so no pin of the MCU is
+ * spent on it. Until 2026-12-09 this file declared an AEM10900 at 0x41,
+ * which the board does not have.
  */
+/ {
+	/*
+	 * The node tells the firmware that the board has panels and where the
+	 * harvester stops charging, for the screens. TERM is R118 of 4.32 MOhm
+	 * from REF over R119 of 2.67 MOhm to AGND: 3/2 x 1.011 x (1 + 4.32 /
+	 * 2.67) = 3.97 V (datasheet, equation 6; hardware_gnssbike/03, a
+	 * calculation, not measured).
+	 */
+	solar_harvester: solar-harvester {
+		compatible = "adi,adp5091";
+		term-microvolt = <3970000>;
+	};
+};
+
 &i2c30 {
 	status = "okay";
 	clock-frequency = <I2C_BITRATE_FAST>;
@@ -574,5 +631,14 @@ zephyr_udc0: &usbhs {
 };
 
 &usbhs_bc12 {
+	status = "okay";
+};
+
+/*
+ * One retained byte for the power service (alias power-flags): the device
+ * went off with the cable in (docs/16, CarregandoDesligado). GPREGRET
+ * survives System OFF; GPREGRET1 stays free for the boot mode of MCUboot.
+ */
+&gpregret2 {
 	status = "okay";
 };

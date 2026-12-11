@@ -43,6 +43,8 @@ montagem, com a animação e uma imagem por passo, está em
 | [`dry_run_caixa.py`](dry_run_caixa.py) | mede a mesma `Caixa` com 13 regras de retângulos: folga sob a tampa, o quadro do teclado e o fundo da faceta, sobre a célula e sob o display; capas, furos e pinos das teclas; janela e vidro; abertura, tampão e a profundidade que a capa de um cabo entra no USB-C; bossas e pilares; bossas da tampa contra as antenas; janelas translúcidas dos LEDs e do sensor; furos do buzzer e do barômetro; bolsos, cobertura e fendas de fio dos módulos; a tampa como capa funda; o berço da antena |
 | [`caixa_cad.py`](caixa_cad.py) | a mesma `Caixa` em sólidos de CAD (CadQuery), montada com os corpos reais dos componentes, a tela JDI, a célula, a lente, o teclado com o quadro e os pinos, os módulos, a espuma da junta, os ePTFE, as espumas, os parafusos, os plugues encaixados e a capa de um cabo USB-C. Mede 16 regras: sólidos fechados, furos nas bossas, folgas exatas de cada par, a lente e o rebaixo, conectores, parafusos, a ordem de montagem (a tela girando na dobra até deitar, a tampa descendo com a língua da junta), a luz pelos tubos do quadro, a vedação, a impressão, a mesa, STL estanques, as duas fitas da tela dobradas até os conectores, cada ajuste no pior caso do MJF, o chicote dos painéis fio a fio e a caixa fechada estanque em voxels. Só grava os arquivos para imprimir se todas as regras da caixa passarem |
 | [`animacao.py`](animacao.py) | a montagem inteira animada, como uma pessoa monta, sobre as peças do `caixa_cad.py` e a placa colorida do GLB: `docs/img/hardware/montagem/montagem.gif` e um quadro do fim de cada passo (`passo-01.png` a `passo-31.png`), na ordem que a regra CC7 confere |
+| [`vitrine.py`](vitrine.py) | o aparelho montado, de frente, no estúdio do VTK (materiais PBR, luz de ambiente e oclusão), com as 44 telas de [`docs/telas`](../../docs/telas/README.md) na área ativa da JDI, nas cores de uma MIP à luz do dia, e a tecla de cada passo afundando: `docs/img/vitrine/vitrine.gif`, o GIF do topo do README |
+| [`comparativo.py`](comparativo.py) | o mesmo aparelho em escala ao lado de 11 ciclocomputadores comerciais, como volumes nas medidas publicadas: `docs/img/vitrine/comparativo.png`, e com `--tabela` a tabela do README, das mesmas fichas, com a fonte de cada uma |
 | [`cupons.py`](cupons.py) | as peças de prova do primeiro pedido (2026-12-09): os 12 machos do encaixe Garmin, a caixinha da junta com o anel de espuma, e o teclado de TPU com a tampa, o quadro e os pinos. Desde 2026-12-10 a junta é a da caixa, com o mesmo caminho (`caixa_cad.caminho_junta`) e a torre vedada. Confere cada peça de volta no sólido e grava os STL e o DXF em [`cupons/`](cupons/) e a vista em `docs/img/hardware/gnssbike-3d-cupons.png`. Os testes estão em [12, o primeiro pedido](../12-revisao-da-caixa.md#o-primeiro-pedido-as-peças-de-prova) |
 | [`gnssbike-caixa.pdf`](gnssbike-caixa.pdf) | três páginas: frente com a lente, o teclado e o tampão; por dentro com a junta, as torres e o berço; os cortes A-A e B-B com a junta; a tecla da chave à capa e o bolso de um módulo; as premissas, o que não bate e as peças |
 | `caixa-concha`, `caixa-tampa` (`.stl` e `.step`) | a concha, com o canal da junta, as torres e o macho Garmin, e a tampa, com a língua, a faceta e o rebaixo da lente: sólidos fechados para imprimir em PA11 por MJF |
@@ -71,6 +73,11 @@ F:/3.ProShark/1.Projects/proshark-tag/.venv-cad/Scripts/python.exe -I hardware_g
 F:/3.ProShark/1.Projects/proshark-tag/.venv-cad/Scripts/python.exe -I hardware_gnssbike/caixa/cupons.py
 # a montagem animada (VTK, no mesmo venv): cerca de 10 min; --teste faz só alguns quadros em build/anim/
 F:/3.ProShark/1.Projects/proshark-tag/.venv-cad/Scripts/python.exe -I hardware_gnssbike/caixa/animacao.py
+# a vitrine (mesmo venv): --teste faz 4 quadros em build/vitrine/, --reusar pula a construção da
+# caixa (build/vitrine/malhas.npz) e --so-gif só regrava o GIF dos quadros guardados
+F:/3.ProShark/1.Projects/proshark-tag/.venv-cad/Scripts/python.exe -I hardware_gnssbike/caixa/vitrine.py
+# o comparativo, depois da vitrine (usa as malhas dela); --tabela escreve a tabela do README
+F:/3.ProShark/1.Projects/proshark-tag/.venv-cad/Scripts/python.exe -I hardware_gnssbike/caixa/comparativo.py
 ```
 
 Resultado de 2026-12-10, com as 11 decisões:
@@ -88,6 +95,14 @@ Resultado de 2026-12-10, com as 11 decisões:
   chicote dos painéis e a tampa ligada a ele; o GIF tem 596 quadros a 10 por
   segundo, que o Pillow grava como 516 ao juntar os repetidos, 672 × 378,
   9,8 MB.
+- **`vitrine.py`:** as 44 telas em 69 quadros (25 deles com a tecla
+  afundada), 105 s, 640 × 1120, 1,8 MB: cada quadro grava só o que mudou e
+  deixa o resto transparente, e o programa relê o GIF e confere cada quadro.
+  A direção de cada canto do estúdio foi medida com uma mancha de luz por
+  vez, e o brilho da lente é desenhado sobre a máscara do vidro, porque a
+  câmera de frente vê quase uma só direção do estúdio nele.
+- **`comparativo.py`:** 3 filas, 1240 × 2009, 464 kB, na escala de 3 pixels
+  por milímetro, com a régua de 50 mm em cada fila.
 
 ## O que a caixa é
 

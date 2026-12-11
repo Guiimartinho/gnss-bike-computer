@@ -25,9 +25,12 @@
 
 #include <stddef.h>
 
+#include <zephyr/drivers/hwinfo.h>
+
 #include "unity.h"
 
 #include "model/crash_recovery.h"
+#include "support/host_kernel.h"
 
 static loc_data_t loc;
 static date_data_t date;
@@ -157,6 +160,60 @@ static void test_saving_twice_keeps_the_last_ride(void)
     TEST_ASSERT_EQUAL_FLOAT(200.0f, saved.dist);
 }
 
+static void test_each_cause_of_a_reset_is_named(void)
+{
+    /* the order of the checks decides when the chip reports two causes */
+    static const struct {
+        uint32_t cause;
+        reset_reason_t reason;
+    } cases[] = {
+        {RESET_PIN, RESET_REASON_PIN},
+        {RESET_WATCHDOG, RESET_REASON_WATCHDOG},
+        {RESET_SOFTWARE, RESET_REASON_SOFTWARE},
+        {RESET_CPU_LOCKUP, RESET_REASON_LOCKUP},
+        {0U, RESET_REASON_POWER_ON},
+        {RESET_DEBUG, RESET_REASON_UNKNOWN},
+        {RESET_PIN | RESET_WATCHDOG, RESET_REASON_PIN},
+        {RESET_WATCHDOG | RESET_SOFTWARE, RESET_REASON_WATCHDOG},
+        {RESET_SOFTWARE | RESET_CPU_LOCKUP, RESET_REASON_SOFTWARE},
+    };
+
+    for (size_t i = 0U; i < (sizeof(cases) / sizeof(cases[0])); i++) {
+        host_reset_cause_set(cases[i].cause);
+        reboot();
+        TEST_ASSERT_EQUAL_INT_MESSAGE(cases[i].reason, crash_recovery_get_reset_reason(),
+                                      "cause");
+    }
+}
+
+static void test_the_cause_is_read_once_and_kept(void)
+{
+    /*
+     * The read clears the register, so a second read in the same boot
+     * finds nothing: the module answers with the copy it took, however
+     * often it is asked.
+     */
+    host_reset_cause_set(RESET_WATCHDOG);
+    reboot();
+
+    uint32_t left = 0xFFFFFFFFU;
+
+    TEST_ASSERT_EQUAL_INT(0, hwinfo_get_reset_cause(&left));
+    TEST_ASSERT_EQUAL_UINT32(0U, left);
+    TEST_ASSERT_EQUAL_INT(RESET_REASON_WATCHDOG, crash_recovery_get_reset_reason());
+    TEST_ASSERT_EQUAL_INT(RESET_REASON_WATCHDOG, crash_recovery_get_reset_reason());
+}
+
+static void test_each_boot_counts_once(void)
+{
+    uint32_t boots = crash_recovery_get_reset_count();
+
+    reboot();
+    TEST_ASSERT_EQUAL_UINT32(boots + 1U, crash_recovery_get_reset_count());
+    reboot();
+    TEST_ASSERT_EQUAL_UINT32(boots + 2U, crash_recovery_get_reset_count());
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -168,6 +225,9 @@ int main(void)
     RUN_TEST(test_the_ride_under_way_does_not_overwrite_the_one_being_restored);
     RUN_TEST(test_a_ride_is_restored_once);
     RUN_TEST(test_saving_twice_keeps_the_last_ride);
+    RUN_TEST(test_each_cause_of_a_reset_is_named);
+    RUN_TEST(test_the_cause_is_read_once_and_kept);
+    RUN_TEST(test_each_boot_counts_once);
 
     return UNITY_END();
 }

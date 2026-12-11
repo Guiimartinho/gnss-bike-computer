@@ -70,9 +70,9 @@ extern "C" {
 #define LNS_F_POS_STATUS_SHIFT  7U
 #define LNS_F_3D_FORMAT         0x0200U
 
-/** What the two status bits mean */
+/** What the two status bits mean, in both directions (model/lns_build.h) */
 enum lns_pos_status {
-    LNS_POS_NONE = 0,       /**< the phone has no position */
+    LNS_POS_NONE = 0,       /**< the sender has no position */
     LNS_POS_OK,             /**< it has one */
     LNS_POS_ESTIMATED,      /**< dead reckoning, not a fix */
     LNS_POS_LAST_KNOWN      /**< where it was, not where it is */

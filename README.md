@@ -9,10 +9,14 @@
 ![RTOS](https://img.shields.io/badge/Zephyr-4.3.99-7929D2)
 ![Rádio](https://img.shields.io/badge/r%C3%A1dio-BLE%20%2B%20ANT%2B-0082FC)
 ![Linguagem](https://img.shields.io/badge/C-C11-A8B9CC?logo=c&logoColor=white)
-![Testes](https://img.shields.io/badge/testes%20de%20host-714%20casos-2E7D32)
+![Testes](https://img.shields.io/badge/testes%20de%20host-1000%20casos-2E7D32)
 ![CI](https://img.shields.io/badge/CI-desligado-lightgrey)
 ![Estado](https://img.shields.io/badge/estado-port%20em%20andamento-EF6C00)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-CC%20BY--NC%204.0-2E7D32)
+
+<img src="docs/img/vitrine/vitrine.gif" width="360" alt="O aparelho montado, visto de frente, passando pelas 44 telas do firmware: a partida, a busca de satélites, as quatro páginas do CRS, os segmentos, a notificação, o menu, o percurso com o mapa, o radar, o perfil e as subidas, a queda, os treinos, o rolo, o modo de depuração, os ajustes, o alarme, o modo USB, a atualização, a energia e o desligamento">
+
+*O aparelho de frente, com as 44 telas da interface na ordem de um passeio, e a tecla de cada passo afundando antes da tela seguinte. É um render da caixa do gerador, e as telas são o próprio código do firmware desenhado no PC ([`docs/telas`](docs/telas/README.md)): nada foi montado, veja o aviso abaixo. Sai do [`vitrine.py`](hardware_gnssbike/caixa/vitrine.py).*
 
 </div>
 
@@ -25,6 +29,7 @@ O projeto leva para o nRF Connect SDK o **stravaV10**, firmware aberto de Vincen
 
 - [Visão geral](#visão-geral)
 - [Placa nova](#placa-nova)
+- [Ao lado dos comerciais](#ao-lado-dos-comerciais)
 - [Funcionalidades](#funcionalidades)
 - [Início rápido](#início-rápido)
 - [Estrutura](#estrutura)
@@ -116,6 +121,37 @@ flowchart LR
 | Tela | JDI LPM027M128C de 8 cores, **com luz frontal integrada** (escolha do dono em 2026-09-23); de reserva, a Sharp LS027B7DH01A, nua ou como o módulo Azumo 11103-06, que traz a luz | as duas entram pelo mesmo conector de sinal, o `J401` (10 vias, contato dos dois lados), na borda esquerda da placa, e a luz tem conector próprio: o `J402` (5 vias), ao lado dele, na JDI, e o `J403` (4 vias, no verso) no Azumo. A montagem da Sharp leva também o boost de 5 V. O firmware atende as duas pelo mesmo driver, em retrato, com um tema para cada |
 | USB e armazenamento | USB-C HRO TYPE-C-31-M-12 e flash MX25R6435F soldada | caixa sem tampas e sem cartão solto na vibração |
 
+## Ao lado dos comerciais
+
+De frente e na mesma escala, o aparelho ao lado dos ciclocomputadores que se vendem hoje. Medidas, telas, baterias e preços são os publicados pelos fabricantes, lidos em 2026-12-10. Os comerciais aparecem como volumes simplificados nas medidas publicadas, porque as fotos dos fabricantes não podem entrar num repositório público; o nosso é a caixa do gerador, ainda não montada nem impressa. A imagem e a tabela saem do mesmo programa, o [`comparativo.py`](hardware_gnssbike/caixa/comparativo.py).
+
+<div align="center">
+
+![Os aparelhos de frente, em escala, em três filas, cada uma aberta pelo GNSS Bike Computer: Garmin Edge 550, Edge Explore 3, Edge 1060 e Edge 1050; Wahoo ELEMNT BOLT 3 e ROAM 3, Hammerhead Karoo e COROS DURA 2 SOLAR; iGPSPORT BSC300T e BiNavi e Bryton Rider S810, cada um com as medidas, o peso, a tela, a bateria e o preço embaixo](docs/img/vitrine/comparativo.png)
+
+</div>
+
+| Aparelho | Ano | L × A × P (mm) | Peso | Tela | Bateria | GNSS | Rádios | Solar | Preço (EUA) |
+|---|---|---|---|---|---|---|---|---|---|
+| **GNSS Bike Computer** (este projeto) | em projeto | 60,2 × 111 × 18 | não montado | 2,7″ 240 × 400, MIP JDI LPM027M128C, 8 cores, com luz, sem toque | ≈ 113 a 143 h, cálculo para a célula de 2500 mAh ([docs/13](docs/13-placa-nova.md#orçamento-de-energia)), sem medir | L1 + L5 (u-blox MAX-F10S) | ANT+, BLE | sim | só as peças: ≈ US$ 225 ([docs/19](docs/19-lista-de-compras.md#custo), estimativa de 2026-09-23, sem bateria, placa e montagem) |
+| [Garmin Edge 550](https://www.garmin.com/en-US/p/1630737/#specs) | 2025 | 54,6 × 92,2 × 16,8 | 110 g | 2,7″ 420 × 600, LCD em cores, sem toque | 12 a 36 h | multibanda | ANT+, BLE, Wi-Fi | não | US$ 499,99 |
+| [Garmin Edge Explore 3](https://www.garmin.com/en-US/p/1980980/#specs) | 2026 | 53,8 × 104,5 × 18 | 118,8 g | 3″ 360 × 640, LCD em cores, toque | 16 a 48 h | banda única | ANT+, BLE | não | US$ 399,99 |
+| [Garmin Edge 1060](https://www.garmin.com/en-US/p/1967830/#specs) | 2026 | 58,5 × 107 × 16,3 | 142 g | 3,5″ 480 × 800, LCD em cores, toque | 20 a 60 h | multibanda | ANT+, BLE, Wi-Fi | não | US$ 799,99 |
+| [Garmin Edge 1050](https://www.garmin.com/en-US/p/1196129/#specs) | 2024 | 60,2 × 118,5 × 16,3 | 161 g | 3,5″ 480 × 800, LCD em cores, toque | 20 a 60 h | multibanda | ANT+, BLE, Wi-Fi | não | US$ 699,99 |
+| [Wahoo ELEMNT BOLT 3](https://support.wahoofitness.com/hc/en-us/articles/26243351942290-ELEMNT-BOLT-3-2025-Product-Information) | 2025 | 47 × 83 × 24 | 84 g | 2,3″ 240 × 360, TFT em cores, sem toque | 20 h | multibanda | ANT+, BLE, Wi-Fi | não | US$ 349,99 |
+| [Wahoo ELEMNT ROAM 3](https://support.wahoofitness.com/hc/en-us/articles/26243291046034-ELEMNT-ROAM-3-2025-Product-Information) | 2025 | 53 × 96 × 24 | 109 g | 2,8″ 320 × 480, TFT em cores, toque | 25 h | multibanda | ANT+, BLE, Wi-Fi | não | US$ 464,99 |
+| [Hammerhead Karoo](https://support.hammerhead.io/hc/en-us/articles/25687624385691-Karoo-Hardware-Specifications) | 2024 | 61,7 × 102,8 × 19,9 | 118,1 g | 3,2″ 480 × 800, LCD transflexivo em cores, toque | 15 a 35 h | multibanda | ANT+, BLE, Wi-Fi | não | US$ 525,00 (a loja da SRAM não abriu para leitura; valor do índice de busca) |
+| [COROS DURA 2 SOLAR](https://coros.com/us/dura2solar/specs) | 2026 | 58 × 117 × 17 | 99 g | 3,5″ 336 × 620, MIP Sharp, toque | 70 a 120 h + sol | L1 + L5 | ANT+, BLE, Wi-Fi | sim | US$ 499,00 |
+| [iGPSPORT BSC300T](https://www.igpsport.com/product/bsc300t) | n/d | 53 × 82 × 14,1 | 67 g | 2,4″ 240 × 320, transflexiva em cores, toque | 20 h | banda única | ANT+, BLE | não | US$ 109,90 |
+| [iGPSPORT BiNavi](https://www.igpsport.com/product/binavi) | 2025 | 60 × 101 × 14,5 | 103 g | 3,5″ 320 × 480, transflexiva em cores, toque | 35 h | L1 + L5 | ANT+, BLE | não | US$ 239,90 |
+| [Bryton Rider S810](https://cdn.shopify.com/s/files/1/0875/4508/6234/files/UM_S810_EN.pdf) | 2025 | 57,6 × 102,5 × 15,8 | 116 g | 3,5″, TFT em cores, toque | 50 h | multibanda não declarada | ANT+, BLE | não | n/d (o site da Bryton não abriu para leitura) |
+
+- **Bateria:** o número do fabricante, do uso exigente (multibanda, sensores, luz e mapa) ao econômico; a Garmin só publica esses dois. A nossa é cálculo, nunca medida: o número real sai do PPK2.
+- **Peso:** o nosso fica em aberto até a primeira caixa impressa e montada.
+- **Preço:** a loja dos EUA, sem promoção. O nosso é só a soma das peças de uma placa, sem a bateria, a placa de circuito, a montagem e a caixa.
+- **Onde o nosso fica atrás:** sem Wi-Fi, sem toque e sem mapa de ruas (o percurso é a linha do arquivo), com 240 × 400 pixels em 8 cores, quando a maioria dos comerciais da tabela passa de 320 × 480 em LCD colorido. E, antes de tudo, ele ainda não existe montado: tudo o que é nosso na tabela é projeto.
+- **Onde fica à frente, no papel:** banda dupla L1 + L5 junto com painel solar, que na tabela só o COROS DURA 2 SOLAR também tem, e a tela MIP refletiva, que se lê ao sol com a luz apagada.
+
 ## Funcionalidades
 
 | Funcionalidade | Legacy | Port |
@@ -143,7 +179,7 @@ bash tools/fw/fw.sh build          # compila o zephyr_app (sysbuild) para o nRF5
 bash tools/fw/fw.sh flash          # grava no DK pelo J-Link
 BOARD=gnssbike/nrf54lm20a/cpuapp BUILD_DIR=zephyr_app/build_custom bash tools/fw/fw.sh build   # a placa do projeto
 ANT=1 bash tools/fw/fw.sh build pristine   # com a pilha ANT do sdk-ant
-bash tools/fw/host_tests.sh        # 53 conjuntos, 717 casos
+bash tools/fw/host_tests.sh        # 61 conjuntos, 1000 casos
 python tools/ui/render_screens.py  # desenha os 44 quadros no PC (docs/telas)
 python tools/docs/mermaid_check.py # valida os diagramas da documentação
 ```

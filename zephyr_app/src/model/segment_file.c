@@ -7,6 +7,7 @@
 
 #include "model/segment_file.h"
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -184,4 +185,46 @@ bool segment_file_name_of(char *out, size_t size, float lat, float lon)
     out[12] = '\0';
 
     return true;
+}
+
+bool segment_file_temp_name(const char *name, char *out, size_t size)
+{
+    if ((out == NULL) || (size < (SEGMENT_FILE_NAME_LEN + 1U)) ||
+        !segment_file_name_is_valid(name)) {
+        return false;
+    }
+    (void)memcpy(out, name, SEGMENT_FILE_NAME_LEN + 1U);
+    out[5] = SEGMENT_FILE_TEMP_MARK;
+
+    return true;
+}
+
+bool segment_file_temp_target(const char *temp, char *out, size_t size)
+{
+    if ((temp == NULL) || (out == NULL) || (size < (SEGMENT_FILE_NAME_LEN + 1U)) ||
+        (strlen(temp) != SEGMENT_FILE_NAME_LEN) || (temp[5] != SEGMENT_FILE_TEMP_MARK)) {
+        return false;
+    }
+    (void)memcpy(out, temp, SEGMENT_FILE_NAME_LEN + 1U);
+    out[5] = '#';
+
+    /* a name that only looks like one: the rest has to be a segment too */
+    return segment_file_name_is_valid(out);
+}
+
+size_t segment_file_format_line(char *out, size_t size, const struct segment_file_point *p)
+{
+    if ((out == NULL) || (p == NULL) || (size == 0U)) {
+        return 0U;
+    }
+
+    int n = snprintf(out, size, "%.6f ; %.6f ; %.1f ; %.1f\r\n", (double)p->lat,
+                     (double)p->lon, (double)p->rtime, (double)p->alt);
+
+    if ((n <= 0) || ((size_t)n >= size)) {
+        out[0] = '\0';
+        return 0U;
+    }
+
+    return (size_t)n;
 }

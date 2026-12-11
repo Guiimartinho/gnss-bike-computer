@@ -52,12 +52,42 @@ LOG_MODULE_REGISTER(gnss_svc, CONFIG_LOG_DEFAULT_LEVEL);
 /** Time between two tries to configure a receiver that did not answer */
 #define GNSS_RETRY_MS       5000U
 
+/**
+ * Before a standby, how long the service waits for AssistNow Autonomous to
+ * be idle, and how often it asks. A calculation lasts "several seconds,
+ * rarely more than 60" (MAX-F10S integration manual, 3.12.4.3): the wait
+ * covers the short ones and keeps the shutdown inside the 5 s the system
+ * gives the services (SYS_SHUTDOWN_TIMEOUT_MS). A UBX request ends within
+ * the 1 s of the driver, retries included (`modem_ubx_run_script()` splits
+ * the timeout between the tries), and a poll starts only if it can end
+ * inside the wait: 3 s at most, and the standby request 1 s more.
+ */
+#define GNSS_AOP_WAIT_MS    3000U
+#define GNSS_AOP_POLL_MS    500U
+#define GNSS_UBX_MAX_MS     1000U   /**< M10_SCRIPT_TIMEOUT of the driver */
+/** Idle answers in a row taken as the steady zero the integration manual asks for */
+#define GNSS_AOP_IDLE_N     2U
+
+/**
+ * Accuracy given with the phone's position, in cm: 10 km. The phone's fix is
+ * far better, but its height may be missing, sent as 0 m as the legacy did,
+ * on roads that climb past 5 km; and a position off by more than its
+ * accuracy makes the receiver do worse than without it (F10 interface
+ * description UBX-23002975 R02, 3.12.8.2). To find its satellites the
+ * receiver loses nothing: seen from 10 km away, a satellite 20 000 km up
+ * sits where it was in the sky to within a few hundredths of a degree.
+ */
+#define GNSS_AID_ACC_CM     1000000U
+/** How long the notice stays, as the 5 of the legacy (`GPSMGMT.cpp:478`) */
+#define GNSS_AID_NOTIF_MS   5000U
+
 struct gnss_msg {
     const struct zbus_channel *chan; /**< NULL: an epoch from the driver */
     union {
         struct app_mode_state mode;
         struct app_system_state sys;
         struct app_gnss_fix fix;
+        struct app_gnss_aid aid;
     } u;
 };
 
@@ -67,6 +97,9 @@ K_MSGQ_DEFINE(gnss_inbox, sizeof(struct gnss_msg), GNSS_INBOX_LEN, 4);
 static atomic_t gnss_mode = ATOMIC_INIT(APP_GNSS_MODE_BACKUP);
 
 static struct gnss_power power;
+
+/** Watchdog channel of the thread, for the waits outside the inbox */
+static int gnss_wdt = -1;
 
 static void gnss_listener(const struct zbus_channel *chan)
 {
@@ -82,6 +115,7 @@ static void gnss_listener(const struct zbus_channel *chan)
 ZBUS_LISTENER_DEFINE(gnss_lis, gnss_listener);
 ZBUS_CHAN_ADD_OBS(chan_mode, gnss_lis, 3);
 ZBUS_CHAN_ADD_OBS(chan_system_state, gnss_lis, 3);
+ZBUS_CHAN_ADD_OBS(chan_gnss_aid, gnss_lis, 3);
 
 #if DT_NODE_HAS_STATUS(GNSS_NODE, okay)
 
@@ -175,6 +209,41 @@ GNSS_SATELLITES_CALLBACK_DEFINE(DEVICE_DT_GET(GNSS_NODE), gnss_sat_cb);
 static const struct device *const m10 = DEVICE_DT_GET(GNSS_NODE);
 static bool m10_configured;
 
+/**
+ * Let AssistNow Autonomous finish before the receiver sleeps: the host
+ * should power it off only on a steady idle (MAX-F10S integration manual
+ * UBXDOC-963802114-12892, 3.12.4.2). Bounded, so the shutdown keeps its
+ * time: past the wait the standby cuts the calculation. A receiver without
+ * the feature, or not answering, is not waited for.
+ */
+static void wait_aop_idle(void)
+{
+    uint32_t start = k_uptime_get_32();
+    uint8_t idle = 0U;
+
+    for (;;) {
+        bool busy = false;
+
+        app_wdt_feed(gnss_wdt);
+        if (ublox_m10_aop_busy(m10, &busy) != 0) {
+            return;
+        }
+        idle = busy ? 0U : (uint8_t)(idle + 1U);
+        if (idle >= GNSS_AOP_IDLE_N) {
+            return;
+        }
+        if (((k_uptime_get_32() - start) + GNSS_AOP_POLL_MS + GNSS_UBX_MAX_MS) >
+            GNSS_AOP_WAIT_MS) {
+            /* the next poll could not end inside the wait */
+            if (busy) {
+                LOG_WRN("AssistNow Autonomous still busy: standby anyway");
+            }
+            return;
+        }
+        k_msleep(GNSS_AOP_POLL_MS);
+    }
+}
+
 /** Apply what the power machine asked; false when the receiver did not answer */
 static bool apply(enum gnss_power_action action)
 {
@@ -194,6 +263,9 @@ static bool apply(enum gnss_power_action action)
         m10_configured = (err == 0);
         break;
     case GNSS_POWER_ACTION_STANDBY:
+        if (m10_configured) {
+            wait_aop_idle();
+        }
         err = ublox_m10_standby(m10);
         m10_configured = false;
         break;
@@ -206,13 +278,17 @@ static bool apply(enum gnss_power_action action)
     case GNSS_POWER_ACTION_CONFIGURE:
         LOG_WRN("no epoch for %u s: configuring the receiver again",
                 GNSS_POWER_SILENCE_MS / 1000U);
-        err = ublox_m10_configure(m10);
+        /* a wake whose edge did not go out left it asleep: wake it first */
+        err = ublox_m10_wake(m10);
+        if (err == 0) {
+            err = ublox_m10_configure(m10);
+        }
         m10_configured = (err == 0);
         break;
     case GNSS_POWER_ACTION_RESET:
         /* the legacy warned here too (`legacy/source/sensors/GPSMGMT.cpp:157`) */
         LOG_ERR("receiver quiet for %u s: pulling its reset", GNSS_POWER_RESET_MS / 1000U);
-        app_notify("GNSS", "Reiniciando o receptor", NULL, false, 0U);
+        app_notify("GNSS", "Reiniciando o receptor", NULL, false, 0U, APP_SIG_NONE);
         err = ublox_m10_hw_reset(m10);
         if (err == -ENOTSUP) {
             /* without the pin, UBX-CFG-RST is what there is */
@@ -235,10 +311,41 @@ static bool apply(enum gnss_power_action action)
     return err == 0;
 }
 
+/**
+ * Pass the phone's position on to the receiver, as the host aiding of the
+ * legacy (`$PMTK741`, `legacy/source/sensors/GPSMGMT.cpp:441-479`). Only to a
+ * receiver configured, which is one awake (the standby clears it), and whose
+ * configuration turned its answer on. The notice comes when the receiver
+ * says it took the position; the legacy's came on sending.
+ */
+static void aid_receiver(const struct app_gnss_aid *a)
+{
+    if (!m10_configured) {
+        return;
+    }
+
+    int err = ublox_m10_aid_position(m10, a->lat_e7, a->lon_e7, a->alt_mm / 10, GNSS_AID_ACC_CM);
+
+    if (err == 0) {
+        app_notify("GNSS", "Posicao do celular enviada", NULL, true, GNSS_AID_NOTIF_MS,
+                   APP_SIG_NONE);
+    } else if (err != -ENOTSUP) {
+        LOG_WRN("receiver did not take the phone position: %d", err);
+    } else {
+        /* a receiver the driver gives no aiding to */
+    }
+}
+
 #else
 
 /** Without the UBX driver there is nothing to configure */
 static const bool m10_configured = true;
+
+/** A receiver without UBX takes no position from the host */
+static void aid_receiver(const struct app_gnss_aid *a)
+{
+    ARG_UNUSED(a);
+}
 
 static bool apply(enum gnss_power_action action)
 {
@@ -289,6 +396,8 @@ static void gnss_thread(void *p1, void *p2, void *p3)
 
     int wdt = app_wdt_add("gnss");
 
+    gnss_wdt = wdt;
+
     for (;;) {
         if (app_inbox_get(&gnss_inbox, &msg, wdt, APP_SVC_TICK_MS) != 0) {
             uint32_t now = k_uptime_get_32();
@@ -327,9 +436,11 @@ static void gnss_thread(void *p1, void *p2, void *p3)
             } else {
                 /* the mode did not change what the receiver does */
             }
+        } else if (msg.chan == &chan_gnss_aid) {
+            aid_receiver(&msg.u.aid);
         } else if ((msg.chan == &chan_system_state) && (msg.u.sys.state == APP_SYS_SHUTDOWN) &&
                    !shutdown_done) {
-            /* the receiver goes to backup before its rail (UBX-RXM-PMREQ) */
+            /* the receiver sleeps (UBX-RXM-PMREQ) before ship mode takes its rail */
             shutdown_done = true;
             (void)gnss_power_mode_change(&power, false);
             atomic_set(&gnss_mode, APP_GNSS_MODE_BACKUP);

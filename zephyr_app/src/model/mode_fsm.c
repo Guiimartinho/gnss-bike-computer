@@ -109,9 +109,29 @@ static void fec_entry(void *o)
     settle((struct mode_fsm *)o, APP_MODE_ID_FEC);
 }
 
+static void ride_restart(const struct mode_fsm *f)
+{
+    if ((f->ops != NULL) && (f->ops->ride_restart != NULL)) {
+        f->ops->ride_restart(f->ops->user);
+    }
+}
+
+/*
+ * BoucleZwift resets the attitude on its way in and on its way out
+ * (`legacy/source/model/BoucleZwift.h:23-36`): the positions of the PC are
+ * of another world, and neither ride may carry the distance of the other.
+ */
 static void zwift_entry(void *o)
 {
-    settle((struct mode_fsm *)o, APP_MODE_ID_ZWIFT);
+    struct mode_fsm *f = (struct mode_fsm *)o;
+
+    settle(f, APP_MODE_ID_ZWIFT);
+    ride_restart(f);
+}
+
+static void zwift_exit(void *o)
+{
+    ride_restart((const struct mode_fsm *)o);
 }
 
 static void dbg_entry(void *o)
@@ -126,7 +146,7 @@ static const struct smf_state mode_states[M_COUNT] = {
     [M_CRS] = SMF_CREATE_STATE(crs_entry, NULL, NULL, &mode_states[M_OUTDOOR], NULL),
     [M_PRC] = SMF_CREATE_STATE(prc_entry, NULL, prc_exit, &mode_states[M_OUTDOOR], NULL),
     [M_FEC] = SMF_CREATE_STATE(fec_entry, NULL, NULL, &mode_states[M_INDOOR], NULL),
-    [M_ZWIFT] = SMF_CREATE_STATE(zwift_entry, NULL, NULL, &mode_states[M_INDOOR], NULL),
+    [M_ZWIFT] = SMF_CREATE_STATE(zwift_entry, NULL, zwift_exit, &mode_states[M_INDOOR], NULL),
     [M_DBG] = SMF_CREATE_STATE(dbg_entry, NULL, NULL, &mode_states[M_OUTDOOR], NULL),
 };
 

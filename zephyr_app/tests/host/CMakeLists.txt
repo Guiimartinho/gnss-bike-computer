@@ -88,7 +88,10 @@ gnss_add_test(test_vecteur SOURCES model/vecteur.c)
 gnss_add_test(test_liste_points SOURCES model/liste_points.c model/vecteur.c)
 gnss_add_test(test_segment
     SOURCES model/segment.c model/liste_points.c model/vecteur.c model/segment_file.c
+            model/segment_record.c
     SUPPORT host_kernel.c host_fs.c)
+gnss_add_test(test_segment_record
+    SOURCES model/segment_record.c model/liste_points.c model/vecteur.c)
 gnss_add_test(test_cmd_parser SOURCES model/cmd_parser.c)
 gnss_add_test(test_file_policy SOURCES model/file_policy.c model/segment_file.c)
 gnss_add_test(test_e2e_route
@@ -101,6 +104,8 @@ gnss_add_test(test_route_profile SOURCES model/route_profile.c model/map_project
 gnss_add_test(test_route_file SOURCES model/route_file.c)
 gnss_add_test(test_gpx_scan SOURCES model/gpx_scan.c)
 gnss_add_test(test_fit_encode SOURCES model/fit_encode.c)
+gnss_add_test(test_fit_session SOURCES model/fit_session.c model/fit_encode.c)
+gnss_add_test(test_fit_repair SOURCES model/fit_repair.c model/fit_session.c model/fit_encode.c)
 gnss_add_test(test_activity SOURCES model/activity.c)
 gnss_add_test(test_climb SOURCES model/climb.c)
 gnss_add_test(test_radar SOURCES model/radar.c model/radar_wire.c)
@@ -108,7 +113,8 @@ gnss_add_test(test_incident SOURCES model/incident.c)
 gnss_add_test(test_loc_arbiter SOURCES model/loc_arbiter.c)
 gnss_add_test(test_csc_calc SOURCES model/csc_calc.c)
 gnss_add_test(test_ftms_parse SOURCES model/ftms_parse.c)
-gnss_add_test(test_e2e_activity SOURCES model/activity.c model/fit_encode.c)
+gnss_add_test(test_e2e_activity
+    SOURCES model/activity.c model/fit_encode.c model/fit_session.c model/fit_repair.c)
 gnss_add_test(test_parcours
     SOURCES model/parcours.c model/vecteur.c model/route_file.c model/gpx_scan.c
     SUPPORT host_kernel.c host_fs.c)
@@ -130,6 +136,8 @@ gnss_add_test(test_alerts SOURCES model/alerts.c)
 gnss_add_test(test_qry SOURCES model/qry.c model/file_policy.c model/segment_file.c)
 gnss_add_test(test_komoot_turn SOURCES model/komoot_turn.c)
 gnss_add_test(test_lns_parse SOURCES model/lns_parse.c)
+gnss_add_test(test_lns_build SOURCES model/lns_build.c model/lns_parse.c)
+gnss_add_test(test_mag_cal SOURCES model/mag_cal.c)
 gnss_add_test(test_workout SOURCES model/workout.c)
 gnss_add_test(test_notif_filter SOURCES model/notif_filter.c)
 gnss_add_test(test_cps_parse SOURCES model/cps_parse.c)
@@ -141,14 +149,17 @@ gnss_add_test(test_sd_logger SOURCES model/sd_logger.c SUPPORT host_kernel.c hos
 gnss_add_test(test_ui_fmt SOURCES ui/ui_fmt.c)
 gnss_add_test(test_tilt SOURCES svc/sensors/tilt.c)
 gnss_add_test(test_backlight SOURCES svc/ui/backlight.c)
+gnss_add_test(test_annunciator SOURCES svc/signal/annunciator.c)
 # The display driver lives in a Zephyr module next to src/
 gnss_add_test(test_memlcd SOURCES ../modules/gnss_drivers/drivers/display/memlcd_frame.c)
 gnss_add_test(test_max17262)
-gnss_add_test(test_aem10900)
 gnss_add_test(test_ubx_m10 SOURCES ../modules/gnss_drivers/drivers/gnss/ubx_m10.c)
 gnss_add_test(test_gnss_power SOURCES svc/gnss/gnss_power.c)
 gnss_add_test(test_battery SOURCES svc/power/battery.c)
 gnss_add_test(test_charge SOURCES svc/power/charge.c)
+gnss_add_test(test_solar SOURCES svc/power/solar.c)
+gnss_add_test(test_power_key SOURCES svc/power/power_key.c)
+gnss_add_test(test_card_gate SOURCES svc/storage/card_gate.c)
 gnss_add_test(test_power_scheduler
     SOURCES model/power_scheduler.c
     SUPPORT host_kernel.c)

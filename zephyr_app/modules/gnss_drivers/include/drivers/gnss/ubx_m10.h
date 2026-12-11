@@ -50,6 +50,7 @@ extern "C" {
 #define UBX_M10_CLASS_NAV       0x01U
 #define UBX_M10_NAV_PVT         0x07U
 #define UBX_M10_NAV_SAT         0x35U
+#define UBX_M10_NAV_AOPSTATUS   0x60U
 #define UBX_M10_CLASS_RXM       0x02U
 #define UBX_M10_RXM_PMREQ       0x41U
 #define UBX_M10_CLASS_ACK       0x05U
@@ -62,11 +63,19 @@ extern "C" {
 #define UBX_M10_CLASS_MON       0x0AU
 #define UBX_M10_MON_VER         0x04U
 #define UBX_M10_MON_GNSS        0x28U
+#define UBX_M10_CLASS_MGA       0x13U
+#define UBX_M10_MGA_INI         0x40U
+#define UBX_M10_MGA_ACK         0x60U
 
 /* Payload sizes */
 #define UBX_M10_NAV_PVT_LEN     92U
 #define UBX_M10_NAV_SAT_HDR     8U
 #define UBX_M10_NAV_SAT_ITEM    12U
+#define UBX_M10_NAV_AOPSTATUS_LEN   16U
+#define UBX_M10_MGA_INI_POS_LLH_LEN 20U
+#define UBX_M10_MGA_ACK_LEN     8U
+/** UBX-MGA-INI-POS_LLH among the UBX-MGA-INI messages: the first byte of the payload */
+#define UBX_M10_MGA_INI_POS_LLH 0x01U
 #define UBX_M10_PMREQ_LEN       16U
 #define UBX_M10_VALSET_HDR      4U
 #define UBX_M10_VALSET_MAX      (UBX_M10_VALSET_HDR + 4U + 8U)
@@ -85,9 +94,13 @@ extern "C" {
 #define UBX_M10_KEY_RATE_NAV                0x30210002U /**< U2, measurements per epoch */
 #define UBX_M10_KEY_NAVSPG_FIXMODE          0x20110011U /**< E1 */
 #define UBX_M10_KEY_NAVSPG_DYNMODEL         0x20110021U /**< E1 */
+/** L, answer every assistance message with UBX-MGA-ACK-DATA0; off by default */
+#define UBX_M10_KEY_NAVSPG_ACKAIDING        0x10110025U
 #define UBX_M10_KEY_PM_OPERATEMODE          0x20D00001U /**< E1: 0 full, 1 PSMOO, 2 LEAP */
 #define UBX_M10_KEY_PM_UPDATEEPH            0x10D0000AU /**< L */
 #define UBX_M10_KEY_TP_TP1_ENA              0x10050007U /**< L, time pulse 1 */
+/** L, AssistNow Autonomous; off by default (F10 SPG 6.00 interface description, tables 5 and 64) */
+#define UBX_M10_KEY_ANA_USE_ANA             0x10230001U
 #define UBX_M10_KEY_MSGOUT_NAV_PVT_UART1    0x20910007U /**< U1, epochs between messages */
 #define UBX_M10_KEY_MSGOUT_NAV_SAT_UART1    0x20910016U /**< U1 */
 #define UBX_M10_KEY_MSGOUT_NMEA_DTM_UART1   0x209100A7U /**< U1 */
@@ -330,6 +343,52 @@ size_t ubx_m10_cfg_rst(uint8_t *buf, size_t cap, uint16_t nav_bbr_mask, uint8_t 
  * @return true if the payload has the 92 bytes of the message
  */
 bool ubx_m10_parse_pvt(const uint8_t *payload, size_t len, struct ubx_m10_pvt *out);
+
+/**
+ * @brief UBX-NAV-AOPSTATUS: whether AssistNow Autonomous is working
+ *
+ * F10 SPG 6.00 interface description UBX-23002975 R02, section 3.14.1: the
+ * status byte is 0 while the subsystem is idle and anything else while it
+ * generates data or orbits.
+ *
+ * @param busy set when the subsystem is working
+ * @return false when the payload is too short
+ */
+bool ubx_m10_parse_aopstatus(const uint8_t *payload, size_t len, bool *busy);
+
+/**
+ * @brief Build a UBX-MGA-INI-POS_LLH frame: a position for the receiver to start from
+ *
+ * F10 SPG 6.00 interface description UBX-23002975 R02, section 3.12.8.2:
+ * type 0x01, version 0, then latitude and longitude in 1e-7 degree, the
+ * WGS84 altitude and the accuracy (standard deviation), both in cm. The
+ * receiver may do worse than without it when the position is off by more
+ * than the accuracy given, so the caller gives a wide one.
+ *
+ * @return the frame length, or 0 when the buffer is short or the position
+ * is not on the Earth (latitude past 90 degrees, longitude past 180)
+ */
+size_t ubx_m10_mga_ini_pos_llh(uint8_t *buf, size_t cap, int32_t lat_e7, int32_t lon_e7,
+                               int32_t alt_cm, uint32_t acc_cm);
+
+/** What a UBX-MGA-ACK-DATA0 says of one assistance message */
+struct ubx_m10_mga_ack {
+    bool used;          /**< type 1: accepted; 0: not used, info_code says why */
+    uint8_t info_code;  /**< 0 taken, 1 no time, 2 version, 3 size, 4 database, 5 not ready */
+    uint8_t msg_id;     /**< the message answered: UBX_M10_MGA_INI for the position */
+    uint8_t msg_type;   /**< first byte of its payload: UBX_M10_MGA_INI_POS_LLH */
+};
+
+/**
+ * @brief Parse a UBX-MGA-ACK-DATA0 payload
+ *
+ * F10 SPG 6.00 interface description, section 3.12.1: type, version,
+ * infoCode, msgId, then the first four bytes of the payload answered. The
+ * receiver sends it only with CFG-NAVSPG-ACKAIDING on.
+ *
+ * @return false when the payload is short or of a version other than 0
+ */
+bool ubx_m10_parse_mga_ack(const uint8_t *payload, size_t len, struct ubx_m10_mga_ack *out);
 
 /**
  * Parse a UBX-NAV-SAT payload.

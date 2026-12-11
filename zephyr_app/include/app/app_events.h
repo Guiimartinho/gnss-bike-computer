@@ -51,12 +51,29 @@ struct app_gnss_fix {
     uint32_t course_mdeg;       /**< course over ground, 0 to 359999 */
     uint32_t hdop_milli;        /**< dilution of precision, thousandths */
     bool time_valid;            /**< UTC below is valid */
+    /**
+     * `$LOC` only: the seconds the PC counts (the ride time of Zwift,
+     * `tools/zpm/LNS.js`). The model adds them to the last time of the
+     * receiver, as the legacy does (`legacy/source/Model.cpp:133-135`).
+     */
+    uint32_t sim_secj;
     uint8_t hour;
     uint8_t minute;
     uint16_t millisecond;       /**< milliseconds within the minute */
     uint8_t day;
     uint8_t month;
     uint8_t year2;              /**< year modulo 100 */
+};
+
+/**
+ * A position for the receiver to start from: the phone's, when the model
+ * took LOC_ARB_AID_RUN of them in a row, as the host aiding of the legacy
+ * (`legacy/source/model/Locator.cpp:215-217`)
+ */
+struct app_gnss_aid {
+    int32_t lat_e7;             /**< latitude, 1e-7 degree */
+    int32_t lon_e7;             /**< longitude, 1e-7 degree */
+    int32_t alt_mm;             /**< the phone's height, 0 when it gave none */
 };
 
 /** Satellites of the sky plot */
@@ -118,6 +135,14 @@ struct app_mag {
     uint32_t uptime_ms;
     bool valid;
     float heading_deg;          /**< magnetic heading, 0 to 360 */
+};
+
+/**
+ * Channel mag_cal: a compass calibration that passed, from the sensors to
+ * the model, the one writer of the settings (`model/mag_cal.h`)
+ */
+struct app_mag_cal {
+    int16_t offset[3];          /**< hard-iron offset of each sensor axis, counts of 0.1 uT */
 };
 
 /** Channel ambient: ambient light, 1 Hz */
@@ -220,6 +245,9 @@ enum app_charge {
     APP_CHARGE_USB_FULL
 };
 
+/** autonomy_h without an estimate: charging, or the gauge does not know */
+#define APP_AUTONOMY_NONE       UINT16_MAX
+
 /** Channel power_status: battery and charge, on change and every 60 s */
 struct app_power_status {
     bool gauge;                 /**< a fuel gauge answered: the values below are measured */
@@ -228,10 +256,10 @@ struct app_power_status {
     uint8_t pct;
     uint8_t charge;             /**< enum app_charge */
     bool vbus;
-    uint16_t solar_mw;
-    uint16_t solar_limit_mv;
+    uint16_t solar_mw;          /**< power the panels leave over for the cell (svc/solar.h) */
+    uint16_t solar_limit_mv;    /**< where the solar harvester stops charging, 0 without one */
     int8_t temp_c;
-    uint16_t autonomy_h;
+    uint16_t autonomy_h;        /**< hours left discharging, 0 below one, or APP_AUTONOMY_NONE */
     bool critical;              /**< the gauge flags the end of the battery */
 };
 
@@ -324,13 +352,38 @@ struct app_shutdown_ack {
     uint8_t svc;                /**< enum app_svc_id */
 };
 
+/**
+ * What the buzzer and the RGB LED tell the rider (svc/annunciator.h). A
+ * notification carries one, and chan_signal carries the ones that come
+ * without a message on the screen. The sounds follow the rider's choice in
+ * the menu; the lights and the alarms of the incident do not.
+ */
+enum app_signal {
+    APP_SIG_NONE = 0,           /**< silent: progress and debug messages */
+    APP_SIG_INFO,               /**< one short beep: something new on the screen */
+    APP_SIG_GOOD,               /**< two rising notes: done, accepted */
+    APP_SIG_BAD,                /**< two falling notes: refused, failed */
+    APP_SIG_WARN,               /**< three beeps: an alert of the rider, the battery */
+    APP_SIG_CALL,               /**< a ring: a phone call */
+    APP_SIG_SEG_START,          /**< a segment starts: one beep */
+    APP_SIG_SEG_AHEAD,          /**< a segment ends ahead of the record: green pulse, rising notes */
+    APP_SIG_SEG_BEHIND,         /**< a segment ends behind it: red pulse, falling notes */
+    APP_SIG_COUNT
+};
+
 /** Channel notif: a notification for the screen (legacy Vue::addNotif) */
 struct app_notif {
     char title[16];
     char text[32];
     char value[16];
     bool good;
+    uint8_t sig;                /**< enum app_signal: what it sounds like */
     uint16_t duration_ms;       /**< 0: the interface default */
+};
+
+/** Channel signal: a signal with nothing to show on the screen */
+struct app_signal_msg {
+    uint8_t sig;                /**< enum app_signal */
 };
 
 /** Channel log_point: one model snapshot for the activity log, per epoch */
@@ -441,7 +494,12 @@ struct app_dfu {
 
 struct app_storage_info {
     bool mounted;
-    uint16_t segments;          /**< segments loaded */
+    /**
+     * Bumped at each reading of the card: the boot, a file that arrived
+     * over Bluetooth, the card back from the PC. Whoever keeps something
+     * read from the card reads it again (the model, its segment list).
+     */
+    uint8_t gen;
     uint8_t nroutes;
     char route[APP_ROUTE_LIST_MAX][20];
     uint8_t nworkouts;          /**< structured sessions on the card (.WKT) */

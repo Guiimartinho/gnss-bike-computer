@@ -83,7 +83,7 @@
 		};
 	};
 
-	/* ---- Energy: nPM1300, MAX17262, AEM10900 ---- */
+	/* ---- Energy: nPM1300, MAX17262 ---- */
 	i2c30_default: i2c30_default {
 		group1 {
 			psels = <NRF_PSEL(TWIM_SDA, 0, 2)>,

@@ -81,6 +81,37 @@ bool segment_file_parse_line(const char *line, struct segment_file_point *out);
  */
 bool segment_file_name_of(char *out, size_t size, float lat, float lon);
 
+/** Character that takes the place of the `#` while a segment is written */
+#define SEGMENT_FILE_TEMP_MARK  '~'
+
+/**
+ * Name under which a segment is written before it takes its own.
+ *
+ * The `#` of the name becomes SEGMENT_FILE_TEMP_MARK: the result is not the
+ * name of a segment, so nothing loads it half written, and it still says
+ * which segment it belongs to, for the reading of the card after a cut.
+ *
+ * @return false when @p name is not the name of a segment or @p out holds
+ *         fewer than `SEGMENT_FILE_NAME_LEN + 1` characters
+ */
+bool segment_file_temp_name(const char *name, char *out, size_t size);
+
+/**
+ * The segment a name of segment_file_temp_name() belongs to.
+ *
+ * @return false when @p temp is not such a name or @p out is too small
+ */
+bool segment_file_temp_target(const char *temp, char *out, size_t size);
+
+/**
+ * One point as a line of the legacy: `lat ; lon ; rtime ; alt` and CRLF,
+ * as the files of `tools/TDD/DB/` are written, six decimals on the
+ * position (0.1 m) and one on the time and the altitude.
+ *
+ * @return the length written, without the NUL; 0 when it does not fit
+ */
+size_t segment_file_format_line(char *out, size_t size, const struct segment_file_point *p);
+
 #ifdef __cplusplus
 }
 #endif

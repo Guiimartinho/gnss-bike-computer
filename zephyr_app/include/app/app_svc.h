@@ -23,6 +23,8 @@
 #define APP_PRIO_MODEL      5
 #define APP_PRIO_GNSS       6
 #define APP_PRIO_RADIO      6
+/* above the interface, so the drawing of the LVGL never stretches a beep */
+#define APP_PRIO_SIGNAL     6
 #define APP_PRIO_UI         7
 #define APP_PRIO_STORAGE    8
 #define APP_PRIO_POWER      9

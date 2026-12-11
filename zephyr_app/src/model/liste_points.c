@@ -292,6 +292,20 @@ const point_t *liste_get_at(const liste_points_t *liste, int16_t index)
     return &liste->points[real_idx];
 }
 
+point_t *liste_at(liste_points_t *liste, int16_t index)
+{
+    if ((liste == NULL) || (liste->count == 0U)) {
+        return NULL;
+    }
+
+    uint16_t real_idx = get_real_index(liste, index);
+    if (real_idx == UINT16_MAX) {
+        return NULL;
+    }
+
+    return &liste->points[real_idx];
+}
+
 const point_t *liste_get_first(const liste_points_t *liste)
 {
     return liste_get_at(liste, 0);

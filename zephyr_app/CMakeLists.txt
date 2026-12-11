@@ -49,16 +49,21 @@ target_sources(app PRIVATE
 target_sources(app PRIVATE
     src/svc/power/battery.c
     src/svc/power/charge.c
+    src/svc/power/power_key.c
     src/svc/power/power_svc.c
+    src/svc/power/solar.c
     src/svc/power/sys_fsm.c
     src/svc/gnss/gnss_power.c
     src/svc/gnss/gnss_svc.c
     src/svc/sensors/sensors_svc.c
     src/svc/sensors/tilt.c
     src/svc/radio/radio_svc.c
+    src/svc/storage/card_gate.c
     src/svc/storage/storage_svc.c
     src/svc/model/model_svc.c
     src/svc/model/model_ui.c
+    src/svc/signal/annunciator.c
+    src/svc/signal/signal_svc.c
     src/svc/ui/backlight.c
     src/svc/ui/ui_input.c
     src/svc/ui/ui_svc.c
@@ -88,7 +93,9 @@ target_sources(app PRIVATE
     src/model/cps_parse.c
     src/model/power_metrics.c
     src/model/komoot_turn.c
+    src/model/lns_build.c
     src/model/lns_parse.c
+    src/model/mag_cal.c
     src/model/qry.c
     src/model/csc_calc.c
     src/model/ftms_parse.c
@@ -96,6 +103,8 @@ target_sources(app PRIVATE
     src/model/radar.c
     src/model/radar_wire.c
     src/model/fit_encode.c
+    src/model/fit_repair.c
+    src/model/fit_session.c
     src/model/parcours.c
     src/model/power_scheduler.c
     src/model/distance.c
@@ -105,6 +114,7 @@ target_sources(app PRIVATE
     src/model/sd_logger.c
     src/model/segment.c
     src/model/segment_file.c
+    src/model/segment_record.c
     src/model/suffer_score.c
     src/model/udmatrix.c
     src/model/user_settings.c

@@ -30,6 +30,7 @@
 #include "model/komoot_turn.h"
 #include "rf/ble_hrs_client.h"
 #include "rf/ble_komoot_client.h"
+#include "rf/ble_lns.h"
 #include "rf/ble_lns_client.h"
 #include "rf/ble_manager.h"
 #include "rf/ble_radar_client.h"
@@ -37,12 +38,20 @@
 #include "rf/dfu.h"
 #include "rf/file_xfer.h"
 #include "model/cmd_parser.h"
+#include "model/lns_build.h"
 
 LOG_MODULE_REGISTER(radio_svc, CONFIG_LOG_DEFAULT_LEVEL);
 
 /* bt_enable() and the settings load of the bonds run here: about 1.5 KB */
 #define RADIO_STACK_SIZE    3072
 #define RADIO_INBOX_LEN     8
+
+/*
+ * Slots an epoch of the receiver leaves free: the messages that must arrive
+ * (the shutdown, the mode) never wait behind positions, which are worth
+ * nothing late anyway.
+ */
+#define RADIO_INBOX_KEEP    4U
 
 struct radio_msg {
     const struct zbus_channel *chan;
@@ -51,6 +60,7 @@ struct radio_msg {
         struct app_system_cmd cmd;
         struct app_power_status power;
         struct app_mode_state mode;
+        struct app_gnss_fix fix;
     } u;
 };
 
@@ -68,6 +78,16 @@ static void radio_listener(const struct zbus_channel *chan)
             return;
         }
     }
+    if (chan == &chan_gnss_fix) {
+        /*
+         * One epoch a second for the position service (model/lns_build.h):
+         * only the receiver's, and never into the last free slots.
+         */
+        if (!lns_fix_is_own(zbus_chan_const_msg(chan)) ||
+            (k_msgq_num_free_get(&radio_inbox) <= RADIO_INBOX_KEEP)) {
+            return;
+        }
+    }
     if (zbus_chan_msg_size(chan) > sizeof(msg.u)) {
         return;
     }
@@ -80,6 +100,7 @@ ZBUS_CHAN_ADD_OBS(chan_system_state, radio_lis, 3);
 ZBUS_CHAN_ADD_OBS(chan_system_cmd, radio_lis, 3);
 ZBUS_CHAN_ADD_OBS(chan_power_status, radio_lis, 3);
 ZBUS_CHAN_ADD_OBS(chan_mode, radio_lis, 3);
+ZBUS_CHAN_ADD_OBS(chan_gnss_fix, radio_lis, 3);
 
 /* ---- client callbacks, in the BT receive thread -------------------------- */
 
@@ -174,7 +195,8 @@ static void ancs_notification(const struct ancs_notification *n)
      * A call is marked good so the screen gives it the colour it gives a
      * personal record: it is the one worth taking a hand off the bars for.
      */
-    app_notify(n->title, n->message, NULL, n->is_call, 0U);
+    app_notify(n->title, n->message, NULL, n->is_call, 0U,
+               n->is_call ? APP_SIG_CALL : APP_SIG_INFO);
 }
 
 static void ancs_conn(bool connected)
@@ -382,6 +404,9 @@ static void radio_thread(void *p1, void *p2, void *p3)
             /* an update is refused in the middle of a ride (rf/dfu.c) */
             ride_active = msg.u.mode.recording;
             rf_dfu_set_conditions(ride_active, usb_present, batt_pct);
+        } else if (msg.chan == &chan_gnss_fix) {
+            /* the device's own position for a phone (rf/ble_lns.h) */
+            ble_lns_on_fix(&msg.u.fix);
         } else if (msg.chan == &chan_system_cmd) {
             /* pairing: the radio step (docs/17, Pareamento) */
             LOG_INF("pairing command %u", msg.u.cmd.id);

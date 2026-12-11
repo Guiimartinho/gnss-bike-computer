@@ -4,14 +4,14 @@
  *
  * Plain C, no Zephyr (host test test_charge). The two chargers work on
  * their own (docs/15, Convivência das duas cargas): with VBUS, the hardware
- * blocks the solar charger and only the nPM1300 charges. The state is read
+ * blocks the solar harvester and only the nPM1300 charges. The state is read
  * from them at each event and poll, so it is a mapping of their registers,
  * not a memory of its own:
  *
  * | State | When |
  * |---|---|
  * | Battery | no VBUS, the panel gives nothing |
- * | Solar | no VBUS, the AEM10900 transfers energy |
+ * | Solar | no VBUS, the panels charge the cell (solar.h, from the gauge) |
  * | USB | VBUS, the nPM1300 charges (trickle, constant current or voltage) |
  * | USB full | VBUS, charging completed |
  * | Thermal pause | VBUS, the NTC is cold or hot, or the die too hot |
@@ -55,7 +55,7 @@ typedef struct {
     uint8_t status;         /**< BCHGCHARGESTATUS */
     uint8_t error;          /**< BCHGERRREASON, latched */
     uint8_t ntc;            /**< NTCSTATUS */
-    bool solar;             /**< the solar charger transfers energy */
+    bool solar;             /**< the panels charge the cell (solar.h) */
 } charge_inputs_t;
 
 /** The state from the registers of the chargers */

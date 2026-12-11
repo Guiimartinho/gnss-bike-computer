@@ -35,7 +35,8 @@ config GNSS_SEGMENT_POINTS
 	range 64 4000
 	help
 	  Each of the three segments that can be loaded at the same time
-	  holds this many points, sixteen bytes each, and a longer file is
+	  holds this many points, twenty bytes each (sixteen for the point,
+	  four for its time in a record of the rider), and a longer file is
 	  halved as it loads. The longest segment of `tools/TDD/DB` has 1291
 	  points.
 
@@ -76,6 +77,17 @@ config GNSS_CRASH_DETECT
 	  **It is not a safety device**: it misses crashes and it raises false
 	  alarms, and nobody should ride differently because it is on
 	  (`model/incident.h`). Thresholds in the same file.
+
+config GNSS_LIGHT_WINDOW_PERMILLE
+	int "Gain of the window over the light sensor, in thousandths"
+	default 1000
+	range 100 100000
+	help
+	  The OPT3001 reads the ambient light through the translucent window
+	  of the keypad, which keeps part of it: the lux it reads times this
+	  gain, over 1000, is the ambient light the display light follows.
+	  1000 until the window is measured on the bench against a lux
+	  meter (docs/16, Luz do display).
 
 config GNSS_ANT_RADAR_DEV_TYPE
 	int "ANT+ device type of the rear radar"

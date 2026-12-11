@@ -2,7 +2,7 @@
 
 Como o stravaV10 original usa ANT+ e BLE, o que é o stravaAP, como o port Zephyr trocou os sensores ANT+ por clientes BLE, a decisão de manter ANT+ e BLE e o que falta para o rádio funcionar. O catálogo de todos os dispositivos BLE e ANT+ que o aparelho pode aceitar, com prioridades, está em [17-dispositivos-ble-ant.md](17-dispositivos-ble-ant.md).
 
-**Nesta página:** [Topologia](#topologia) · [ANT+ no legacy](#ant-no-legacy) · [BLE no legacy](#ble-no-legacy) · [stravaAP e comandos](#stravaap-e-comandos) · [Komoot](#komoot) · [Rádio no port](#rádio-no-port) · [Decisão: ANT+ e BLE](#decisão-ant-e-ble) · [Atualização por BLE (DFU)](#atualização-por-ble-dfu) · [O que falta](#o-que-falta)
+**Nesta página:** [Topologia](#topologia) · [ANT+ no legacy](#ant-no-legacy) · [BLE no legacy](#ble-no-legacy) · [stravaAP e comandos](#stravaap-e-comandos) · [Komoot](#komoot) · [Rádio no port](#rádio-no-port) · [A posição do aparelho para o celular](#a-posição-do-aparelho-para-o-celular) · [Decisão: ANT+ e BLE](#decisão-ant-e-ble) · [Atualização por BLE (DFU)](#atualização-por-ble-dfu) · [O que falta](#o-que-falta)
 
 ## Topologia
 
@@ -73,7 +73,7 @@ sequenceDiagram
 
 | Comando | Efeito |
 |---|---|
-| `$LOC,secj,lat×1e7,lon×1e7,ele×100,v_cm/s` | posição simulada (fonte SIM, prioridade máxima); usado pelo `LNS.js` com o Zwift |
+| `$LOC,secj,lat×1e7,lon×1e7,ele×100,v_cm/s` | posição simulada (fonte SIM, prioridade máxima); usado pelo `LNS.js` com o Zwift. Vale só com os cinco termos, nenhum vazio (`libraries/VParser/VParser.cpp:148-163`), e só move o ciclista no modo Zwift; o `secj` é o tempo de pedal do Zwift, somado à última hora do receptor ([06](06-algoritmos.md#a-posição-do-pc-no-zwift)) |
 | `$DWN,n` | 12 teste de hardfault, 13 formata, 14 teste de memória, 15 `mkfs`, 16 modo MSC, 17 DFU (não implementado), 18 calibra o magnetômetro |
 | `$QRY,tipo,arquivo` | 1 lista os logs, 2 envia um arquivo, 3 apaga |
 
@@ -103,9 +103,9 @@ Sem autenticação: qualquer periférico chamado "stravaAP" pode formatar a mem�
 
 | Arquivo | Papel | Estado |
 |---|---|---|
-| `rf/ble/ble_manager.c` | periférico (advertising com BAS e DIS) e central (HRS 0x180D, CSC 0x1816, FTMS 0x1826) | **corrigido em 2026-09-20**: a varredura começa de verdade (`ble_manager.c:662`) e a referência que o `bt_conn_le_create()` devolve é solta (`:291`), então o pool de quatro conexões não esgota mais. Falta classificar as conexões por papel |
+| `rf/ble/ble_manager.c` | periférico (advertising com BAS, DIS e LNS) e central (HRS 0x180D, CSC 0x1816, FTMS 0x1826) | **corrigido em 2026-09-20**: a varredura começa de verdade (`ble_manager.c:662`) e a referência que o `bt_conn_le_create()` devolve é solta (`:291`), então o pool de quatro conexões não esgota mais. Falta classificar as conexões por papel |
 | `rf/ble/ble_nus.c` | **servidor** NUS | papel invertido em relação ao legacy; o RX **chega ao firmware**: `ble_nus_register_callback()` (`ble_nus.c:163-169`) é registrado pelo serviço de rádio (`radio_svc.c:317-318`), que passa os bytes ao `cmd_parser` e o comando pronto ao `app_cmd_handle()` |
-| `rf/ble/ble_lns.c` | **servidor** LNS | `ble_lns_init()` é chamado pelo `ble_manager.c:542`; ainda falta a característica LN Feature |
+| `rf/ble/ble_lns.c` | **servidor** LNS | desde 2026-12-10, LN Feature, Location and Speed a cada época do receptor e Position Quality lida, com os campos em `model/lns_build.c` ([abaixo](#a-posição-do-aparelho-para-o-celular)); não testado com celular |
 | `rf/ble_hrs_client.c` | cliente de frequência cardíaca | inscrição corrigida (`ble_hrs_client.c:169-171`: `BT_GATT_AUTO_DISCOVER_CCC_HANDLE` com `end_handle` e `disc_params`); ainda só o 1º RR de cada notificação |
 | `rf/ble_bsc_client.c` | cliente CSC | mesma correção na inscrição; a conta da velocidade saiu para `src/model/csc_calc.c`, com `test_csc_calc` (13 casos), e o fator 3600 foi resolvido lá |
 | `rf/ble_fec_client.c` | cliente FTMS (substitui o FE-C) | mesma correção na inscrição; a leitura dos campos saiu para `src/model/ftms_parse.c`, com `test_ftms_parse` (10 casos); o control point continua sem indicações |
@@ -116,11 +116,49 @@ Sem autenticação: qualquer periférico chamado "stravaAP" pode formatar a mem�
 - Os dados dos sensores BLE **chegam ao modelo**: o serviço de rádio publica em `chan_ext_sensor` e o `model_svc.c` os consome (`:589`), alimentando as zonas de RR (`:604`) e de potência (`:615`, `:625`), o suffer score e o log.
 - `CONFIG_BT_MAX_CONN=4` dá 1 conexão periférica e 3 centrais no SoftDevice Controller: exatamente o que o código tenta (1 celular, HRS, CSC, FTMS), sem folga.
 - APIs conferidas no Zephyr 4.3: `bt_le_scan_start` (o `timeout = 30` vale 300 ms, não 30 s), `BT_LE_ADV_OPT_CONN` (o advertising para ao conectar), `BT_CONN_CB_DEFINE` sem `recycled`.
-- Sem `CONFIG_BT_SMP`: servidores abertos e endereço fixo.
+- `CONFIG_BT_SMP` e `CONFIG_BT_BONDABLE` estão ligados desde 2026-09-22 (`prj.conf:204-205`), para o ANCS do iPhone, mas nenhum servidor pede enlace cifrado: o NUS e o LNS servem quem conectar, e o endereço é fixo.
 - Nada disso foi testado com sensor nenhum, nem com celular: é build verificado e teste de host.
 
 > [!WARNING]
 > **Nenhum canal ANT+ abre de fato.** `ant_ch_open()` (`src/rf/ant/ant_channel.c:55-71`) recusa com `-ENOTSUP` quando o tipo de dispositivo é zero, e os quatro valores são zero de fábrica: `CONFIG_GNSS_ANT_RADAR_DEV_TYPE`, `..._POWER_DEV_TYPE`, `..._HRM_DEV_TYPE` e `..._BSC_DEV_TYPE` (`zephyr_app/Kconfig:80`, `:105`, `:130`, `:154`). Os arquivos que dariam as páginas de cada perfil — `radar_pages.c`, `power_pages.c` e `sensor_pages.c` — **não existem neste repositório nem na máquina do dono**: os perfis de dispositivo ANT+ caem na cláusula (c) do ANT+ Adopter Agreement, que proíbe distribuir, e este repositório é público ([Decisão: ANT+ e BLE](#decisão-ant-e-ble)). O que está aqui é a moldura: canal escravo, busca limitada a 30 s (`ANT_SEARCH_S`), travamento no número de série do sensor e a ligação com o modelo. Com os tipos em zero, tudo segue pelo Bluetooth e nada se perde no build.
+
+## A posição do aparelho para o celular
+
+Desde 2026-12-10 o aparelho oferece o serviço Location and Navigation (0x1819) como **servidor**, com o receptor dele: um celular, ou qualquer cliente do serviço, acompanha a posição do aparelho. O legacy só era cliente do serviço do celular (`legacy/rf/ble_api5.c:539-600`), então o servidor segue a especificação LNS 1.0 e as definições de campo do GATT Specification Supplement, conferidas nas fontes do Bluetooth SIG.
+
+| Característica | Na especificação (tabela 3.1) | No aparelho |
+|---|---|---|
+| LN Feature (0x2A6A) | obrigatória, leitura | `0x0010841D`: velocidade, posição, altitude, rumo, satélites na solução, HDOP e situação da posição, o mesmo valor pela vida do aparelho |
+| Location and Speed (0x2A67) | obrigatória, notificação | uma por época do receptor, 1 Hz. Com fix, 17 bytes: velocidade em cm/s, latitude e longitude em 1e-7 grau, altitude em cm, rumo em centésimos de grau e situação "posição ok". Sem fix, só os sinalizadores, com a situação "sem posição" |
+| Position Quality (0x2A69) | opcional, só leitura (a notificação é excluída) | montada na leitura: satélites, HDOP em passos de 0,2 e situação; "sem posição" quando o receptor está calado há mais de 2,5 s |
+| LN Control Point, Navigation | opcionais | não oferecidas: nenhum recurso declarado precisa delas |
+
+- **Só o receptor.** A posição que veio do celular (`phone`) voltaria para ele, e a do PC (`$LOC`, `sim`) não foi medida pelo aparelho: as duas ficam de fora (`lns_fix_is_own()`).
+- **Uma notificação basta.** Com o MTU padrão cabem 20 bytes, e a especificação manda o que não cabe numa notificação seguinte (3.2.1). Os 17 bytes cabem sempre; a hora UTC e a distância ficam de fora, com os bits delas zerados no LN Feature.
+- **Sinalizador só com o recurso.** A especificação proíbe um sinalizador cujo bit no LN Feature seja 0 (3.2.1.1 e 3.3.1.1), e o `test_no_flag_without_its_feature` confere os dois valores.
+- **A época atrasada não sai.** A época chega ao rádio por um ouvinte do `chan_gnss_fix`, que só a põe na caixa de entrada quando ela tem mais de 4 vagas livres: o desligamento e o modo nunca esperam atrás de posição. Ela só é enviada com até 2,5 s (`LNS_FIX_MAX_AGE_MS`), e um envio que falha é descartado, como a especificação pede para estes dados (3.6).
+- **O anúncio** passa a listar o 0x1819 junto do BAS e do DIS: o tipo de campo é a lista completa de UUIDs de 16 bits, e o LNS faltava nela.
+- **Antes de 2026-12-10** o serviço não tinha LN Feature, que é obrigatória. A Position Quality era notificável, o que a especificação exclui, não tinha função de leitura e marcava "satélites à vista" e "tempo até o primeiro fix" onde mandava HDOP e VDOP. E nada chamava a função que mandava a posição.
+- **Quem lê é qualquer um.** O serviço não pede pareamento, como a especificação permite: a posição vai para o aparelho que conectar e se inscrever. Exigir enlace cifrado é decisão do item 4 de [O que falta](#o-que-falta), junto com o NUS.
+
+Os campos ficam em `model/lns_build.c`, com o `test_lns_build` (22 casos), que confere os bytes contra valores calculados à parte, pela tabela do suplemento, e contra o leitor do próprio port (`model/lns_parse.c`). **Não testado com celular** nem na placa.
+
+```mermaid
+sequenceDiagram
+    participant G as thread gnss
+    participant L as ouvinte do rádio
+    participant R as thread radio
+    participant B as pilha BLE
+    participant C as celular
+    G->>L: chan_gnss_fix, 1 Hz
+    Note over L: só a do receptor, e com mais de 4 vagas livres
+    L->>R: caixa de entrada
+    R->>R: guarda a época para a Position Quality
+    R->>B: Location and Speed, se o celular pediu e a época tem até 2,5 s
+    B->>C: notificação de até 17 bytes
+    C->>B: lê a Position Quality
+    B->>C: satélites, HDOP e situação da última época
+```
 
 ## Decisão: ANT+ e BLE
 
@@ -232,10 +270,10 @@ sequenceDiagram
 | Setores por imagem | 256 fixos (a RRAM apaga em 4096 B; 920 KB dão 230 setores) | `zephyr_app/sysbuild/mcuboot.conf` |
 | Transporte | SMP sobre BLE com remontagem, MTU de 498 B e buffer de 2475 B, como o exemplo `smp_svr` | `boards/nrf54lm20dk_nrf54lm20a_cpuapp.conf` |
 | Confirmação | `boot_write_img_confirmed()` quando os serviços sobem: imagem que não inicia volta sozinha no reset seguinte | `src/rf/dfu.c` |
-| Assinatura | **ainda a chave de desenvolvimento do MCUboot** (decisão do dono em 2026-09-20: sem chave por enquanto) | ver o aviso abaixo |
+| Assinatura | ED25519 com a **chave do projeto**, desde 2026-12-10: fora deste repositório, em `~/.gnssbike/mcuboot-ed25519.pem` ou onde `MCUBOOT_KEY` disser, passada como `SB_CONFIG_BOOT_SIGNATURE_KEY_FILE` só aos alvos com MCUboot | `tools/fw/fw.sh`, `build.bat`; ver o aviso abaixo |
 
-> [!WARNING]
-> A imagem é assinada com a **chave de desenvolvimento pública do MCUboot**, que está no repositório do bootloader e é conhecida por qualquer pessoa. Enquanto for assim, qualquer um com acesso ao Bluetooth do aparelho pode gravar firmware nele. Antes de sair da bancada: gerar uma chave ED25519 própria (o padrão do nRF54L), guardá-la **fora** deste repositório (que é público) e apontá-la com `SB_CONFIG_BOOT_SIGNATURE_KEY_FILE`.
+> [!IMPORTANT]
+> A chave do projeto fica só no PC do dono, fora deste repositório, que é público. O MCUboot leva a parte pública dela e só aceita imagem assinada com ela. **Guarde uma cópia de segurança fora do PC:** sem a chave, nenhuma atualização por BLE entra mais, e o aparelho só volta a aceitar imagem nova com o MCUboot gravado de novo pelo J-Link, já com uma chave nova. Num PC novo, copie a mesma chave para `~/.gnssbike/`: gerar outra dá no mesmo que perder a antiga. Sem a chave no caminho, o build avisa e usa a chave de desenvolvimento do NCS, que é pública: um MCUboot montado assim aceita firmware de qualquer um ao alcance do Bluetooth, e uma imagem assinada assim não entra num aparelho com o MCUboot do projeto.
 
 **Regras do aparelho durante a atualização** (`src/model/dfu_state.c`, testadas em `test_dfu_state`):
 
@@ -251,7 +289,7 @@ Nada disso foi testado em placa: não há hardware ainda.
 1. **Feito em 2026-09-20:** o serviço de rádio inicia o anúncio e a varredura; a inscrição leva `disc_params` e `end_handle` (descoberta automática do CCC); o `bt_conn_unref` depois do create. **Falta:** classificar conexões por papel e tratar sensores com vários serviços.
 2. **Feito:** a velocidade CSC saiu para `model/csc_calc.c` e as flags do FTMS para `model/ftms_parse.c`, os dois com teste de host, e os dados chegam ao modelo pelo `chan_ext_sensor` (zonas, suffer score, log). **Falta:** os RR seguintes ao primeiro de cada notificação da cinta.
 3. **Importante:** os perfis ANT+ pelo `sdk-ant` (HRM, BSC, FE-C, busca em background), que não podem entrar neste repositório; pareamento com lista de sensores ANT+ e BLE e identificadores salvos (número do dispositivo ANT, `bt_addr_le_t`).
-4. **Segurança e consumo:** LESC com passkey no display, lista de permitidos, comandos destrutivos protegidos; intervalos de conexão de 100 a 500 ms e scan de baixo ciclo.
+4. **Segurança e consumo:** LESC com passkey no display, lista de permitidos, comandos destrutivos protegidos, e a posição do LNS só para o celular pareado (hoje vai para quem conectar e se inscrever); intervalos de conexão de 100 a 500 ms e scan de baixo ciclo.
 
 Saíram desta lista em 2026-09-22, porque estão feitos: o canal de comandos (`$LOC`, `$DWN`, `$QRY`) por NUS e USB (`src/model/cmd_parser.c`, `src/app/app_cmd.c` e `src/svc/usb/usb_svc.c`) e os clientes de celular e de potência — `src/rf/ble_lns_client.c`, `src/rf/ble_cps_client.c` e `src/rf/ble_komoot_client.c` com `src/model/komoot_turn.c`. Nada disso foi testado com sensor, celular ou cabo.
 

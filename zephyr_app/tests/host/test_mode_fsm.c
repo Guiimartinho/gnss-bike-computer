@@ -33,6 +33,8 @@ static struct {
     enum app_mode last_published;
     int route_starts;
     int route_stops;
+    int ride_restarts;
+    enum app_mode mode_at_restart;  /**< the mode last published when the ride restarted */
     int refusals;
     enum app_mode last_refused;
     enum mode_refusal last_why;
@@ -57,6 +59,13 @@ static void on_route_stop(void *user)
     seen.route_stops++;
 }
 
+static void on_ride_restart(void *user)
+{
+    (void)user;
+    seen.ride_restarts++;
+    seen.mode_at_restart = seen.last_published;
+}
+
 static void on_refused(enum app_mode wanted, enum mode_refusal why, void *user)
 {
     (void)user;
@@ -69,6 +78,7 @@ static const struct mode_fsm_ops ops = {
     .publish = on_publish,
     .route_start = on_route_start,
     .route_stop = on_route_stop,
+    .ride_restart = on_ride_restart,
     .refused = on_refused,
 };
 
@@ -199,6 +209,67 @@ static void test_a_route_going_away_in_another_mode_moves_nothing(void)
     mode_fsm_set_route_loaded(&f, false);
 
     TEST_ASSERT_EQUAL_INT(APP_MODE_ID_FEC, mode_fsm_mode(&f));
+}
+
+/* ---- the ride driven by a PC starts and ends clean (BoucleZwift.h:23-36) ---- */
+
+static void test_the_ride_of_the_pc_restarts_on_its_way_in_and_out(void)
+{
+    TEST_ASSERT_TRUE(mode_fsm_select(&f, APP_MODE_ID_ZWIFT));
+    TEST_ASSERT_EQUAL_INT(1, seen.ride_restarts);
+    /* on the way in the mode is published first, as the loop changes first */
+    TEST_ASSERT_EQUAL_INT(APP_MODE_ID_ZWIFT, seen.mode_at_restart);
+
+    TEST_ASSERT_TRUE(mode_fsm_select(&f, APP_MODE_ID_CRS));
+    TEST_ASSERT_EQUAL_INT(2, seen.ride_restarts);
+    /* on the way out the ride closes while ZWIFT is still the mode */
+    TEST_ASSERT_EQUAL_INT(APP_MODE_ID_ZWIFT, seen.mode_at_restart);
+    TEST_ASSERT_EQUAL_INT(APP_MODE_ID_CRS, seen.last_published);
+}
+
+static void test_the_trainer_and_the_pc_restart_once_each_way(void)
+{
+    TEST_ASSERT_TRUE(mode_fsm_select(&f, APP_MODE_ID_FEC));
+    TEST_ASSERT_EQUAL_INT(0, seen.ride_restarts);
+    TEST_ASSERT_TRUE(mode_fsm_select(&f, APP_MODE_ID_ZWIFT));
+    TEST_ASSERT_EQUAL_INT(1, seen.ride_restarts);
+    TEST_ASSERT_TRUE(mode_fsm_select(&f, APP_MODE_ID_FEC));
+    TEST_ASSERT_EQUAL_INT(2, seen.ride_restarts);
+    TEST_ASSERT_TRUE(mode_fsm_select(&f, APP_MODE_ID_CRS));
+    TEST_ASSERT_EQUAL_INT(2, seen.ride_restarts);
+}
+
+static void test_the_road_modes_keep_the_ride(void)
+{
+    /* the port does not reset between CRS, PRC and DBG, unlike the legacy */
+    mode_fsm_set_route_loaded(&f, true);
+    TEST_ASSERT_TRUE(mode_fsm_select(&f, APP_MODE_ID_PRC));
+    TEST_ASSERT_TRUE(mode_fsm_select(&f, APP_MODE_ID_DBG));
+    TEST_ASSERT_TRUE(mode_fsm_select(&f, APP_MODE_ID_CRS));
+    TEST_ASSERT_EQUAL_INT(0, seen.ride_restarts);
+}
+
+static void test_a_refused_move_to_the_pc_restarts_nothing(void)
+{
+    mode_fsm_set_recording(&f, true);
+    TEST_ASSERT_FALSE(mode_fsm_select(&f, APP_MODE_ID_ZWIFT));
+    TEST_ASSERT_EQUAL_INT(0, seen.ride_restarts);
+
+    /* nor does asking for the mode already in force */
+    mode_fsm_set_recording(&f, false);
+    TEST_ASSERT_TRUE(mode_fsm_select(&f, APP_MODE_ID_ZWIFT));
+    TEST_ASSERT_FALSE(mode_fsm_select(&f, APP_MODE_ID_ZWIFT));
+    TEST_ASSERT_EQUAL_INT(1, seen.ride_restarts);
+}
+
+static void test_without_the_operation_the_pc_still_rides(void)
+{
+    static const struct mode_fsm_ops bare = {.publish = on_publish};
+
+    mode_fsm_init(&f, &bare);
+    TEST_ASSERT_TRUE(mode_fsm_select(&f, APP_MODE_ID_ZWIFT));
+    TEST_ASSERT_TRUE(mode_fsm_select(&f, APP_MODE_ID_CRS));
+    TEST_ASSERT_EQUAL_INT(0, seen.ride_restarts);
 }
 
 /* ---- rule 2: a recorded ride does not cross families ---- */
@@ -335,6 +406,11 @@ int main(void)
     RUN_TEST(test_the_ride_driven_by_a_pc_counts_as_indoors);
     RUN_TEST(test_each_move_publishes_once);
     RUN_TEST(test_a_mode_that_does_not_exist_is_refused);
+    RUN_TEST(test_the_ride_of_the_pc_restarts_on_its_way_in_and_out);
+    RUN_TEST(test_the_trainer_and_the_pc_restart_once_each_way);
+    RUN_TEST(test_the_road_modes_keep_the_ride);
+    RUN_TEST(test_a_refused_move_to_the_pc_restarts_nothing);
+    RUN_TEST(test_without_the_operation_the_pc_still_rides);
     RUN_TEST(test_asking_for_the_mode_it_is_already_in_changes_nothing);
     RUN_TEST(test_the_route_mode_is_refused_without_a_route);
     RUN_TEST(test_with_a_route_loaded_the_route_mode_opens_and_starts_it);

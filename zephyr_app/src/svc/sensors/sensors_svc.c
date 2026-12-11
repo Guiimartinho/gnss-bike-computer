@@ -11,9 +11,15 @@
  * Rates of the legacy: the accelerometer at 50 Hz averaged over one second
  * (fxos.cpp, see svc/tilt.h), the barometer at 10 Hz (Attitude.cpp); the
  * magnetometer and the light once a second, with the attitude.
+ *
+ * The compass calibration runs here too (model/mag_cal.h): the menu or
+ * `$DWN,18` starts it, each second feeds it a reading, and a run that
+ * passes changes the offsets at once and goes to the model, the one
+ * writer of the settings, on chan_mag_cal.
  */
 
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 
 #include <zephyr/device.h>
@@ -24,12 +30,19 @@
 
 #include "app/app_channels.h"
 #include "app/app_svc.h"
+#include "model/mag_cal.h"
+#include "model/user_settings.h"
 #include "svc/tilt.h"
 
 LOG_MODULE_REGISTER(sensors_svc, CONFIG_LOG_DEFAULT_LEVEL);
 
-/* a sensor fetch over I2C plus a zbus publish and a log call: about 0.9 KB */
-#define SENSORS_STACK_SIZE  2048
+/*
+ * The deepest chain is the end of a compass calibration: the thread frame
+ * (352 B, with the log packages of the calibration inlined) and a
+ * notification through the zbus, about 1.2 KB with the exception frame and
+ * a log call (docs/05, Pilhas). 2048 B left less than the 1 KB of margin.
+ */
+#define SENSORS_STACK_SIZE  2560
 #define SENSORS_INBOX_LEN   8
 
 /** Accelerometer period: 50 Hz (legacy HYB_DATA_RATE_50HZ, fxos.cpp:600) */
@@ -91,6 +104,12 @@ ZBUS_CHAN_ADD_OBS(chan_system_state, sensors_lis, 3);
 ZBUS_CHAN_ADD_OBS(chan_system_cmd, sensors_lis, 3);
 
 static struct tilt_window window;
+
+/** The compass calibration (model/mag_cal.h) and the offsets in force, counts of 0.1 uT */
+static struct mag_cal cal;
+static int16_t mag_offset[3];
+static float last_mag[3];
+static bool have_last_mag;
 
 static bool ready(const struct device *dev, const char *what)
 {
@@ -157,6 +176,64 @@ static void read_accel(void)
     }
 }
 
+/** The offsets stored by a run that passed before: the settings are loaded before the services */
+static void load_mag_offset(void)
+{
+    const user_settings_t *us = user_settings_get_global();
+
+    if (user_settings_is_mag_calibrated(us)) {
+        (void)memcpy(mag_offset, user_settings_get_mag_cal(us)->calib, sizeof(mag_offset));
+        LOG_INF("compass offsets %d %d %d (0.1 uT)", mag_offset[0], mag_offset[1], mag_offset[2]);
+    } else {
+        LOG_INF("compass not calibrated");
+    }
+}
+
+/** The menu or `$DWN,18` asked: start a run, or start it again */
+static void start_calibration(bool have_mag)
+{
+    if (!have_mag) {
+        app_notify("Bússola", "Sem magnetômetro", NULL, false, 0U, APP_SIG_BAD);
+        return;
+    }
+    mag_cal_start(&cal, have_last_mag ? last_mag : NULL);
+    LOG_INF("compass calibration started");
+    app_notify("Bússola", "Gire em todas as direções", NULL, true, 4000U, APP_SIG_INFO);
+}
+
+/** One reading of a run; at its end, the offsets and the word to the rider */
+static void step_calibration(const float raw[3])
+{
+    int16_t offset[3];
+    int16_t span[3];
+    enum mag_cal_state s = mag_cal_step(&cal, raw, offset, span);
+
+    if ((s != MAG_CAL_PASSED) && (s != MAG_CAL_FAILED)) {
+        return;
+    }
+
+    /*
+     * The sweep of each axis, which the legacy shows in counts of 0.1 uT
+     * for 8 s (fxos.cpp:288-290, 313-315); here in uT, to fit the value
+     * field of the notification.
+     */
+    char sweep[24];
+
+    (void)snprintf(sweep, sizeof(sweep), "X%d Y%d Z%d", span[0] / 10, span[1] / 10, span[2] / 10);
+    LOG_INF("compass calibration %s: sweep %s uT", (s == MAG_CAL_PASSED) ? "passed" : "failed",
+            sweep);
+    if (s == MAG_CAL_PASSED) {
+        struct app_mag_cal m;
+
+        (void)memcpy(mag_offset, offset, sizeof(mag_offset));
+        (void)memcpy(m.offset, offset, sizeof(m.offset));
+        (void)app_publish(&chan_mag_cal, &m);
+        app_notify("Bússola", "Calibrada", sweep, true, 8000U, APP_SIG_GOOD);
+    } else {
+        app_notify("Bússola", "Falhou: gire mais", sweep, false, 8000U, APP_SIG_BAD);
+    }
+}
+
 /** Once a second: attitude, heading and light */
 static void publish_second(bool have_imu, bool have_mag, bool have_light)
 {
@@ -186,10 +263,16 @@ static void publish_second(bool have_imu, bool have_mag, bool have_light)
             (sensor_channel_get(mag, SENSOR_CHAN_MAGN_XYZ, f) == 0)) {
             const float raw[3] = {sensor_value_to_float(&f[0]), sensor_value_to_float(&f[1]),
                                   sensor_value_to_float(&f[2])};
+            float fixed[3];
             float body[3];
 
+            (void)memcpy(last_mag, raw, sizeof(last_mag));
+            have_last_mag = true;
+            step_calibration(raw);
+            /* the offsets belong to the sensor's own axes, before the mounting map */
+            mag_cal_apply(mag_offset, raw, fixed);
             /* without the attitude, the heading of a level device */
-            tilt_axes_map(mag_axes, mag_flip, raw, body);
+            tilt_axes_map(mag_axes, mag_flip, fixed, body);
             m.heading_deg = tilt_heading_deg(out.pitch_deg, out.roll_deg, body[0], body[1], body[2]);
             m.valid = true;
         }
@@ -201,7 +284,12 @@ static void publish_second(bool have_imu, bool have_mag, bool have_light)
 
         if ((sensor_sample_fetch(light) == 0) &&
             (sensor_channel_get(light, SENSOR_CHAN_LIGHT, &lux) == 0)) {
-            struct app_ambient m = {.lux = sensor_value_to_float(&lux)};
+            /* what the sensor reads behind the keypad window, back to the
+             * ambient light (Kconfig GNSS_LIGHT_WINDOW_PERMILLE, bench) */
+            struct app_ambient m = {
+                .lux = sensor_value_to_float(&lux) *
+                       ((float)CONFIG_GNSS_LIGHT_WINDOW_PERMILLE / 1000.0f),
+            };
 
             (void)app_publish(&chan_ambient, &m);
         }
@@ -224,6 +312,7 @@ static void sensors_thread(void *p1, void *p2, void *p3)
     struct sensors_msg msg;
 
     tilt_window_reset(&window);
+    load_mag_offset();
     LOG_INF("barometer %d, accelerometer %d, magnetometer %d, light %d", have_baro, have_imu,
             have_mag, have_light);
 
@@ -245,9 +334,9 @@ static void sensors_thread(void *p1, void *p2, void *p3)
                 struct app_shutdown_ack ack = {.svc = APP_SVC_SENSORS};
 
                 (void)app_publish(&chan_shutdown_ack, &ack);
-            } else if (msg.chan == &chan_system_cmd) {
-                /* calibration of the magnetometer: the sensors step */
-                LOG_INF("compass calibration requested (%u)", msg.u.cmd.id);
+            } else if ((msg.chan == &chan_system_cmd) &&
+                       (msg.u.cmd.id == (uint8_t)APP_CMD_CALIB_COMPASS) && !stopped) {
+                start_calibration(have_mag);
             } else {
                 /* nothing else reaches this inbox */
             }

@@ -64,7 +64,7 @@ A tela é uma grade de **2 colunas × 7 linhas** (6 no FEC): 57 px por linha com
 
 | Modo | Tela | Conteúdo |
 |---|---|---|
-| CRS | GPS (automática) | quando a última posição tem mais de 6 s (`LOCATOR_MAX_DATA_AGE_MS`) |
+| CRS | GPS (automática) | quando a posição mais nova de qualquer fonte, o receptor, o PC ou o celular, tem mais de 6 s (`LOCATOR_MAX_DATA_AGE_MS`) |
 | CRS | página 1, sem segmento | Dist · Pwr / Speed · Climb / CAD · HRM / SL · VA / Next · Alt / Avg · Score / STC · SOC |
 | CRS | página 1, 1 segmento | 4 linhas de dados, mini-mapa do segmento nas linhas 5–6 e `partner` (ou Next) na 7 |
 | CRS | página 1, 2+ segmentos | SL · HRM e dois segmentos, com mini-mapa e `partner` conforme o estado de cada um |
@@ -113,7 +113,7 @@ flowchart LR
 - Árvore em `legacy/source/vue/Menuable.cpp:255-294`; cada página tem "Back" no índice 0 (`MenuObjects.cpp:135-139`).
 - O item selecionado recebe um retângulo arredondado em XOR: texto branco sobre barra preta (`img/menu1.png`).
 - FTP e peso gravam na hora, na FRAM (`UserSettings::writeConfig`).
-- Não há item de MSC: o modo USB Mass Storage entra por comando na serial.
+- Não há item de MSC: o modo USB Mass Storage entra por comando na serial (`$DWN,16`, só com o cabo) e sai quando o cabo sai; a tela pede para ejetar o disco antes.
 
 ### Notificações
 
@@ -157,9 +157,10 @@ A interface em paisagem do port (`src/vue`: 9 páginas em fonte 5×7, com o driv
 | troca automática para a tela GPS sem posição | igual, com posição mais velha que 6 s | igual no PC |
 | PRC com mapa, zoom e segmentos | igual, **projetado pelo modelo**: `src/svc/model/model_ui.c:556-603` e `:645-676` sobre `src/model/map_project.c` (`test_map_project`, 8 casos) | igual no PC; falta ver num painel |
 | FEC | igual, na grade de 7 linhas | diferente |
-| menu com modos, percursos, pareamento, FTP, peso, calibração, formatação, desligar | igual, com Sensores, Tela e luz e confirmação da formatação | diferente |
+| menu com modos, percursos, pareamento, FTP, peso, calibração, formatação, desligar | igual, com Sensores, Tela, luz e som e confirmação da formatação | diferente |
 | fila de 10 notificações e produtores | a fila; os produtores chegam com cada serviço | parcial |
-| LED (pulsos e pisca de segmento) | LED RGB por `pwm-leds` na placa nova | ausente |
+| LED (pulsos e pisca de segmento) | o pulso e o pisca do legacy no LED RGB da placa nova, mais o pisca do pareamento e o alarme do incidente ([16](16-arquitetura-firmware.md#sinais)) | igual no PC; não testado na placa |
+| — (sem som) | buzzer com melodias por prioridade e o item Som ([16](16-arquitetura-firmware.md#sinais)) | novo; não testado na placa |
 
 A interface está no firmware desde 2026-09-19, testada no PC e no build, não na placa.
 

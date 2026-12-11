@@ -60,17 +60,59 @@ uint8_t ublox_m10_psm_state(const struct device *dev);
 
 /**
  * Put the receiver in software standby (UBX-RXM-PMREQ with backup and force),
- * waking on the UART RX line. If the node has vcc-supply, the rail goes down
- * after the message, which leaves the receiver in hardware backup on V_BCKP.
+ * waking on the UART RX line. The rail stays up: vcc-supply is only turned on
+ * at start, and on the project board it is the rail of the MCU. The MAX-F10S
+ * draws 46 uA on V_IO like this.
  *
  * The receiver stops answering: ublox_m10_wake() brings it back.
  */
 int ublox_m10_standby(const struct device *dev);
 
 /**
- * Wake the receiver from the software standby: turns the rail back on when
- * there is one, sends a byte that the receiver consumes as the wake-up edge
- * and waits for it to boot. The caller configures it again.
+ * @brief Whether AssistNow Autonomous is working (UBX-NAV-AOPSTATUS)
+ *
+ * The host should power the receiver off only when the subsystem shows a
+ * steady idle: a standby in the middle of a calculation loses it (MAX-F10S
+ * integration manual UBXDOC-963802114-12892, 3.12.4.2).
+ *
+ * @param busy set when the subsystem generates data or orbits
+ * @retval 0 the receiver answered
+ * @retval -ENOTSUP AssistNow Autonomous is off on this receiver
+ * @retval -EAGAIN the receiver is in standby
+ * @retval other the receiver did not answer
+ */
+int ublox_m10_aop_busy(const struct device *dev, bool *busy);
+
+/**
+ * @brief Give the receiver a position to start from (UBX-MGA-INI-POS_LLH)
+ *
+ * The host aiding of the legacy, which sent the phone's position to its
+ * receiver (`legacy/source/sensors/GPSMGMT.cpp:441-479`). A position helps
+ * the receiver find its satellites when it wakes far from its last fix
+ * (MAX-F10S integration manual UBXDOC-963802114-12892, 3.12.3.2). The
+ * receiver answers with UBX-MGA-ACK-DATA0, which ublox_m10_configure()
+ * turns on.
+ *
+ * @param alt_cm WGS84 altitude
+ * @param acc_cm accuracy, standard deviation: a position off by more makes
+ * the receiver do worse than without it
+ * @retval 0 the receiver took the position
+ * @retval -ENOTSUP this receiver gets no aiding from the driver
+ * @retval -EINVAL the position is not on the Earth
+ * @retval -EAGAIN the receiver is in standby
+ * @retval -EIO the receiver did not use it, or answered something else
+ * @retval other the receiver did not answer
+ */
+int ublox_m10_aid_position(const struct device *dev, int32_t lat_e7, int32_t lon_e7,
+                           int32_t alt_cm, uint32_t acc_cm);
+
+/**
+ * Wake the receiver from the software standby: sends two bytes whose start
+ * bits are the wake-up edge on its RX, and waits for it to boot. The caller
+ * configures it again.
+ *
+ * @retval -EIO, or the error of the pipe, when nothing went out: the receiver
+ *         is still asleep, and another call tries again.
  */
 int ublox_m10_wake(const struct device *dev);
 

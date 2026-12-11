@@ -524,8 +524,14 @@ static void dbg_draw(lv_event_t *e)
     ui_draw_text(layer, a.x2 - 8, y, v, UI_FONT_SMALL_B, fg, LV_TEXT_ALIGN_RIGHT);
     y += step;
 
-    (void)ui_fmt_float(n1, sizeof(n1), (float)m->energy.mv / 1000.0f, 2U);
-    (void)snprintf(v, sizeof(v), "%s V  %d mA  %u %%", n1, (int)m->energy.ma, (unsigned int)m->energy.pct);
+    if (m->energy.gauge) {
+        (void)ui_fmt_float(n1, sizeof(n1), (float)m->energy.mv / 1000.0f, 2U);
+        (void)snprintf(v, sizeof(v), "%s V  %d mA  %u %%", n1, (int)m->energy.ma,
+                       (unsigned int)m->energy.pct);
+    } else {
+        /* no gauge: nothing measured */
+        (void)snprintf(v, sizeof(v), "---");
+    }
     ui_draw_text(layer, a.x1 + 8, y, ui_txt(T_BATTERY), UI_FONT_SMALL, fg, LV_TEXT_ALIGN_LEFT);
     ui_draw_text(layer, a.x2 - 8, y, v, UI_FONT_SMALL_B, fg, LV_TEXT_ALIGN_RIGHT);
     y += step;
@@ -549,7 +555,11 @@ static void dbg_draw(lv_event_t *e)
                  ui_col((m->energy.source == UI_CHARGE_NONE) ? UI_C_FG : UI_C_GOOD), LV_TEXT_ALIGN_RIGHT);
     y += step;
 
-    (void)snprintf(v, sizeof(v), "%d °C", (int)m->energy.temp_c);
+    if (m->energy.gauge) {
+        (void)snprintf(v, sizeof(v), "%d °C", (int)m->energy.temp_c);
+    } else {
+        (void)snprintf(v, sizeof(v), "---");
+    }
     ui_draw_text(layer, a.x1 + 8, y, ui_txt(T_TEMPERATURE), UI_FONT_SMALL, fg, LV_TEXT_ALIGN_LEFT);
     ui_draw_text(layer, a.x2 - 8, y, v, UI_FONT_SMALL_B, fg, LV_TEXT_ALIGN_RIGHT);
     y += step;

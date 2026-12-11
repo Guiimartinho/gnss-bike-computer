@@ -86,6 +86,19 @@ cppcheck --enable=warning,style,performance,portability --std=c11 --inline-suppr
 - `syntaxError` em `ble_*.c` vem das macros do Zephyr (`BT_GATT_*`) sem os headers: falso positivo. Nos serviços, os `#if DT_...` pedem `"-DDT_NODE_HAS_STATUS(n,s)=1" "-DDT_ALIAS(a)=a"` na linha do cppcheck.
 - Achados reais conhecidos estão em `docs/11-qualidade-misra.md`. Corrija o que for seu; supressão só inline, `// cppcheck-suppress <id>`, com o motivo na linha de cima.
 
+## Verificação no Linux
+
+```sh
+bash tools/fw/container/remote_check.sh                                       # asan, valgrind, coverage, cppcheck
+STEPS="asan coverage" COV_FILTER="backlight|activity" bash tools/fw/container/remote_check.sh
+CPPCHECK_FILTER="ble_lns" STEPS=cppcheck bash tools/fw/container/remote_check.sh
+```
+
+- Roda num servidor Linux do laboratório, no container `gnssbike-tests-claude` (imagem `gnssbike-tests:claude`, de `tools/fw/container/Dockerfile`). O endereço e a chave ficam em `.claude/local/servidor-linux.env`, fora do git: o repositório é público.
+- **Só mexa no que é deste projeto:** a imagem e o container acima. O servidor tem containers de outros projetos; nunca pare, apague nem entre neles. Se o acesso falhar, pare e pergunte ao dono: o servidor aceita só chave.
+- Código novo de lógica pura entra com 100 % das linhas e dos desvios no `coverage`, limpo no `asan` e no `valgrind`; o que não der para cobrir fica explicado no teste.
+- Nunca Docker nem WSL na máquina Windows do dono.
+
 ## Antes de dizer que passou
 
 - Rode de novo depois da última edição; não confie em resultado antigo.

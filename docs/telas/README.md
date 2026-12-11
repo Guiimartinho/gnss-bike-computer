@@ -43,7 +43,7 @@ Para gerar de novo, depois de mexer na interface: `python tools/ui/render_screen
 | 20 | [Sensores](#20-sensores) | Ajustes, Sensores |
 | 21 | [Parear](#21-parear) | Sensores, um tipo de sensor |
 | 22 | [Editar valor](#22-editar-valor) | Ajustes, FTP ou Peso |
-| 23 | [Tela e luz](#23-tela-e-luz) | Ajustes, Tela e luz |
+| 23 | [Tela, luz e som](#23-tela-luz-e-som) | Ajustes, Tela, luz e som |
 | 24 | [Formatar](#24-formatar) | Ajustes, Formatar |
 | 25 | [Energia](#25-energia) | Ajustes, Energia |
 | 26 | [Modo USB](#26-modo-usb) | cartão exposto pelo USB |
@@ -88,7 +88,7 @@ Cada campo de dados é um "cadran" do legacy: rótulo em cima à esquerda, unida
 | ![CRS página 1 em 8 cores](02_crs1_cor.png) | ![CRS página 1 em preto e branco](02_crs1_mono.png) |
 
 - **Quando:** modo CRS, sem segmento por perto.
-- **Mostra, em 7 linhas de 2 campos:** Dist (km) e Pot (W); Vel (km/h) e Subida (m); Cad (rpm) e FC (bpm); Incl (%) e VA (velocidade vertical, m/s); Próx. segmento (m até o segmento mais perto) e Alt (m); Média (km/h) e Score (suffer score); Solar (mW do painel, verde carregando) e Bat (%, vermelha abaixo de 20 %).
+- **Mostra, em 7 linhas de 2 campos:** Dist (km) e Pot (W); Vel (km/h) e Subida (m); Cad (rpm) e FC (bpm); Incl (%) e VA (velocidade vertical, m/s); Próx. segmento (m até o segmento mais perto) e Alt (m); Média (km/h) e Score (suffer score); Solar (os mW que o painel deixa para a célula, verde carregando) e Bat (%, vermelha abaixo de 20 %).
 - **Teclas:** direita vai à página 2, esquerda à página 3, centro abre o menu.
 - **Legacy:** `VueCRS.cpp:116-141`, com Solar no lugar da corrente do STC3100.
 
@@ -275,7 +275,7 @@ Em todas as listas: esquerda e direita mudam o item (dão a volta nas pontas, co
 |---|---|
 | ![Ajustes em 8 cores](19_ajustes_cor.png) | ![Ajustes em preto e branco](19_ajustes_mono.png) |
 
-- **Itens:** Voltar, Sensores, FTP (com o valor), Peso (com o valor), Calibrar bússola, Tela e luz, GNSS (LEAP ou potência plena), Energia, [Alertas](#41-alertas), [Lembretes](#42-lembretes), Formatar (em vermelho).
+- **Itens:** Voltar, Sensores, FTP (com o valor), Peso (com o valor), Calibrar bússola, Tela, luz e som, GNSS (LEAP ou potência plena), Energia, [Alertas](#41-alertas), [Lembretes](#42-lembretes), Formatar (em vermelho).
 - **Legacy:** o Settings (`Menuable.cpp`), com os pareamentos reunidos em Sensores e os itens novos da placa nova.
 
 ### 20 Sensores
@@ -308,13 +308,13 @@ Em todas as listas: esquerda e direita mudam o item (dão a volta nas pontas, co
 - **Limites:** de 1 a 2000 W e de 1 a 255 kg (o legacy não limitava).
 - **Legacy:** `MenuPageSetting`.
 
-### 23 Tela e luz
+### 23 Tela, luz e som
 
 | 8 cores | Preto e branco |
 |---|---|
-| ![Tela e luz em 8 cores](23_tela_luz_cor.png) | ![Tela e luz em preto e branco](23_tela_luz_mono.png) |
+| ![Tela, luz e som em 8 cores](23_tela_luz_cor.png) | ![Tela, luz e som em preto e branco](23_tela_luz_mono.png) |
 
-- **Itens:** Voltar, Luz (automática ou desligada) e Tela (cores ou preto e branco). Nova: a V3 não tinha luz nem cores.
+- **Itens:** Voltar, Luz (automática ou desligada), Tela (cores ou preto e branco) e Som (ligado ou desligado: cala as melodias do buzzer, não os alarmes do incidente). Nova: a V3 não tinha luz, cores nem som.
 
 ### 24 Formatar
 
@@ -333,7 +333,7 @@ Em todas as listas: esquerda e direita mudam o item (dão a volta nas pontas, co
 |---|---|
 | ![Energia em 8 cores](25_energia_cor.png) | ![Energia em preto e branco](25_energia_mono.png) |
 
-- **Mostra:** a carga em % e numa barra; tensão, corrente (negativa descarregando), fonte de carga, até onde o painel carrega, temperatura da célula e a autonomia estimada. Nova.
+- **Mostra:** a carga em % e numa barra; tensão, corrente (negativa descarregando), fonte de carga, até onde o painel carrega, temperatura da célula e a autonomia estimada. A autonomia só existe descarregando: carregando, ou quando o medidor ainda não sabe, mostra `---`, e abaixo de uma hora, "menos de 1 h". Sem medidor, a porcentagem, a tensão, a corrente, a temperatura e a autonomia viram `---` e a barra fica vazia. Nova.
 
 ### 26 Modo USB
 
@@ -341,7 +341,7 @@ Em todas as listas: esquerda e direita mudam o item (dão a volta nas pontas, co
 |---|---|
 | ![Modo USB em 8 cores](26_usb_cor.png) | ![Modo USB em preto e branco](26_usb_mono.png) |
 
-- **Quando:** o cartão aparece no computador como disco (MSC); o legacy não mostrava nada. Aviso de não desconectar.
+- **Quando:** o cartão aparece no computador como disco (MSC); o legacy não mostrava nada. Pede para ejetar o disco no computador e tirar o cabo, que é a saída do modo (até 2026-12-10, "Não desconecte", quando só um reset saía).
 
 ### 27 Desligando
 

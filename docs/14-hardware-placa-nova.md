@@ -144,7 +144,7 @@ Pico estimado no 3V0: rádio a +8 dBm (10,9 mA), CPU (2,6 mA), sensores (cerca d
 |---|---|---|---|---|
 | Desligado (ship mode) | MAX17262 em hibernação, TPS7A02 e o backup do GNSS; o colhedor continua carregando com sol, sozinho (o ADP5091 até 3,93 V nominais; era o AEM10900, até 3,90 V), com o comparador do corte térmico no `VBAT_SYS` | cerca de 34 µA (370 nA do nPM1300, 5,2 µA do MAX17262, cerca de 0,2 µA do AEM10900 — o do ADP5091 não foi conferido —, 315 nA do comparador, 25 nA do TPS7A02 e 28 µA do backup do MAX-F10S, valor da ficha a 3,3 V; 34 µA com o MAX-M10N); sem o backup do GNSS, cerca de 6 µA | `UBX-RXM-PMREQ` ao GNSS e `regulator_parent_ship_mode()` pelo `power_scheduler` ou pelo menu | botão no pino SHPHLD ou VBUS |
 | Ligado | todos os trilhos | cerca de 58 mW no uso típico (estimativa de [13](13-placa-nova.md#orçamento-de-energia)) | — | — |
-| Ligado com USB | todos os trilhos, carga pelo nPM1300 | — | VBUS | o nPM1300 não entra em ship mode com VBUS presente: o firmware desliga os trilhos e põe o MCU em System OFF |
+| Ligado com USB | todos os trilhos, carga pelo nPM1300 | — | VBUS | o nPM1300 não entra em ship mode com VBUS presente: o firmware desliga os trilhos e põe o MCU em System OFF, de onde a tecla central e a saída do cabo o acordam ([16](16-arquitetura-firmware.md#sistema-e-energia)) |
 
 ## Componentes principais
 
@@ -239,7 +239,7 @@ Pinos de configuração e ligações que a validação ([19](19-lista-de-compras
 | MAX-F10S | VIO_SEL | **aberto** | V_IO de 2,7 a 3,6 V (opção 1 da tabela 35 do manual de integração); no GND o máximo absoluto do V_IO cai para 1,98 V e o 3V0 queima o módulo |
 | MAX-F10S | TIMEPULSE (SAFEBOOT_N) | sem pull-down | nível baixo na partida põe o módulo em safeboot |
 | MAX-F10S | RESET_N | pino do MCU em dreno aberto | pull-up interno do módulo |
-| MAX-F10S | V_BCKP | saída do TPS7A02 | efemérides e relógio em ship mode; sem flash no módulo, é o que segura a partida a quente |
+| MAX-F10S | V_BCKP | saída do TPS7A02 | efemérides, relógio e as órbitas do AssistNow Autonomous em ship mode; sem flash no módulo, é o que segura a partida a quente |
 | TPS7A02 | EN | IN | sempre ligado |
 | BMI270 ou LSM6DSV16X | 1 (SDO ou SA0) | GND | 0x68 no BMI270, 0x6A no LSM6DSV16X |
 | BMI270 ou LSM6DSV16X | 2 e 3 | VDDIO | a Bosch proíbe GND |
@@ -299,7 +299,7 @@ Escrever o devicetree derrubou parte do plano anterior desta seção, que repeti
 | botões em P1.26, P1.09 e P1.08 | P1.26, P1.27 e P1.30 | P1.08 e P1.09 passaram a ser o EXTINT e o TIMEPULSE: o plano tinha os dois no mesmo pino |
 | INT1 do IMU em P3.04, mais um INT2 | INT do BMI270 em P1.10, INT do BMP585 em P1.12 | o driver usa uma interrupção só por peça, e P3.04 é pino de clock |
 | microSD com CS em P2.03 e detecção de cartão | não existem | o soquete saiu em 2026-09-20; P2.03 fica livre para um overlay de protótipo |
-| ALRT do MAX17262 e IRQ do AEM10900 | sem pino | nenhum dos dois drivers usa a linha; um pino que a firmware não alcança não entra no devicetree |
+| ALRT do MAX17262 | sem pino | o driver não usa a linha; um pino que a firmware não alcança não entra no devicetree. O IRQ do AEM10900 saiu com a peça, em 2026-09-24: o ADP5091 não tem linha ao MCU |
 | EN do REG710 e luz do display sem pino | P3.07 e P3.08 | — |
 
 Duas regras de pino do nRF54LM20A (ficha 4539_001 v1.0) mandam no mapa:

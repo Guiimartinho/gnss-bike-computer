@@ -36,7 +36,7 @@ description: Preparar, verificar e commitar mudanças no repositório do GNSS Bi
 | `model` | `zephyr_app/src/model/` (attitude, locator, segmentos, parcours, zonas) |
 | `vue` | `zephyr_app/src/vue/` e `zephyr_app/src/ui/` (telas, menus, fontes) |
 | `rf` | `zephyr_app/src/rf/` (BLE, ANT+) |
-| `drivers` | drivers próprios do Zephyr (tela, GNSS UBX, AEM10900) e os seus bindings |
+| `drivers` | drivers próprios do Zephyr (tela, medidor MAX17262, GNSS UBX) e os seus bindings |
 | `hal` | `zephyr_app/src/hal/` |
 | `board` | overlays e devicetree em `zephyr_app/boards/` |
 | `usb`, `storage` | USB CDC/MSC, SD, sistema de arquivos, logs |

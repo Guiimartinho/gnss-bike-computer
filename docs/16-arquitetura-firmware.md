@@ -28,7 +28,7 @@ Conferidos no NCS v3.3.0 local (`C:\ncs\v3.3.0`, Zephyr 4.3.99).
 | Entrada | `gpio-keys`, `zephyr,input-longpress` | debounce por devicetree; o toque curto sai na soltura, o longo depois do tempo configurado |
 | LVGL | `modules/lib/gui/lvgl` (9.5 "dev", instantâneo do master) e `zephyr/modules/lvgl` | teclado pelo `zephyr,lvgl-keypad-input`; o driver de tela é que define o formato de pixel ([18](18-interface-telas.md#framework)) |
 | USB | `device_next`: `CONFIG_USBD_CDC_ACM_CLASS`, `CONFIG_USBD_MSC_CLASS` | o USBHS do nRF54LM20 tem suporte (`nordic,nrf-usbhs-nrf54l`); as amostras `cdc_acm` e `mass` do NCS aceitam o nRF54LM20A |
-| Arquivos | FatFs R0.16 sobre `zephyr,flash-disk` | a placa não tem cartão: o disco é uma partição da flash NOR soldada (`boards/gnssbike_nrf54lm20a_cpuapp.overlay`), com `CONFIG_DISK_DRIVER_FLASH=y` e `CONFIG_DISK_DRIVER_SDMMC=n` no `.conf` da placa; o ponto de montagem continua `/SD:`. O caminho de cartão (`zephyr,sdhc-spi-slot` com `zephyr,sdmmc-disk`) e o LittleFS também existem no Zephyr, mas não são usados |
+| Arquivos | FatFs R0.16 sobre `zephyr,flash-disk` | a placa não tem cartão: o disco é uma partição da flash NOR soldada (`boards/gnssbike_nrf54lm20a_cpuapp.overlay`), com `CONFIG_DISK_DRIVER_FLASH=y` e `CONFIG_DISK_DRIVER_SDMMC=n` no `.conf` da placa; o ponto de montagem continua `/SD:`. O FatFs toma a trava do volume em cada chamada (`CONFIG_FS_FATFS_REENTRANT`), porque cinco threads usam o disco, e guarda os nomes longos, de até 32 caracteres, na pilha de quem chama. O caminho de cartão (`zephyr,sdhc-spi-slot` com `zephyr,sdmmc-disk`) e o LittleFS também existem no Zephyr, mas não são usados |
 | Configurações | `CONFIG_ZMS` e `CONFIG_SETTINGS_ZMS` | a placa do DK não liga o ZMS por padrão; o port liga |
 | Atualização | MCUboot pelo sysbuild (`SB_CONFIG_BOOTLOADER_MCUBOOT`), mcumgr | no nRF54L o NCS usa `SWAP_USING_MOVE` e assinatura ED25519; transportes BLE (pede o papel periférico) e UART, que chega ao USB pelo CDC ACM (amostra `usb_mcumgr`) |
 | GNSS | `zephyr/include/zephyr/drivers/gnss.h` | posição por `GNSS_DATA_CALLBACK_DEFINE` (graus em nanograus, velocidade em mm/s) e satélites por `CONFIG_GNSS_SATELLITES`; os callbacks rodam no workqueue do modem; o driver do u-blox é do port (`modules/gnss_drivers`), com **dois** compatíveis, `u-blox,max-f10` e `u-blox,max-m10` (`dts/bindings/gnss/`), no mesmo código: a placa declara o `u-blox,max-f10` do MAX-F10S e o compatível é o que diz ao driver se o receptor tem o grupo `CFG-PM` |
@@ -53,7 +53,7 @@ flowchart TB
         NOV["módulos novos<br/>power_metrics, alerts, workout,<br/>notif_filter, cps/lns/komoot, qry"]
     end
     subgraph SVC["serviços"]
-        PWR["energia<br/>nPM1300, AEM10900, MAX17262"]
+        PWR["energia<br/>nPM1300, MAX17262"]
         GNS["GNSS<br/>u-blox por UBX"]
         SNS["sensores<br/>BMP585, BMI270, MMC5633NJL, OPT3001"]
         RAD["rádio<br/>BLE e ANT+"]
@@ -91,47 +91,51 @@ Os módulos do modelo que não estavam no plano de 2026-09-18 e entraram depois,
 
 | Serviço | Responsável por | Publica | Hardware |
 |---|---|---|---|
-| Energia | ligar e desligar, ship mode, trilhos, carga pelo USB e pelo painel, estado de carga, desligamento automático, botão de ligar | estado da bateria e da carga, pedido de desligar | nPM1300, AEM10900, MAX17262 |
+| Energia | ligar e desligar, ship mode, trilhos, carga pelo USB e pelo painel, estado de carga, desligamento automático, botão de ligar | estado da bateria e da carga, pedido de desligar | nPM1300, MAX17262 (o ADP5091 só pelo medidor) |
 | GNSS | configuração por UBX, sinais de L1 e L5, AssistNow, backup, reinício por falta de dado (LEAP e potência plena só com o M10N) | uma posição por época (NAV-PVT), satélites | u-blox MAX-F10S, direto na UART (a 3,0 V desde 2026-09-26) |
 | Sensores | barômetro a 10 Hz (como o legacy), IMU por FIFO, magnetômetro, luz ambiente | amostras filtradas | BMP585, BMI270, MMC5633NJL, OPT3001 |
 | Rádio | BLE central (sensores e celular), ANT+ (HRM, BSC, FE-C), pareamento, religação | dados de cada sensor, estado de cada ligação | nRF54LM20A |
 | Armazenamento | FatFs, formatos do legacy, lotes de gravação, carga de segmentos, percursos e treinos, comandos `$LOC`, `$DWN`, `$QRY` | resultados de carga, estado do armazenamento | flash NOR **MX25R6435F** de 8 MB soldada, sozinha no `spi00` (CS P2.05, 8 MHz), com `zephyr,flash-disk` montado em `/SD:` |
 | USB | porta serial dos comandos (CDC ACM) e o disco do ciclista no PC (MSC) | estado da conexão | USBHS do nRF54LM20A |
+| Sinais | o buzzer e o LED RGB: melodias por prioridade, o pulso e o pisca de segmento do legacy, o pisca do pareamento e o alarme do incidente ([Sinais](#sinais)) | nada | buzzer piezo em contrafase no `pwm21`, LED RGB no `pwm22` |
 | Configurações | FTP, peso, sensores pareados, campos das telas, calibração do magnetômetro | mudanças de configuração | ZMS no RRAM |
 
 ## Threads
 
-Prioridade no Zephyr: número menor ganha. São **8** threads da aplicação, uma por serviço; os valores abaixo são os que estão no código (`APP_PRIO_*` em `include/app/app_svc.h` e o `K_THREAD_DEFINE` de cada serviço). A regra do projeto pede medir com `CONFIG_STACK_USAGE` e deixar 1 KB de folga: as oito foram medidas assim e todas passam da folga ([05](05-arquitetura-zephyr.md#pilhas)). Medida no build, não na placa.
+Prioridade no Zephyr: número menor ganha. São **9** threads da aplicação na placa do projeto, uma por serviço (8 no DK, onde o serviço de sinais compila vazio); os valores abaixo são os que estão no código (`APP_PRIO_*` em `include/app/app_svc.h` e o `K_THREAD_DEFINE` de cada serviço). A regra do projeto pede medir com `CONFIG_STACK_USAGE` e deixar 1 KB de folga: as nove foram medidas assim e todas passam da folga ([05](05-arquitetura-zephyr.md#pilhas)). Medida no build, não na placa.
 
 | Thread | Prioridade | Pilha | Acorda com | Faz |
 |---|---|---|---|---|
-| `sensors` | 4 | 2048 B | timer de 100 ms e interrupção da FIFO do IMU | lê os sensores e publica |
+| `sensors` | 4 | 2560 B | timer de 100 ms e interrupção da FIFO do IMU | lê os sensores, calibra a bússola e publica |
 | `model` | 5 | 4096 B | qualquer evento que o modelo assina | o ciclo do modo (a `main_loop` do port antigo), a única que escreve o modelo; publica uma cópia do estado por época |
 | `gnss` | 6 | 2048 B | quadros UBX do receptor e pedidos da máquina de energia | configura o receptor, manda comando e espera resposta fora do workqueue do modem |
 | `radio` | 6 | 3072 B | eventos do BT e do ANT, timers de religação | máquinas de estado de cada sensor, conversão em eventos |
+| `signal` | 6 | 1792 B | sinal, notificação, retrato do modelo; o passo de 50 ms do LED e o fim de cada nota | toca as melodias e acende o LED RGB ([Sinais](#sinais)) |
 | `ui` | 7 | 6144 B | cópia nova do modelo, botão, notificação, timer do LVGL | compõe e envia a tela, menu, luz |
 | `storage` | 8 | 3584 B | lote de gravação, pedido de carga, comando | FatFs e comandos |
 | `usb` | 8 | 2048 B | interrupção do CDC ACM e mudança de modo | porta serial dos comandos e disco MSC |
-| `power` | 9 | 3072 B | interrupções do nPM1300, do AEM10900 e do MAX17262, timer de 60 s | energia, carga, desligamento |
+| `power` | 9 | 3072 B | interrupções do nPM1300, o MAX17262 a cada 10 s, timer de 60 s | energia, carga, desligamento |
 
 Ficam por conta do Zephyr e do NCS: as threads do BT host e do MPSL, as do `sdk-ant`, a do subsistema de entrada, o workqueue do modem (onde rodam os callbacks do GNSS), o workqueue do sistema, o log e o idle. Cada thread da aplicação tem o seu canal de 4 s no `task_wdt`, como hoje ([05](05-arquitetura-zephyr.md#watchdog)), com `CONFIG_TASK_WDT_CHANNELS=10` no `prj.conf`, acima dos 5 do padrão.
 
 ## Eventos
 
-O zbus passa mensagens por canais com cópia: quem publica não espera quem lê, e quem lê recebe um retrato consistente, sem a trava que a interface antiga usava (`model_lock()`). No código, cada serviço tem uma caixa de entrada enchida por listeners ([05](05-arquitetura-zephyr.md#eventos)), e a lista de canais cresceu para 20.
+O zbus passa mensagens por canais com cópia: quem publica não espera quem lê, e quem lê recebe um retrato consistente, sem a trava que a interface antiga usava (`model_lock()`). No código, cada serviço tem uma caixa de entrada enchida por listeners ([05](05-arquitetura-zephyr.md#eventos)), e a lista de canais cresceu para 24.
 
 | Canal | Quem publica | Quem assina | Ritmo | Conteúdo |
 |---|---|---|---|---|
-| `gnss_fix` | GNSS | modelo | 1 Hz | posição, velocidade, rumo, altitude, hora, precisão, satélites |
+| `gnss_fix` | GNSS | modelo, energia, rádio | 1 Hz | posição, velocidade, rumo, altitude, hora, precisão, satélites; o rádio manda a do receptor ao celular pelo LNS |
 | `baro` | sensores | modelo | 10 Hz | pressão e temperatura |
 | `imu` | sensores | modelo | 1 Hz (lote da FIFO) | inclinação, rugosidade, movimento |
 | `mag` | sensores | modelo | 1 Hz | rumo magnético |
+| `mag_cal` | sensores | modelo | quando uma calibração da bússola passa | os offsets, que o modelo grava nas configurações ([06](06-algoritmos.md#calibração-da-bússola)) |
 | `ambient` | sensores | interface | 1 Hz | lux |
 | `ext_sensor` | rádio | modelo | por dado | FC e RR, potência, cadência, velocidade, rolo |
 | `phone` | rádio | modelo | por dado | posição do celular (LNS), curva do Komoot |
 | `link_status` | rádio | interface | por mudança | estado de cada sensor |
-| `model_state` | modelo | interface, armazenamento, rádio | por época | o retrato do modelo que as telas mostram |
-| `notif` | modelo, rádio, energia, armazenamento | interface | por evento | notificação com tipo e duração |
+| `model_state` | modelo | interface, armazenamento, rádio, sinais | por época | o retrato do modelo que as telas mostram |
+| `notif` | modelo, rádio, energia, GNSS, sensores e os comandos `$` | interface, sinais | por evento | notificação com tipo, duração e o sinal que toca |
+| `signal` | modelo | sinais | por evento | um sinal sem texto: segmento começou, terminou à frente ou atrás do recorde |
 | `log_record` | modelo | armazenamento | a cada lote (5 snapshots de 15 m) | registros do log |
 | `power_status` | energia | interface, modelo | por mudança e a cada 60 s | tensão, estado de carga, fonte de carga, temperatura |
 | `system_cmd` | interface, energia, armazenamento | aplicação | por evento | trocar modo, desligar, entrar em MSC |
@@ -152,6 +156,7 @@ flowchart LR
     MOD -->|"model_state"| UI["interface"]
     MOD -->|"log_record"| ST["armazenamento"]
     MOD -->|"notif"| UI
+    MOD -->|"signal, notif"| SG["sinais<br/>buzzer e LED RGB"]
     PS["serviço de energia"] -->|"power_status"| UI
     PS -->|"power_status"| MOD
     ST --> FS[("FatFs em /SD:<br/>flash NOR MX25R6435F")]
@@ -182,12 +187,14 @@ stateDiagram-v2
     Desligado --> Partida: botão de ligar ou VBUS
     Partida --> Ligado: serviços prontos
     Ligado --> Desligando: pedido de desligar
+    Partida --> Desligando: pedido de desligar
+    MSC --> Desligando: pedido de desligar
     Desligando --> Desligado: sem VBUS
     Desligando --> CarregandoDesligado: com VBUS
     CarregandoDesligado --> Desligado: VBUS some
     CarregandoDesligado --> Partida: botão de ligar
-    Ligado --> MSC: comando $DWN,16
-    MSC --> Partida: reset
+    Ligado --> MSC: comando $DWN,16 com o cabo
+    MSC --> Ligado: o cabo sai
     note right of Desligado
         ship mode do nPM1300
         painel carrega até 3,90 V
@@ -196,14 +203,16 @@ stateDiagram-v2
     note right of CarregandoDesligado
         o nPM1300 não entra em ship mode com VBUS
         MCU em System OFF, só o BUCK2 (3V0) ligado
-        acorda pelo GPIO3 quando o VBUS some
+        acorda pela tecla ou quando o VBUS some
     end note
 ```
 
-- **Pedido de desligar:** menu, botão de ligar mantido apertado, 15 min sem ping ou bateria crítica.
-- **Desligamento automático:** 15 min sem ping desligam, como no legacy. O ping vem de cada localização processada em CRS e PRC (`legacy/source/model/BoucleCRS.cpp:197`) e de cada dado do rolo em FEC (`legacy/source/model/BoucleFEC.cpp:83`). Parado com fix, o legacy nunca desliga; pingar só em movimento é uma **proposta**, a decidir.
+- **Pedido de desligar:** menu, toque longo do centro numa página de dados (1 s), a tecla de ligar segura 3 s em qualquer tela, 15 min sem ping ou bateria crítica. Fora os 15 min, que só contam no Ligado, o pedido vale também na partida e no MSC (`src/svc/power/sys_fsm.c`).
+- **Modo USB (MSC):** o `$DWN,16` só entra com o cabo; sem ele a ordem é recusada e o pedal segue, porque o disco só existe no barramento e a saída nunca viria. O pedal fecha na entrada, como no legacy, que para o seu laço (`legacy/source/Model.cpp:246-250`), e o cartão só vai ao PC com o FIT inteiro ([Armazenamento](#armazenamento)). O legacy só sai por reset (`legacy/source/usb/usb_cdc.c:485`); desde 2026-12-10 a saída é tirar o cabo: o armazenamento monta o cartão e lê de novo, o modelo lê de novo os segmentos e um pedal novo começa. O tempo no MSC não conta para o desligamento automático, que recomeça os 15 min na volta.
+- **Desligamento automático:** 15 min sem ping desligam, como no legacy. O ping vem de cada localização processada em CRS e PRC (`legacy/source/model/BoucleCRS.cpp:197`), de cada posição do PC no Zwift, que roda o mesmo laço (`legacy/source/model/BoucleZwift.h:38-40`), e de cada dado do rolo em FEC (`legacy/source/model/BoucleFEC.cpp:83`). Parado com fix, o legacy nunca desliga; pingar só em movimento é uma **proposta**, a decidir.
 - **Bateria crítica:** nova. Quando o MAX17262 marca a bateria no fim (0 %, que ele declara na tensão de vazio, 3,3 V), o aparelho grava e desliga antes do PCM cortar a célula. Antes, a 10 %, uma notificação de bateria fraca. No código desde 2026-09-19 (`src/svc/power/battery.c`, [06](06-algoritmos.md#bateria)); não testado na placa.
-- **Botão de ligar:** o nPM1300 liga pelo SHPHLD e avisa o MCU pelo GPIO3, como a amostra `npm13xx_one_button`; o desligamento pelo botão longo sai da mesma amostra.
+- **Carregando desligado:** com o cabo, o nPM1300 recusa o ship mode, e só o MCU dorme, em System OFF. Antes, o serviço de energia confere o cabo no `VBUSINSTATUS` (a leitura da máquina pode ser velha), grava uma marca num byte que sobrevive ao System OFF (`gpregret2`, alias `power-flags`) e arma o SENSE da tecla central (alias `power-key`): no System OFF só um pino com SENSE acorda o MCU, e a interrupção por borda do `gpio-keys` roda no GPIOTE, que fica desligado. A saída do cabo acorda o nRF54LM20A sozinha, porque o VBUS dele deixa a faixa válida (ficha, 5.2). Na partida seguinte, o `main()` chama `power_svc_boot_check()` antes de tudo: com a marca, sem o cabo e sem a tecla, o aparelho volta ao ship mode e espera 100 ms ocupado, para os trilhos caírem antes que algum serviço grave; com o cabo ou com a tecla, liga (`power_key_stays_off()`). Até 2026-12-10 nada acordava o MCU daí: a tecla não ligava o aparelho, e a saída do cabo o ligava, até o desligamento automático. Não testado na placa.
+- **Botão de ligar:** o nPM1300 liga pelo SHPHLD. Ligado, ele avisa o MCU pelo GPIO3 a cada toque e a cada soltura (`SHIPHOLD_PRESS` e `SHIPHOLD_RELEASE`), e o serviço de energia lê o pino no `SHPHLDSTATUS`. Segurada **3 s** (`POWER_KEY_OFF_MS`, `src/svc/power/power_key.c`), a tecla pede o desligamento de qualquer tela; a que ligou o aparelho não conta, e antes de pedir o serviço confere o pino de novo, para um evento de soltura perdido não desligar ninguém. Os 3 s ficam acima do toque longo de 1 s da interface e abaixo dos 10 s em que o nPM1300 reinicia sozinho (`tRESETBUT`, ficha 7.4.1): com o desligamento ordenado de até 5 s, os serviços terminam antes. O corte espera a tecla subir, por até 10 s, porque com o SHPHLD em baixo o nPM1300 sai do ship mode em 96 ms (`tshipToActive`). A amostra `npm13xx_one_button` age na soltura, pela duração do toque; aqui a conta corre com a tecla apertada, e o aviso de desligar vem sem esperar o dedo sair. Os toques da interface continuam pelo GPIO P1.27. Não testado na placa.
 
 ### Modo
 
@@ -233,7 +242,7 @@ stateDiagram-v2
     end note
     note right of Indoor
         GNSS em backup, canal FE-C aberto
-        ciclo a cada dado do rolo
+        ciclo a cada dado do rolo, ou do PC no Zwift
     end note
 ```
 
@@ -245,8 +254,10 @@ A máquina é `model/mode_fsm.c`, com teste de host próprio (`test_mode_fsm`). 
 
 Duas coisas do legacy ficaram **de fora** de propósito: invalidar o modo antigo para liberar os pontos do percurso (aqui eles moram num vetor estático, não há o que liberar) e o `stc.resetCharge()` a cada troca (o medidor de carga do legacy não existe na placa nova).
 
+**O Zwift começa e termina um pedal.** O `BoucleZwift` do legacy zera a atitude ao entrar e ao sair (`legacy/source/model/BoucleZwift.h:23-36`), e o port faz o mesmo com o pedal inteiro: a atividade aberta termina e o FIT dela fecha com a sessão; a atitude, a atividade, os números da sessão e o treino recomeçam; e a barra mostra o GNSS apagado até a primeira posição da fonte nova. A regra 2 garante que o que fecha nunca é um pedal de rua ainda gravando. No Zwift só a posição do PC (`$LOC`) conta, com a altitude tomada como exata, sem barômetro nem Kalman (`legacy/source/model/Attitude.cpp:538-550`); fora dele a posição do PC é ignorada e só segura as outras por 2 s (`legacy/source/model/BoucleCRS.cpp:80-98`). As páginas são as do CRS (`legacy/source/vue/Menuable.cpp:41`), e o rolo só recebe ordem de treino no FEC: no Zwift quem manda nele é o PC. Ao contrário do legacy, entre CRS, PRC e DBG o pedal continua.
+
 - O GNSS segue a família: acorda ao ar livre (`legacy/source/model/BoucleCRS.cpp:38`) e dorme dentro de casa (`legacy/source/model/BoucleFEC.cpp:45`). No u-blox, dormir é mandar `UBX-RXM-PMREQ` e desligar o BUCK1, com o backup mantido.
-- O MSC fica na máquina de sistema, porque desmonta o FatFs e para o modelo.
+- O MSC fica na máquina de sistema, porque tira o cartão do firmware e fecha o pedal ([Sistema e energia](#sistema-e-energia)).
 
 ### Gravação
 
@@ -263,7 +274,7 @@ stateDiagram-v2
     end note
 ```
 
-É a gravação do legacy: contínua em CRS e PRC, num arquivo por dia (`@DDMMYY.txt`, [09](09-armazenamento-usb.md#arquivos-do-legacy)), sem início nem fim explícitos. Atividade com início, pausa e fim, e exportação em FIT ou GPX para o Strava, é **proposta** ligada aos formatos no SD, que continuam em aberto.
+É a gravação do legacy: contínua em CRS e PRC, e no Zwift com a posição do PC, num arquivo por dia (`@DDMMYY.txt`, [09](09-armazenamento-usb.md#arquivos-do-legacy)), sem início nem fim explícitos. Atividade com início, pausa e fim, e exportação em FIT ou GPX para o Strava, é **proposta** ligada aos formatos no SD, que continuam em aberto.
 
 ### GNSS
 
@@ -276,7 +287,7 @@ stateDiagram-v2
     Adquirindo --> Rastreando: primeiro fix
     Rastreando --> Plena: sinal fraco, só com LEAP
     Plena --> Rastreando: sinal bom por 60 s, só com LEAP
-    Rastreando --> Assistencia: dados do AssistNow chegam (a fazer)
+    Rastreando --> Assistencia: Live Orbits, so no M10N (a fazer)
     Assistencia --> Rastreando: dados gravados
     Rastreando --> Backup: modo FEC ou Zwift, desligar
     Plena --> Backup: modo FEC ou Zwift, desligar
@@ -287,16 +298,17 @@ stateDiagram-v2
         sem depender do TIMEPULSE
     end note
     note right of Backup
+        antes, UBX-NAV-AOPSTATUS em zero, 3 s no limite
         UBX-RXM-PMREQ, depois o BUCK1 desligado
         V_BCKP pelo TPS7A02
     end note
 ```
 
 - **Sinal fraco:** fix perdido, ou precisão estimada pior que um limite a ajustar na bancada. Vale só para o M10N, onde o LEAP rastreia até −159 dBm e a potência plena até −167 dBm ([15](15-avaliacao-componentes.md#escolha-max-f10s)). No F10S o rastreio já é de −167 dBm e não há para onde subir: com `has_leap` falso a máquina nunca pede um modo de energia, e o estado de rastreio aparece como potência plena.
-- **Assistência:** a SPG 5.30 pede o LEAP desligado enquanto os dados do AssistNow Live Orbits vão para a flash do módulo. O F10S é ROM e não tem Live Orbits: sobram o AssistNow Offline e o Autonomous, só de L1.
+- **Assistência:** o F10S é ROM e não tem o AssistNow Live Orbits: sobram o Offline e o Autonomous, só de L1. O **Autonomous** está ligado desde 2026-12-10 (propriedade `assistnow-autonomous`, [05](05-arquitetura-zephyr.md#receptor-gnss)): o receptor calcula as órbitas sozinho e as guarda na BBR, e o serviço espera o `UBX-NAV-AOPSTATUS` em zero antes do standby, por até 3 s, como o manual de integração pede (3.12.4.2). O **Offline** precisa de um token da u-blox e de um caminho para os dados, e ficou com o dono. Também desde 2026-12-10, a quinta posição seguida do celular vai ao receptor por `UBX-MGA-INI-POS_LLH`, como o host aiding do legacy ([06](06-algoritmos.md#a-posição-do-celular-para-o-receptor)). O estado de assistência do diagrama é do M10N, onde a SPG 5.30 pede o LEAP desligado enquanto os dados do Live Orbits vão para a flash do módulo, e não foi feito.
 - **Sinais do F10:** todo `CFG-SIGNAL` reinicia o subsistema GNSS, e a seção 4.9.20 pede esperar o reconhecimento e mais 0,5 s. O driver manda as nove chaves de L1, L5 e NavIC num `UBX-CFG-VALSET` só, para custar um reinicio em vez de nove.
 - **Vigia:** o legacy reinicia a UART quando passa 3 s sem hora nem satélites (`legacy/source/sensors/GPSMGMT.cpp:143-176`), e avisa na tela. Aqui, 10 s sem `UBX-NAV-PVT` com o receptor ligado mandam a configuração de novo, e 30 s puxam o RESET_N (ou mandam `UBX-CFG-RST`, sem o pino), com notificação: a configuração custa cerca de 0,5 s (mais 0,5 s do reinicio dos sinais, no F10), então não vale repetir a cada 3 s. Implementado em `gnss_power.c` (`GNSS_POWER_SILENCE_MS` e `GNSS_POWER_RESET_MS`), com `test_gnss_power`.
-- **Implementado** em 2026-09-19, sem receptor para testar: a máquina inteira em `src/svc/gnss/gnss_power.c` (pura, com `test_gnss_power`, 21 casos, dos quais 5 são do receptor sem LEAP) e as ações no driver próprio ([05](05-arquitetura-zephyr.md#receptor-gnss)). Falta a assistência: o AssistNow ainda não entrou.
+- **Implementado** em 2026-09-19, sem receptor para testar: a máquina inteira em `src/svc/gnss/gnss_power.c` (pura, com `test_gnss_power`, 21 casos, dos quais 5 são do receptor sem LEAP) e as ações no driver próprio ([05](05-arquitetura-zephyr.md#receptor-gnss)). Do AssistNow, o Autonomous entrou em 2026-12-10, também sem receptor.
 - **Ajuda do celular:** o legacy manda a posição do LNS ao GPS depois de 5 posições seguidas (`legacy/source/model/Locator.cpp:217`); no u-blox é o `UBX-MGA-INI-POS_LLH`.
 
 ### Sensor externo
@@ -327,8 +339,8 @@ stateDiagram-v2
 ```mermaid
 stateDiagram-v2
     [*] --> Bateria
-    Bateria --> Solar: AEM10900 transferindo
-    Solar --> Bateria: sem luz
+    Bateria --> Solar: 1 mA entrando, duas leituras
+    Solar --> Bateria: abaixo de 0,5 mA, duas leituras
     Bateria --> USBCarregando: VBUS
     Solar --> USBCarregando: VBUS
     USBCarregando --> USBCheia: fim de carga
@@ -343,8 +355,9 @@ stateDiagram-v2
 ```
 
 - A máquina só mostra o que os carregadores fazem sozinhos ([15](15-avaliacao-componentes.md#convivência-das-duas-cargas)): com VBUS, o hardware bloqueia o solar e só o nPM1300 carrega.
-- No código desde 2026-09-19 (`src/svc/power/charge.c`, [05](05-arquitetura-zephyr.md#carregador)): o estado sai dos registradores do nPM1300 e do AEM10900 a cada evento e a cada 10 s, e pausa térmica e falha viram notificação. Não testado na placa.
-- Fontes: estado do carregador e erros do nPM1300, interrupção e APM do AEM10900, estado de carga e corrente do MAX17262.
+- No código desde 2026-09-19 (`src/svc/power/charge.c`, [05](05-arquitetura-zephyr.md#carregador)): o estado sai dos registradores do nPM1300 a cada evento e a cada 10 s, e pausa térmica e falha viram notificação. Não testado na placa.
+- O Solar, desde 2026-12-10 (`src/svc/power/solar.c`, [05](05-arquitetura-zephyr.md#carregador)): o ADP5091 da placa não tem barramento nem linha ao MCU, e a carga dele só aparece como corrente entrando na célula, no MAX17262. Sem VBUS, 1 mA ou mais em duas leituras seguidas do medidor (20 s) liga o Solar, e abaixo de 0,5 mA em duas seguidas o desliga; VBUS ou o medidor mudo o desligam na hora. A corrente é líquida, o painel menos o consumo: o Solar quer dizer que sobra energia para a célula, e a potência na tela é essa sobra. O fim de carga, 3,97 V pelos resistores do `TERM`, vem do devicetree (apelido `solar-harvester`); o DK não tem esse nó, e lá o Solar nunca aparece. Não testado na placa.
+- Fontes: estado do carregador e erros do nPM1300; estado de carga e corrente média do MAX17262, que também dá o Solar.
 
 ### Interface
 
@@ -384,13 +397,63 @@ stateDiagram-v2
 
 Nova: a V3 não tem luz. O OPT3001 decide "pouca luz", com histerese para não piscar; limite, tempo e brilho (PWM) se ajustam na bancada. Com a luz acesa, a ficha do JDI pede o COM perto de 60 Hz; como o COM é metade do EXTCOMIN (até 70 e 140 Hz na ficha), o EXTCOMIN vai a cerca de 120 Hz, e volta a 1 Hz com a luz apagada. Na Sharp da [lista de compras](19-lista-de-compras.md#display), a luz é o filme frontal da Azumo (10 mA), alimentado pela LDSW2 em 3,3 V; a frequência do EXTCOMIN com a luz acesa se acerta na bancada, dentro da faixa da ficha da Sharp.
 
-**Pendente, a pedido do dono (2026-12-10): o brilho acompanhar a luz ambiente.** Hoje a luz só acende e apaga: no modo automático, ela acende abaixo de 20 lux e apaga acima de 50 (`BACKLIGHT_DARK_LUX` e `BACKLIGHT_BRIGHT_LUX`), e acesa fica sempre em 50 % de PWM (`UI_LIGHT_PCT`, em `src/svc/ui/ui_svc.c`). Falta:
+**O brilho acompanha a luz ambiente** (desde 2026-12-10, a pedido do dono). Acesa, a luz não fica num nível fixo: uma curva dá o nível para a luz ambiente filtrada, e o nível chega lá por uma rampa, sem degraus.
 
-- no modo automático, uma curva de lux para PWM: fraca no escuro total, para não ofuscar à noite, e mais forte no fim de tarde, com a mudança suavizada, sem degraus;
-- um fator de calibração da janela de TPU translúcido sobre o OPT3001 na leitura em lux, valendo 1 até ser medido na bancada, porque o TPU impresso sai leitoso e muda a leitura ([revisão da caixa](../hardware_gnssbike/12-revisao-da-caixa.md#o-teclado-em-tpu-impresso));
-- os casos novos no `test_backlight`, e este documento e o [18](18-interface-telas.md) atualizados.
+| Luz ambiente (lux) | 0 | 1 | 5 | 20 | 50 ou mais |
+|---|---|---|---|---|---|
+| Nível (% do PWM) | 10 | 15 | 30 | 60 | 90 |
 
-A placa e a caixa não mudam: o PWM do `Q401` aceita qualquer nível, e a janela já fica sobre o sensor. A curva e o fator se acertam na bancada; nada disso foi testado na placa.
+- **A curva** (`backlight_curve_pm()`, em milésimos do período do PWM) liga os pontos em linha reta: fraca no escuro total, onde o olho está adaptado e a tela forte ofusca; mais forte perto dos 50 lux, onde a luz disputa com o céu. Acima de 50 lux a luz automática apaga, e uma tecla acende no nível de cima, 90 %.
+- **A luz ambiente filtrada:** cada leitura (1 Hz) entra com peso de um quarto; acender e apagar continuam olhando a leitura em si. Leitura negativa ou que não é número é ignorada; acima de 100.000 lux, cortada.
+- **A rampa:** acender vai direto ao nível; acesa, o nível anda até 40 % por segundo, e a thread `ui` gira a cada 50 ms enquanto ele anda, em passos de 2 %; um passo atrasado anda no máximo o de 100 ms; apagar é na hora. Antes da primeira leitura, o nível é o de antes, 50 %.
+- **A janela do sensor:** o OPT3001 lê através da janela de TPU translúcido do teclado, que sai leitoso e segura parte da luz ([revisão da caixa](../hardware_gnssbike/12-revisao-da-caixa.md#o-teclado-em-tpu-impresso)). O serviço de sensores multiplica a leitura por `CONFIG_GNSS_LIGHT_WINDOW_PERMILLE` / 1000, que vale 1000 até a janela ser medida na bancada contra um luxímetro.
+
+A placa e a caixa não mudaram: o PWM do `Q401` aceita qualquer nível, e a janela já fica sobre o sensor. A curva, a rampa e o fator são pontos de partida para a bancada; o `test_backlight` tem 29 casos, e nada disso foi testado na placa.
+
+### Sinais
+
+O buzzer e o LED RGB são novos: a V3 tinha só o NeoPixel, e nenhum som. O serviço `signal` (`src/svc/signal/`) tem thread própria, que dorme até o próximo passo do LED ou o fim da nota que toca; a lógica fica em `annunciator.c`, sem Zephyr, testada no PC (`test_annunciator`). Ele escuta o canal `signal` (o fim de um segmento, que o modelo manda pelo callback de `segment.c`), o `notif` (cada notificação diz o sinal que toca) e o `model_state` (o incidente, o pareamento e o pace do primeiro segmento).
+
+```mermaid
+stateDiagram-v2
+    [*] --> Silencio
+    Silencio --> Melodia: sinal com som
+    Melodia --> Melodia: sinal de prioridade igual ou maior
+    Melodia --> Silencio: fim da melodia ou som desligado
+    Silencio --> Alarme: queda ou alarme da bicicleta
+    Melodia --> Alarme: queda ou alarme da bicicleta
+    Alarme --> Silencio: incidente resolvido
+    Silencio --> Desligado: Desligando
+    Melodia --> Desligado: Desligando
+    Alarme --> Desligado: Desligando
+    note right of Alarme
+        toca com o som desligado
+        e nada o interrompe
+    end note
+```
+
+| Sinal | Quem manda | Som (4 kHz, a ressonância do buzzer, e 2,67 kHz) | LED |
+|---|---|---|---|
+| `APP_SIG_INFO` | celular, treino carregado e passo do treino, volta, subida, alarme armado | um bipe agudo de 80 ms | — |
+| `APP_SIG_GOOD` | atualização concluída, arquivo recebido, treino terminado | grave e agudo, subindo | — |
+| `APP_SIG_BAD` | comando recusado, atualização recusada, modo indisponível, arquivo com erro | agudo e grave, descendo | — |
+| `APP_SIG_WARN` | alertas do ciclista, bateria e carga | três bipes de 100 ms | — |
+| `APP_SIG_CALL` | ligação no celular | dois pares de bipes de 300 ms | — |
+| `APP_SIG_SEG_START` | segmento começou | o do INFO | — |
+| `APP_SIG_SEG_AHEAD` | segmento terminou à frente do recorde | o do GOOD | pulso verde |
+| `APP_SIG_SEG_BEHIND` | segmento terminou atrás | o do BAD | pulso vermelho |
+
+- **Prioridade:** o alarme do incidente (5) passa por cima de tudo; depois vêm a ligação (4), o aviso (3), o resultado, bom ou ruim (2), e a informação (1). Uma melodia começa sobre outra de prioridade igual ou menor; a de prioridade menor é descartada, sem fila. As notificações de depuração (`$DBG`), de atualização em curso, de reinício do receptor GNSS, do FDIR e do incidente não tocam nada: o incidente soa pelo retrato do modelo.
+- **Alarmes do incidente:** na contagem da queda, um bipe agudo de 100 ms por segundo; no alarme da bicicleta e na queda confirmada, a sirene, agudo e grave de 250 ms cada. O LED acende vermelho cheio nas notas agudas.
+- **Som desligado:** o item Som da tela "Tela, luz e som", guardado em `ui/prefs` (versão 2 do registro; a versão 1 é lida com o som ligado), cala as melodias e corta a que toca. O LED segue, e os alarmes do incidente tocam assim mesmo.
+- **O pulso do legacy** (`notifications_tasks()`, `legacy/source/display/notifications.c:146-228`), em passos de 50 ms: a razão sobe de 2 em 2 até 8, fica 5 passos, desce até 0, e cada cor sai como rgb × razão² / 255, com pico de 64, em 14 passos (0,7 s). Vermelho na partida; verde no fim de segmento à frente do recorde (o `SET_NEO_EVENT_BLUE` de `legacy/source/model/BoucleCRS.cpp:146` acende o verde, `rgb[1]`) e vermelho atrás. Um pulso pedido enquanto outro corre é descartado, como o `eNeoEventWeakNotify` de `notifications.c:106-131`.
+- **O pisca de segmento** (`SegmentManager::conveyLightNotification()`, `legacy/source/display/SegmentManager.cpp:43-99`): a partir de 7 s no primeiro segmento e só a até 10 % do recorde, aceso 1 passo a 0x30 e apagado de 13 passos na borda a 2 no empate (`(int)regFen()` + 1); vermelho atrás, azul à frente. Um pulso o esconde, e ele volta de onde estava.
+- **Novos, sem legacy:** o pisca azul do pareamento, 2 passos em 20 (um por segundo), por baixo do pulso e do pisca de segmento; e o vermelho do alarme, por cima de tudo.
+- **O hardware:** o buzzer passivo (Same Sky CPT-12123-81-SMT-TR, 81 dB a 4 kHz) recebe os dois canais do `pwm21` em contrafase (`buzzer-a` normal, `buzzer-b` invertido), com o período da nota e metade de ciclo; em silêncio, os dois ficam em 0 %, sem tensão sobre o piezo. Os canais de um PWM do nRF dividem o período, e por isso o `pwm21` é só do buzzer. O LED usa os três canais do `pwm22` (`rgb-red`, `rgb-green`, `rgb-blue`, a 1 kHz). Sem esses apelidos, como no DK, o serviço compila vazio.
+- **Desligamento:** no estado Desligando, o listener marca o fim e a thread cala e apaga de vez; nada volta a tocar.
+- **Thread:** prioridade 6, acima da interface, para o desenho do LVGL não esticar um bipe; 1792 B de pilha, com 1,3 KB de folga medida ([05](05-arquitetura-zephyr.md#pilhas)).
+
+Volume, tons e brilho são pontos de partida para a bancada; nada disso foi testado na placa.
 
 ## Partida e desligamento
 
@@ -405,10 +468,10 @@ sequenceDiagram
     participant M as modelo e interface
     P->>B: SHPHLD ou VBUS, BUCK2 a 3,0 V pelo VSET2
     B->>E: aplicação válida
-    E->>E: causa do reset, limites do nPM1300, MAX17262, AEM10900 por I2C
+    E->>E: causa do reset, limites do nPM1300 e do MAX17262 por I2C
     E->>S: ZMS e FatFs
     S->>M: tela inicial e notificação de falha anterior
-    E->>G: BUCK1, configuração UBX, sinais L1 e L5
+    E->>G: configuração UBX, sinais L1 e L5, com o receptor no 3V0
     E->>R: BLE e ANT, religação dos sensores salvos
     E->>M: modo CRS e páginas
 ```
@@ -422,14 +485,14 @@ sequenceDiagram
     participant R as rádio
     participant U as interface
     participant E as energia
-    X->>E: desligar (menu, 15 min, bateria crítica)
+    X->>E: desligar (menu, tecla, 15 min, bateria crítica)
     E->>M: parar o ciclo
     M->>S: último lote e estado do FDIR
     S->>S: fechar arquivos e desmontar
-    E->>G: UBX-RXM-PMREQ, depois BUCK1 desligado
+    E->>G: UBX-RXM-PMREQ, com o 3V0 ligado
     E->>R: fechar canais ANT e ligações BLE
     E->>U: limpar a tela e DISP baixo
-    E->>E: AEM10900 de volta aos pinos
+    E->>E: espera a tecla de ligar subir
     alt sem VBUS
         E->>E: ship mode
     else com VBUS
@@ -445,18 +508,47 @@ sequenceDiagram
 | Estado | MCU | 3V0 (BUCK2) | 1V8 (BUCK1) | LDSW1 | GNSS | Rádio | Tela | Consumo |
 |---|---|---|---|---|---|---|---|---|
 | Desligado | sem alimentação | desligado | desligado | desligado | backup | desligado | desligada | cerca de 34 µA ([14](14-hardware-placa-nova.md#estados-de-energia)) |
-| Carregando desligado | System OFF | ligado | desligado | desligado | backup | desligado | desligada | do USB |
-| CRS ou PRC | ativo entre eventos | ligado | ligado | em lotes | rastreio (F10S: potência plena; M10N: LEAP) | ligações e canais abertos | 1 quadro/s | cerca de 58 mW com o F10S, 21 mW com o M10N em LEAP ([15](15-avaliacao-componentes.md#efeito-no-aparelho)) |
-| FEC ou Zwift | ativo entre eventos | ligado | desligado | em lotes | backup | canal FE-C e sensores | 1 quadro/s | a medir |
-| MSC | ativo | ligado | desligado | ligado | backup | desligado | parada | do USB |
+| Carregando desligado | System OFF | ligado | desligado | desligado | standby, 46 µA | desligado | desligada | do USB |
+| CRS ou PRC | ativo entre eventos | ligado | desligado | em lotes | rastreio (F10S: potência plena; M10N: LEAP) | ligações e canais abertos | 1 quadro/s | cerca de 58 mW com o F10S, 21 mW com o M10N em LEAP ([15](15-avaliacao-componentes.md#efeito-no-aparelho)) |
+| FEC ou Zwift | ativo entre eventos | ligado | desligado | em lotes | standby, 46 µA | canal FE-C e sensores | 1 quadro/s | a medir |
+| MSC | ativo | ligado | desligado | ligado | o do modo | o do modo | a do modo USB | do USB |
+
+No MSC o port não mexe no receptor nem no rádio: o aparelho está no cabo, e as posições que chegam não entram em pedal nenhum, porque o modelo fecha o pedal na entrada.
+
+Desde 2026-09-26 o receptor vive no `3V0`, o trilho do MCU, e o `1V8` (BUCK1) fica sem carga e desligado. Fora do rastreio, com o aparelho ligado, o receptor dorme por software (`UBX-RXM-PMREQ`) e gasta **46 µA no `V_IO`** (ficha, a 3,3 V), cerca de 0,14 mW a 3,0 V e 41 µA da célula, em vez de zero com o trilho cortado ([02](../hardware_gnssbike/02-calculos.md#o-receptor-no-3v0-e-o-1v8-sem-carga)). Ele acorda pela borda na RX da UART. No ship mode o `3V0` cai com o resto, e o receptor fica no backup, pelo `V_BCKP`.
 
 ## Armazenamento
 
 - **FatFs** sobre a flash NOR **MX25R6435F** de 8 MB soldada, sozinha no `spi00` (CS P2.05, `spi-max-frequency = 8000000`), por `zephyr,flash-disk` numa partição que toma a peça inteira ([15](15-avaliacao-componentes.md#armazenamento)). A placa **não tem cartão nem SD NAND**: a troca é de 2026-09-20. O ponto de montagem continua `/SD:`, para que nem o firmware nem o PC precisem aprender outro nome, e os formatos são os do legacy: segmentos, `*.PAR`, `@DDMMYY.txt` ([09](09-armazenamento-usb.md#arquivos-do-legacy)).
 - **Lotes:** o modelo manda 5 snapshots por vez, como o legacy; a thread de armazenamento liga a LDSW1, grava, sincroniza e pode desligar a chave de novo.
-- **Carga de segmentos e percursos:** pedido do modelo e resposta por evento, fora da thread do modelo, porque ler o armazenamento pode passar de 4 s ([05](05-arquitetura-zephyr.md#watchdog)).
+- **Carga de segmentos e percursos:** o plano era pedido do modelo e resposta por evento, fora da thread do modelo, porque ler o armazenamento pode passar de 4 s ([05](05-arquitetura-zephyr.md#watchdog)). O port lê na thread do modelo o que ela usa: a lista de segmentos, uma passada no diretório a cada leitura do cartão (`storage.gen`, desde 2026-12-10), os pontos de um segmento perto (o alocador) e o percurso ou o treino escolhido. Desde 2026-12-10 a mesma thread grava o recorde do segmento, uma linha por ponto da vaga (até 768 nas duas placas), logo depois da época em que o ciclista bate a referência, sob nome temporário e com troca atômica ([06](06-algoritmos.md#o-recorde-só-no-port)), em blocos de 512 B e com o cartão segurado: quando o cartão vai sair, o armazenamento avisa e espera, e o recorde para no bloco seguinte ([09](09-armazenamento-usb.md#o-cartão-segurado)). Como na leitura do percurso, a gravação e o reparo alimentam o canal do watchdog a cada bloco e a cada arquivo (`segment_set_progress()`), porque cada página de 4 KB da flash apagada custa 58 ms típicos e até 240 ms pela ficha ([15](15-avaliacao-componentes.md#armazenamento)). Pela conta, um recorde de 768 linhas tem uns 29 KB e apaga umas 13 páginas com o rename: 0,75 s típicos só de apagar, 3,1 s no pior caso da ficha, mais a programação das páginas, tempo em que o modelo não trata posições; não medido na placa. O armazenamento monta, lista e avisa. O tempo dessas leituras e da gravação sob o canal de 4 s do modelo falta medir na placa, com o armazenamento cheio.
 - **Configurações** no ZMS do RRAM, como o port já faz no nRF54LM20 DK.
-- **MSC:** desmonta o FatFs antes de expor o disco pelo USB, como o legacy faz com `$DWN,16`.
+- **MSC:** o armazenamento espera o modelo fechar o pedal, que manda os totais com que o FIT termina; avisa quem segura o cartão e espera que o devolva, até 2 s ([09](09-armazenamento-usb.md#o-cartão-segurado)); grava o último lote do log, desmonta e avisa (`chan_storage_info`), e só então o USB põe o disco no barramento. Se o modelo não responde em 2 s, o FIT fecha com os últimos totais que chegaram (`src/svc/storage/card_gate.c`, `test_card_gate`). O mesmo porteiro vale no desligamento: o armazenamento só responde à máquina de sistema com o FIT inteiro. Até 2026-12-10 o disco ia ao barramento com o volume montado e ainda gravado, e o FIT do desligamento fechava só quando o modelo respondia primeiro.
+
+```mermaid
+sequenceDiagram
+    participant PC as PC
+    participant SYS as Energia
+    participant MOD as Modelo
+    participant ARM as Armazenamento
+    participant USB as USB
+    PC->>SYS: $DWN,16 com o cabo
+    SYS->>MOD: estado MSC
+    SYS->>ARM: estado MSC
+    SYS->>USB: estado MSC
+    MOD->>ARM: pedal encerrado, com os totais
+    ARM->>MOD: o cartão vai sair
+    MOD->>ARM: cartão devolvido, recorde parado
+    ARM->>ARM: fecha o FIT e o log, desmonta
+    ARM->>USB: cartão fora
+    USB->>PC: disco no barramento
+    Note over PC,USB: o ciclista ejeta o disco e tira o cabo
+    SYS->>USB: estado Ligado
+    SYS->>ARM: estado Ligado
+    SYS->>MOD: estado Ligado, pedal novo
+    ARM->>MOD: cartão de volta, nova leitura
+    MOD->>MOD: lê de novo os segmentos
+```
 
 ## Comunicação
 
@@ -493,7 +585,7 @@ O que o legacy usa e o que o `sdk-ant` oferece estão em [07](07-radio-ant-ble.m
 | `ls027` | driver próprio e LVGL, para a Sharp da lista de compras e para o JDI no mesmo conector |
 | BME280, FXOS8700, STC3100 | BMP585, BMI270 e MMC5633NJL, MAX17262 e nPM1300 |
 | `power_scheduler` pelo STC3100 | máquina de sistema no serviço de energia, ship mode do nPM1300 |
-| `neopixel` (WS2812) | `pwm-leds` com o LED RGB |
+| `neopixel` (WS2812) | `pwm-leds` com o LED RGB, no serviço de [sinais](#sinais) |
 | `user_settings` | ZMS, sem mudança |
 | `boucle`, `attitude`, segmentos, zonas | sem mudança de algoritmo; recebem eventos em vez de chamadas |
 
@@ -501,7 +593,7 @@ O que o legacy usa e o que o `sdk-ant` oferece estão em [07](07-radio-ant-ble.m
 
 ```mermaid
 flowchart LR
-    A["1 · base no nRF54LM20 DK<br/>zbus, SMF, threads, watchdog"] --> B["2 · energia<br/>placas de avaliação do nPM1300 e do AEM10900"]
+    A["1 · base no nRF54LM20 DK<br/>zbus, SMF, threads, watchdog"] --> B["2 · energia<br/>placas de avaliação do nPM1300 e do MAX17262"]
     B --> C["3 · GNSS por UBX<br/>placa de avaliação do M10N"]
     C --> D["4 · sensores"]
     D --> E["5 · armazenamento<br/>FatFs, formatos, lotes"]
@@ -518,6 +610,7 @@ Encaixa no roteiro de [10](10-status-do-port.md#roteiro): os passos 1 e 2 fecham
 |---|---|---|
 | Desligamento automático parado com fix | como o legacy (não desliga) ou pingar só em movimento | [Sistema e energia](#sistema-e-energia) |
 | Atividade e formato de exportação | log contínuo do legacy, ou atividade com início, pausa e fim e arquivo FIT ou GPX | [Gravação](#gravação) |
-| Saída do MSC | só com reset, como o legacy, ou ao desconectar o USB | [Sistema e energia](#sistema-e-energia) |
+
+**Decidida e implementada em 2026-12-10:** a **saída do MSC** é tirar o cabo, e o MSC só entra com ele ([Sistema e energia](#sistema-e-energia)); o legacy só saía por reset.
 
 **Decidida e implementada:** o **papel periférico** entra junto com o central. O `prj.conf:185-186` liga `CONFIG_BT_PERIPHERAL=y` e `CONFIG_BT_CENTRAL=y`, e o cliente de notificações do iPhone (`rf/ble_ancs_client.c`) só funciona com ele, assim como a atualização sem cabo pelo SMP. Não testado com nenhum celular ([17](17-dispositivos-ble-ant.md#limites-do-rádio)).

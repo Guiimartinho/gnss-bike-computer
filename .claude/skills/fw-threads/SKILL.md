@@ -7,7 +7,7 @@ description: Trabalhar com threads, interrupções, pilhas, prioridades e concor
 
 ## Mapa de execução
 
-Desde 2026-09-19 (`docs/05-arquitetura-zephyr.md`): um serviço por assunto, cada um com a sua thread, que dorme na sua caixa de entrada (uma `k_msgq` enchida por listeners do zbus) com espera máxima de 1 s. São **oito** serviços, iniciados nesta ordem por `zephyr_app/src/app/main.c:48-57`: `storage`, `usb`, `power`, `sensors`, `gnss`, `radio`, `model` e `ui`. O `usb` só entra com `CONFIG_USB_DEVICE_STACK_NEXT` (ligado nos dois alvos nRF54LM20A).
+Desde 2026-09-19 (`docs/05-arquitetura-zephyr.md`): um serviço por assunto, cada um com a sua thread, que dorme na sua caixa de entrada (uma `k_msgq` enchida por listeners do zbus) com espera máxima de 1 s. São **nove** serviços na placa do projeto (oito no DK, onde o de sinais compila vazio), iniciados nesta ordem por `zephyr_app/src/app/main.c:48-57`: `storage`, `usb`, `power`, `sensors`, `gnss`, `radio`, `model` e `ui`. O `usb` só entra com `CONFIG_USB_DEVICE_STACK_NEXT` (ligado nos dois alvos nRF54LM20A).
 
 | Contexto | Prioridade | Pilha | Acorda com | Pode |
 |---|---|---|---|---|
@@ -15,6 +15,7 @@ Desde 2026-09-19 (`docs/05-arquitetura-zephyr.md`): um serviço por assunto, cad
 | `model` | 5 | 4096 B | caixa de entrada, 1 s | escrever o modelo (é o único), Kalman, segmentos, zonas, máquina de modos, publicar `model_state` e `log_point` |
 | `gnss` | 6 | 2048 B | caixa de entrada | seguir o modo e o desligamento |
 | `radio` | 6 | 3072 B | caixa de entrada | subir ANT e BLE, atualizar o BAS |
+| `signal` | 6 | 1792 B | caixa de entrada, passo de 50 ms do LED, fim da nota | tocar o buzzer e acender o LED RGB (`annunciator.c`); só na placa do projeto |
 | `ui` | 7 | 6144 B | caixa de entrada, timer do LVGL, 1 s | a única que chama o LVGL e as funções `ui_*`; luz e COM |
 | `storage` | 8 | 3584 B | caixa de entrada | FatFs, log, segmentos, percursos |
 | `usb` | 8 | 2048 B | caixa de entrada, 1 s | pilha USB, serial dos comandos (`cmd_parser`) e disco do ciclista no modo MSC |

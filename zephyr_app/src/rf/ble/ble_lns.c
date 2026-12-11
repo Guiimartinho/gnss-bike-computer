@@ -1,221 +1,148 @@
 /**
  * @file ble_lns.c
- * @brief Location and Navigation Service implementation
+ * @brief The device's own position for a phone, over the Location and
+ *        Navigation Service
+ *
+ * The server side of the service; `model/lns_build.h` has the fields, the
+ * bits and the reasons. LN Feature is read; Location and Speed is notified
+ * once per epoch of the receiver, from the radio thread
+ * (`ble_lns_on_fix()`); Position Quality is built when it is read, in the
+ * Bluetooth receive thread, from the last epoch kept under a spinlock.
+ *
+ * Until 2026-12-10 the service had no LN Feature, which the specification
+ * makes mandatory; Position Quality was notifiable, which it excludes, had
+ * no read function, and flagged the satellites in view and the time to
+ * first fix where it sent the HDOP and the VDOP; and nothing called the
+ * function that sent the position.
+ *
+ * Not tested with a phone.
  */
 
+#include <errno.h>
 #include <zephyr/kernel.h>
 #include <zephyr/bluetooth/bluetooth.h>
 #include <zephyr/bluetooth/conn.h>
 #include <zephyr/bluetooth/uuid.h>
 #include <zephyr/bluetooth/gatt.h>
 #include <zephyr/logging/log.h>
-#include <string.h>
 
+#include "model/lns_build.h"
 #include "rf/ble_lns.h"
 
 LOG_MODULE_REGISTER(ble_lns, CONFIG_LOG_DEFAULT_LEVEL);
 
-/* ==========================================================================
- * Private Definitions
- * ========================================================================== */
+/** LN Feature, little endian, the same for the life of the device (LNS 1.0, 3.1.1) */
+static const uint8_t feature_le[4] = {
+    (uint8_t)(LNS_FEATURES & 0xFFUL),
+    (uint8_t)((LNS_FEATURES >> 8) & 0xFFUL),
+    (uint8_t)((LNS_FEATURES >> 16) & 0xFFUL),
+    (uint8_t)((LNS_FEATURES >> 24) & 0xFFUL),
+};
 
-/** LNS Location and Speed UUID */
-#define BT_UUID_LNS_LOC_SPEED_VAL   0x2A67U
+/** A client asked for Location and Speed (written by the receive thread) */
+static volatile bool loc_notify;
 
-/** LNS Position Quality UUID */
-#define BT_UUID_LNS_POS_QUAL_VAL    0x2A69U
+/** The last epoch of the receiver, for Position Quality */
+static struct k_spinlock last_lock;
+static struct app_gnss_fix last_fix;
+static bool have_last;
 
-#define BT_UUID_LNS             BT_UUID_DECLARE_16(BT_UUID_LNS_VAL)
-#define BT_UUID_LNS_LOC_SPEED   BT_UUID_DECLARE_16(BT_UUID_LNS_LOC_SPEED_VAL)
-#define BT_UUID_LNS_POS_QUAL    BT_UUID_DECLARE_16(BT_UUID_LNS_POS_QUAL_VAL)
-
-/* ==========================================================================
- * Private Variables
- * ========================================================================== */
-
-/** Location notifications enabled */
-static volatile bool loc_notifications_enabled;
-
-/** Position quality notifications enabled */
-static volatile bool qual_notifications_enabled;
-
-/** Initialization flag */
 static bool is_initialized;
 
-/* ==========================================================================
- * GATT Callbacks
- * ========================================================================== */
-
-static void loc_ccc_cfg_changed(const struct bt_gatt_attr *attr, uint16_t value)
+static ssize_t read_feature(struct bt_conn *conn, const struct bt_gatt_attr *attr,
+                            void *buf, uint16_t len, uint16_t offset)
 {
-    loc_notifications_enabled = (value == BT_GATT_CCC_NOTIFY);
-    LOG_INF("LNS Location notifications %s",
-            loc_notifications_enabled ? "enabled" : "disabled");
+    return bt_gatt_attr_read(conn, attr, buf, len, offset, feature_le, sizeof(feature_le));
 }
 
-static void qual_ccc_cfg_changed(const struct bt_gatt_attr *attr, uint16_t value)
+static ssize_t read_quality(struct bt_conn *conn, const struct bt_gatt_attr *attr,
+                            void *buf, uint16_t len, uint16_t offset)
 {
-    qual_notifications_enabled = (value == BT_GATT_CCC_NOTIFY);
-    LOG_INF("LNS Quality notifications %s",
-            qual_notifications_enabled ? "enabled" : "disabled");
+    struct app_gnss_fix fix;
+    bool have;
+    k_spinlock_key_t key = k_spin_lock(&last_lock);
+
+    fix = last_fix;
+    have = have_last;
+    k_spin_unlock(&last_lock, key);
+
+    struct lns_quality q;
+    uint8_t value[LNS_QUALITY_MAX];
+
+    lns_quality_of_fix(have ? &fix : NULL, k_uptime_get_32(), &q);
+    uint16_t n = lns_build_quality(&q, value, sizeof(value));
+
+    return bt_gatt_attr_read(conn, attr, buf, len, offset, value, n);
 }
 
-/* ==========================================================================
- * GATT Service Definition
- * ========================================================================== */
+static void loc_ccc_changed(const struct bt_gatt_attr *attr, uint16_t value)
+{
+    ARG_UNUSED(attr);
+    loc_notify = (value == BT_GATT_CCC_NOTIFY);
+    LOG_INF("position for a client %s", loc_notify ? "on" : "off");
+}
 
 BT_GATT_SERVICE_DEFINE(lns_svc,
     BT_GATT_PRIMARY_SERVICE(BT_UUID_LNS),
-    BT_GATT_CHARACTERISTIC(BT_UUID_LNS_LOC_SPEED,
-                          BT_GATT_CHRC_NOTIFY,
-                          BT_GATT_PERM_NONE,
-                          NULL, NULL, NULL),
-    BT_GATT_CCC(loc_ccc_cfg_changed,
-                BT_GATT_PERM_READ | BT_GATT_PERM_WRITE),
-    BT_GATT_CHARACTERISTIC(BT_UUID_LNS_POS_QUAL,
-                          BT_GATT_CHRC_READ | BT_GATT_CHRC_NOTIFY,
-                          BT_GATT_PERM_READ,
-                          NULL, NULL, NULL),
-    BT_GATT_CCC(qual_ccc_cfg_changed,
-                BT_GATT_PERM_READ | BT_GATT_PERM_WRITE),
+    BT_GATT_CHARACTERISTIC(BT_UUID_GATT_LNF, BT_GATT_CHRC_READ, BT_GATT_PERM_READ,
+                           read_feature, NULL, NULL),
+    BT_GATT_CHARACTERISTIC(BT_UUID_GATT_LOC_SPD, BT_GATT_CHRC_NOTIFY, BT_GATT_PERM_NONE,
+                           NULL, NULL, NULL),
+    BT_GATT_CCC(loc_ccc_changed, BT_GATT_PERM_READ | BT_GATT_PERM_WRITE),
+    BT_GATT_CHARACTERISTIC(BT_UUID_GATT_PQ, BT_GATT_CHRC_READ, BT_GATT_PERM_READ,
+                           read_quality, NULL, NULL),
 );
 
-/* ==========================================================================
- * Public Functions
- * ========================================================================== */
+/** The value of Location and Speed in the table above, checked at the start */
+#define LNS_ATTR_LOC_SPEED  4U
 
 app_err_t ble_lns_init(void)
 {
     if (is_initialized) {
         return APP_ERR_ALREADY_INIT;
     }
-
-    loc_notifications_enabled = false;
-    qual_notifications_enabled = false;
-    is_initialized = true;
-
-    LOG_INF("LNS initialized");
-    return APP_OK;
-}
-
-app_err_t ble_lns_update_location(const loc_data_t *loc)
-{
-    if (!is_initialized) {
-        return APP_ERR_NOT_INIT;
-    }
-
-    if (loc == NULL) {
+    if (bt_uuid_cmp(lns_svc.attrs[LNS_ATTR_LOC_SPEED].uuid, BT_UUID_GATT_LOC_SPD) != 0) {
+        LOG_ERR("the table of the service moved: no position for a client");
         return APP_ERR_INVALID_PARAM;
     }
 
-    if (!loc_notifications_enabled) {
-        return APP_OK;  /* No subscribers */
-    }
-
-    /*
-     * Location and Speed characteristic format:
-     * - Flags (2 bytes)
-     * - Instantaneous Speed (2 bytes, 0.01 m/s)
-     * - Total Distance (3 bytes, meters)
-     * - Latitude (4 bytes, 1e-7 degrees)
-     * - Longitude (4 bytes, 1e-7 degrees)
-     * - Elevation (3 bytes, 0.01 meters)
-     * - Heading (2 bytes, 0.01 degrees)
-     */
-
-    uint8_t data[20];
-    uint16_t offset = 0U;
-
-    /* Flags: Speed, Location, Elevation, Heading present */
-    uint16_t flags = LNS_FLAG_SPEED_PRESENT |
-                     LNS_FLAG_LOCATION_PRESENT |
-                     LNS_FLAG_ELEVATION_PRESENT |
-                     LNS_FLAG_HEADING_PRESENT;
-
-    data[offset++] = (uint8_t)(flags & 0xFFU);
-    data[offset++] = (uint8_t)((flags >> 8) & 0xFFU);
-
-    /* Speed in 0.01 m/s */
-    uint16_t speed_cms = (uint16_t)((loc->speed / 3.6f) * 100.0f);
-    data[offset++] = (uint8_t)(speed_cms & 0xFFU);
-    data[offset++] = (uint8_t)((speed_cms >> 8) & 0xFFU);
-
-    /* Latitude in 1e-7 degrees */
-    int32_t lat_int = (int32_t)(loc->lat * 10000000.0f);
-    data[offset++] = (uint8_t)(lat_int & 0xFFU);
-    data[offset++] = (uint8_t)((lat_int >> 8) & 0xFFU);
-    data[offset++] = (uint8_t)((lat_int >> 16) & 0xFFU);
-    data[offset++] = (uint8_t)((lat_int >> 24) & 0xFFU);
-
-    /* Longitude in 1e-7 degrees */
-    int32_t lon_int = (int32_t)(loc->lon * 10000000.0f);
-    data[offset++] = (uint8_t)(lon_int & 0xFFU);
-    data[offset++] = (uint8_t)((lon_int >> 8) & 0xFFU);
-    data[offset++] = (uint8_t)((lon_int >> 16) & 0xFFU);
-    data[offset++] = (uint8_t)((lon_int >> 24) & 0xFFU);
-
-    /* Elevation in 0.01 meters (24-bit signed) */
-    int32_t elev_cm = (int32_t)(loc->alt * 100.0f);
-    data[offset++] = (uint8_t)(elev_cm & 0xFFU);
-    data[offset++] = (uint8_t)((elev_cm >> 8) & 0xFFU);
-    data[offset++] = (uint8_t)((elev_cm >> 16) & 0xFFU);
-
-    /* Heading in 0.01 degrees */
-    uint16_t heading = (uint16_t)(loc->course * 100.0f);
-    data[offset++] = (uint8_t)(heading & 0xFFU);
-    data[offset++] = (uint8_t)((heading >> 8) & 0xFFU);
-
-    /* Get attribute and notify */
-    const struct bt_gatt_attr *attr = &lns_svc.attrs[2];
-
-    int err = bt_gatt_notify(NULL, attr, data, offset);
-    if (err < 0) {
-        LOG_ERR("LNS location notify failed: %d", err);
-        return APP_ERR_IO;
-    }
+    loc_notify = false;
+    is_initialized = true;
+    LOG_INF("LNS initialized, features 0x%08lx", (unsigned long)LNS_FEATURES);
 
     return APP_OK;
 }
 
-app_err_t ble_lns_update_quality(float hdop, float vdop, uint8_t satellites)
+void ble_lns_on_fix(const struct app_gnss_fix *fix)
 {
-    if (!is_initialized) {
-        return APP_ERR_NOT_INIT;
+    if (!is_initialized || !lns_fix_is_own(fix)) {
+        return;
     }
 
-    if (!qual_notifications_enabled) {
-        return APP_OK;
+    k_spinlock_key_t key = k_spin_lock(&last_lock);
+
+    last_fix = *fix;
+    have_last = true;
+    k_spin_unlock(&last_lock, key);
+
+    if (!loc_notify || !lns_fix_is_current(fix, k_uptime_get_32())) {
+        return;     /* nobody asked, or the epoch waited too long for this thread */
     }
 
-    /*
-     * Position Quality characteristic format:
-     * - Flags (2 bytes)
-     * - Number of Beacons in Solution (1 byte)
-     * - HDOP (1 byte, 0.2 resolution)
-     * - VDOP (1 byte, 0.2 resolution)
-     */
+    struct lns_location loc;
+    uint8_t value[LNS_LOCATION_MAX];
 
-    uint8_t data[5];
-    uint16_t flags = 0x0007U;  /* Beacons, HDOP, VDOP present */
+    lns_location_of_fix(fix, &loc);
+    uint16_t n = lns_build_location(&loc, value, sizeof(value));
+    int err = bt_gatt_notify(NULL, &lns_svc.attrs[LNS_ATTR_LOC_SPEED], value, n);
 
-    data[0] = (uint8_t)(flags & 0xFFU);
-    data[1] = (uint8_t)((flags >> 8) & 0xFFU);
-    data[2] = satellites;
-    data[3] = (uint8_t)(hdop * 5.0f);   /* 0.2 resolution */
-    data[4] = (uint8_t)(vdop * 5.0f);
-
-    const struct bt_gatt_attr *attr = &lns_svc.attrs[5];
-
-    int err = bt_gatt_notify(NULL, attr, data, sizeof(data));
-    if (err < 0) {
-        LOG_ERR("LNS quality notify failed: %d", err);
-        return APP_ERR_IO;
+    if ((err != 0) && (err != -ENOTCONN)) {
+        /* dropped, not kept for later: the data is time-sensitive (LNS 1.0, 3.6) */
+        LOG_DBG("position not sent (%d)", err);
     }
-
-    return APP_OK;
 }
 
 bool ble_lns_notifications_enabled(void)
 {
-    return loc_notifications_enabled;
+    return loc_notify;
 }

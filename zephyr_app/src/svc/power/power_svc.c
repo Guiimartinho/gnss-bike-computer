@@ -20,21 +20,24 @@
  * USB-C current of the source raises the VBUS limit, and charge.c turns
  * the charger registers into the charge state of the screens. The PMIC
  * events (VBUS in and out, charge done, charger error) arrive from its
- * work item as inbox messages and trigger a new reading.
+ * work item as inbox messages and trigger a new reading. The press and the
+ * release of the key on its SHPHLD, the centre key, arrive the same way:
+ * held 3 s it shuts the device down from any screen (power_key.c), and the
+ * power never goes while it is down, since a low SHPHLD wakes the nPM1300.
  *
- * With the AEM10900 (alias solar-charger, Zephyr charger API) it reads
- * whether the panel charges, its power and the charge threshold in force;
- * before the power goes it hands the AEM back to its pins (3.90 V).
+ * The solar harvester (alias solar-harvester, an ADP5091 set by its
+ * resistors) has no bus: solar.c finds the sun in the gauge, as current into
+ * the cell without VBUS, and the node gives where the harvester stops.
  */
 
 #include <string.h>
 
 #include <zephyr/device.h>
-#include <zephyr/drivers/charger.h>
 #include <zephyr/drivers/fuel_gauge.h>
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/drivers/mfd/npm13xx.h>
 #include <zephyr/drivers/regulator.h>
+#include <zephyr/drivers/retained_mem.h>
 #include <zephyr/drivers/sensor.h>
 #include <zephyr/drivers/sensor/npm13xx_charger.h>
 #include <zephyr/kernel.h>
@@ -45,9 +48,10 @@
 
 #include "app/app_channels.h"
 #include "app/app_svc.h"
-#include "drivers/charger/aem10900.h"
 #include "svc/battery.h"
 #include "svc/charge.h"
+#include "svc/power_key.h"
+#include "svc/solar.h"
 #include "svc/sys_fsm.h"
 
 LOG_MODULE_REGISTER(power_svc, CONFIG_LOG_DEFAULT_LEVEL);
@@ -56,7 +60,9 @@ LOG_MODULE_REGISTER(power_svc, CONFIG_LOG_DEFAULT_LEVEL);
  * The critical battery runs the system machine from the gauge reading into a
  * zbus publication with a log (about 1.1 KB measured with CONFIG_STACK_USAGE);
  * the gauge read over I2C takes about 0.3 KB and the power-off flushes the
- * log with LOG_PANIC (about 0.75 KB).
+ * log with LOG_PANIC (about 0.75 KB). The power key read before the cut
+ * (I2C through RTIO, and a log) stays near 0.8 KB with its callers
+ * (measured 2026-12-10).
  */
 #define POWER_STACK_SIZE        3072
 #define POWER_INBOX_LEN         16
@@ -91,11 +97,12 @@ static const struct device *const charger = DEVICE_DT_GET(CHARGER_NODE);
 #define POWER_HAS_PMIC          0
 #endif
 
-#define SOLAR_NODE              DT_ALIAS(solar_charger)
+#define SOLAR_NODE              DT_ALIAS(solar_harvester)
 
-#if DT_NODE_HAS_STATUS_OKAY(SOLAR_NODE) && defined(CONFIG_CHARGER)
+#if DT_NODE_HAS_STATUS_OKAY(SOLAR_NODE)
 #define POWER_HAS_SOLAR         1
-static const struct device *const solar = DEVICE_DT_GET(SOLAR_NODE);
+/** Where the harvester stops charging the cell: its resistors, not the MCU */
+#define SOLAR_TERM_MV           (DT_PROP(SOLAR_NODE, term_microvolt) / 1000)
 #else
 #define POWER_HAS_SOLAR         0
 #endif
@@ -103,8 +110,37 @@ static const struct device *const solar = DEVICE_DT_GET(SOLAR_NODE);
 /* nPM1300 datasheet 6.2.14: charger block, NTC comparator status */
 #define NPM1300_CHARGER_BASE    0x03U
 #define NPM1300_NTCSTATUS       0x32U
-/* VBUSINSTATUS.VBUSINPRESENT */
+/* nPM1300 datasheet 6.1.8.6: VBUSIN block, VBUSINSTATUS.VBUSINPRESENT */
+#define NPM1300_VBUSIN_BASE     0x02U
+#define NPM1300_VBUSINSTATUS    0x07U
 #define NPM1300_VBUS_PRESENT    0x01U
+/* nPM1300 datasheet 7.4.2: SHIP block, SHPHLDSTATUS bit 0 high with the key up */
+#define NPM1300_SHIP_BASE       0x0BU
+#define NPM1300_SHPHLDSTATUS    0x05U
+#define NPM1300_SHPHLD_HIGH     0x01U
+/** The events of the key on SHPHLD */
+#define PMIC_KEY_EVENTS \
+    (BIT(NPM13XX_EVENT_SHIPHOLD_PRESS) | BIT(NPM13XX_EVENT_SHIPHOLD_RELEASE))
+
+/** The centre key, armed to wake the MCU from System OFF */
+#define POWER_KEY_NODE          DT_ALIAS(power_key)
+/** One retained byte that survives System OFF (a GPREGRET) */
+#define POWER_FLAGS_NODE        DT_ALIAS(power_flags)
+
+#if DT_NODE_HAS_STATUS_OKAY(POWER_FLAGS_NODE) && defined(CONFIG_RETAINED_MEM)
+#define POWER_HAS_FLAGS         1
+static const struct device *const flags = DEVICE_DT_GET(POWER_FLAGS_NODE);
+#else
+#define POWER_HAS_FLAGS         0
+#endif
+/** In the retained byte: the device went to System OFF with the cable in */
+#define POWER_FLAG_CHARGING_OFF 0xC5U
+/** Busy wait after the ship mode asked at boot, with the MCU drawing its full current */
+#define POWER_SHIP_WAIT_US      100000U
+/** How often power_off() looks at the key while it waits for it to come up */
+#define POWER_KEY_POLL_MS       20U
+/** Longest wait for the key to come up: at 10 s held the nPM1300 power-cycles anyway */
+#define POWER_KEY_UP_WAIT_MS    10000U
 
 enum power_msg_kind {
     PM_CMD = 0,
@@ -113,7 +149,7 @@ enum power_msg_kind {
     PM_TRAINER,
     PM_MODE,
     PM_READY,
-    PM_PMIC                     /**< arg: the event bit of the nPM1300 */
+    PM_PMIC                     /**< arg: the event bits of the nPM1300 */
 };
 
 struct power_msg {
@@ -153,6 +189,7 @@ static void power_listener(const struct zbus_channel *chan)
             return;
         }
         msg.kind = PM_FIX;
+        msg.arg = fix->sim ? 1 : 0;
     } else if (chan == &chan_ext_sensor) {
         const struct app_ext_sensor *ext = zbus_chan_const_msg(chan);
 
@@ -187,34 +224,143 @@ static void publish_state(enum app_sys_state state, void *user)
     (void)app_publish(&chan_system_state, &s);
 }
 
-static void solar_to_pins(void);
+/** The power key on SHPHLD (power_key.c) */
+static power_key_t key;
+/** Watchdog channel of the thread, fed while power_off() waits for the key */
+static int power_wdt = -1;
+
+#if POWER_HAS_PMIC
+/** Whether the key on SHPHLD is down now; a failed read counts as up */
+static bool key_down(void)
+{
+    uint8_t st = NPM1300_SHPHLD_HIGH;
+
+    if (!device_is_ready(pmic) ||
+        (mfd_npm13xx_reg_read(pmic, NPM1300_SHIP_BASE, NPM1300_SHPHLDSTATUS, &st) != 0)) {
+        return false;
+    }
+    return (st & NPM1300_SHPHLD_HIGH) == 0U;
+}
+
+/**
+ * A low SHPHLD brings the nPM1300 out of ship mode after 96 ms (datasheet
+ * 7.4.1, tshipToActive, the reset value the driver keeps): entered with the
+ * key still down, the device would come back at once. Wait for the key to
+ * come up, feeding the watchdog, no longer than the nPM1300 takes to
+ * power-cycle by itself on a held key (tRESETBUT, long-press reset on by
+ * default).
+ */
+static void wait_key_up(void)
+{
+    uint32_t start = k_uptime_get_32();
+
+    if (!key_down()) {
+        return;
+    }
+    LOG_INF("waiting for the power key to come up");
+    while (key_down() && ((k_uptime_get_32() - start) < POWER_KEY_UP_WAIT_MS)) {
+        app_wdt_feed(power_wdt);
+        k_msleep(POWER_KEY_POLL_MS);
+    }
+}
+
+/** The cable now, from the nPM1300; without an answer, the value given */
+static bool vbus_now(bool unknown)
+{
+    uint8_t st;
+
+    if (!device_is_ready(pmic) ||
+        (mfd_npm13xx_reg_read(pmic, NPM1300_VBUSIN_BASE, NPM1300_VBUSINSTATUS, &st) != 0)) {
+        return unknown;
+    }
+    return (st & NPM1300_VBUS_PRESENT) != 0U;
+}
+#else
+/* no nPM1300: no key on SHPHLD, nothing to wait for, no cable to read */
+static bool key_down(void)
+{
+    return false;
+}
+
+static void wait_key_up(void)
+{
+}
+
+static bool vbus_now(bool unknown)
+{
+    return unknown;
+}
+#endif
+
+/**
+ * Ship mode: everything down but the backup rails; returns only if the
+ * power stays (refused, or a DK whose nPM1300 does not feed the MCU). No
+ * LOG_PANIC here: the boot check goes on running when it returns.
+ */
+static int ship_mode(void)
+{
+#if DT_NODE_HAS_STATUS(PMIC_REGULATORS, okay)
+    const struct device *regs = DEVICE_DT_GET(PMIC_REGULATORS);
+
+    if (device_is_ready(regs)) {
+        return regulator_parent_ship_mode(regs);
+    }
+#endif
+    return -ENODEV;
+}
+
+#if DT_NODE_HAS_STATUS_OKAY(POWER_KEY_NODE)
+static const struct gpio_dt_spec wake_key = GPIO_DT_SPEC_GET(POWER_KEY_NODE, gpios);
+
+/**
+ * In System OFF only a pin with SENSE wakes the MCU (nRF54LM20A datasheet
+ * 5.2), and the edge interrupt of gpio-keys runs on GPIOTE, which is off
+ * there. A level interrupt arms the SENSE of the key, which wait_key_up()
+ * has left up, as the pin must be before the SENSE is set.
+ */
+static void arm_key_wake(void)
+{
+    if (!gpio_is_ready_dt(&wake_key) ||
+        (gpio_pin_interrupt_configure_dt(&wake_key, GPIO_INT_LEVEL_ACTIVE) != 0)) {
+        LOG_WRN("the power key will not wake the device");
+    }
+}
+#else
+static void arm_key_wake(void)
+{
+}
+#endif
 
 /**
  * Cut the power. Ship mode takes everything down but the backup rails
  * (docs/14, Estados de energia); the nPM1300 refuses it with VBUS, and then
- * the MCU sleeps in System OFF (docs/16: CarregandoDesligado).
+ * the MCU sleeps in System OFF (docs/16: CarregandoDesligado), from which
+ * the key and the cable going away wake it. Never with the power key down:
+ * it would wake the device again.
  */
 static void power_off(bool vbus, void *user)
 {
     ARG_UNUSED(user);
 
-    solar_to_pins();
-
-#if DT_NODE_HAS_STATUS(PMIC_REGULATORS, okay)
+    wait_key_up();
+    /* the reading of the machine may be old: the cable now decides */
+    vbus = vbus_now(vbus);
     if (!vbus) {
-        const struct device *regs = DEVICE_DT_GET(PMIC_REGULATORS);
+        LOG_INF("ship mode");
+        LOG_PANIC();
+        int err = ship_mode();
 
-        if (device_is_ready(regs)) {
-            LOG_INF("ship mode");
-            LOG_PANIC();
-            int err = regulator_parent_ship_mode(regs);
-
-            LOG_ERR("ship mode refused: %d", err);
-        }
+        LOG_WRN("ship mode did not cut the power (%d): System OFF", err);
     }
-#else
-    ARG_UNUSED(vbus);
+#if POWER_HAS_FLAGS
+    if (vbus && device_is_ready(flags)) {
+        /* the next boot tells the cable going away from the key (power_svc_boot_check) */
+        const uint8_t mark = POWER_FLAG_CHARGING_OFF;
+
+        (void)retained_mem_write(flags, 0, &mark, 1U);
+    }
 #endif
+    arm_key_wake();
     LOG_INF("System OFF");
     LOG_PANIC();
     sys_poweroff();
@@ -254,10 +400,10 @@ static void on_battery_event(battery_event_t ev)
 {
     if (ev == BATTERY_EV_LOW) {
         LOG_WRN("battery low: %u %%", status.pct);
-        app_notify("Bateria", "Carga baixa", "10%", false, 0U);
+        app_notify("Bateria", "Carga baixa", "10%", false, 0U, APP_SIG_WARN);
     } else if (ev == BATTERY_EV_CRITICAL) {
         LOG_WRN("battery at its end");
-        app_notify("Bateria", "No fim: desligando", "0%", false, 0U);
+        app_notify("Bateria", "No fim: desligando", "0%", false, 0U, APP_SIG_WARN);
         sys_fsm_event(&fsm, SYS_EV_BATT_CRITICAL, 0);
     } else {
         /* nothing to say */
@@ -265,17 +411,21 @@ static void on_battery_event(battery_event_t ev)
 }
 
 static charge_state_t charge = CHARGE_BATTERY;
-/** The last readings of both chargers */
+/** The last readings of the USB charger and of the sun */
 static charge_inputs_t charge_in;
+/** The sun in the gauge readings (solar.c) */
+static solar_t solar;
+/** Average current of the last gauge reading, uA, positive into the cell */
+static int32_t gauge_ua;
 
 static void on_charge_change(charge_state_t now)
 {
     if (now == CHARGE_THERMAL_PAUSE) {
         LOG_WRN("charging paused: cell or die temperature");
-        app_notify("Carga", "Pausada: temperatura", NULL, false, 0U);
+        app_notify("Carga", "Pausada: temperatura", NULL, false, 0U, APP_SIG_WARN);
     } else if (now == CHARGE_FAULT) {
         LOG_ERR("charger error");
-        app_notify("Carga", "Erro no carregador", NULL, false, 0U);
+        app_notify("Carga", "Erro no carregador", NULL, false, 0U, APP_SIG_WARN);
     } else {
         LOG_INF("charge state %u", (unsigned int)now);
     }
@@ -359,9 +509,24 @@ static void pmic_init(void)
     }
     gpio_init_callback(&pmic_cb, pmic_event,
                        BIT(NPM13XX_EVENT_VBUS_DETECTED) | BIT(NPM13XX_EVENT_VBUS_REMOVED) |
-                           BIT(NPM13XX_EVENT_CHG_COMPLETED) | BIT(NPM13XX_EVENT_CHG_ERROR));
+                           BIT(NPM13XX_EVENT_CHG_COMPLETED) | BIT(NPM13XX_EVENT_CHG_ERROR) |
+                           PMIC_KEY_EVENTS);
     if (mfd_npm13xx_add_callback(pmic, &pmic_cb) != 0) {
         LOG_WRN("nPM1300 events not enabled");
+    }
+    /* a key down now is the one that turned the device on: it does not count */
+    power_key_init(&key, key_down());
+}
+
+/** Events of the nPM1300: the power key, then the charger */
+static void pmic_events(uint32_t events)
+{
+    if ((events & PMIC_KEY_EVENTS) != 0U) {
+        /* the pin as it is now: a press and a release in one batch end with the key up */
+        power_key_set(&key, key_down(), k_uptime_get_32());
+    }
+    if ((events & ~PMIC_KEY_EVENTS) != 0U) {
+        read_charger();
     }
 }
 #else
@@ -373,43 +538,31 @@ static void read_charger(void)
 static void pmic_init(void)
 {
     LOG_INF("no nPM1300 (aliases pmic, pmic-charger): no charger readings");
+    power_key_init(&key, false);
+}
+
+static void pmic_events(uint32_t events)
+{
+    ARG_UNUSED(events);
+    read_charger();
 }
 #endif
 
-/** Whether the panel charges, its power and the threshold in force */
+/** The sun from the last gauge reading: current into the cell without VBUS */
 static void read_solar(void)
 {
 #if POWER_HAS_SOLAR
-    union charger_propval val;
+    solar_reading_t r = {
+        .gauge = status.gauge,
+        .vbus = status.vbus,
+        .avg_ua = gauge_ua,
+        .mv = status.mv,
+    };
 
-    if (!device_is_ready(solar) || (charger_get_prop(solar, CHARGER_PROP_STATUS, &val) != 0)) {
-        charge_in.solar = false;
-        status.solar_mw = 0U;
-        update_charge();
-        return;
-    }
-    charge_in.solar = (val.status == CHARGER_STATUS_CHARGING);
-    if (charger_get_prop(solar, (charger_prop_t)AEM10900_PROP_POWER_UW, &val) == 0) {
-        status.solar_mw = (uint16_t)MIN(val.custom_uint / 1000U, (uint32_t)UINT16_MAX);
-    }
-    if (charger_get_prop(solar, CHARGER_PROP_CONSTANT_CHARGE_VOLTAGE_UV, &val) == 0) {
-        status.solar_limit_mv = (uint16_t)(val.const_charge_voltage_uv / 1000U);
-    }
+    charge_in.solar = solar_update(&solar, &r);
+    status.solar_mw = solar.mw;
+    status.solar_limit_mv = (uint16_t)SOLAR_TERM_MV;
     update_charge();
-#endif
-}
-
-/** Hand the solar charger back to its pins (3.90 V, long life) before the power goes */
-static void solar_to_pins(void)
-{
-#if POWER_HAS_SOLAR
-    if (device_is_ready(solar)) {
-        union charger_propval pins = {.custom_bool = true};
-
-        if (charger_set_prop(solar, (charger_prop_t)AEM10900_PROP_PIN_CONFIG, &pins) != 0) {
-            LOG_WRN("solar charger kept its I2C configuration");
-        }
-    }
 #endif
 }
 
@@ -442,16 +595,18 @@ static void read_gauge(void)
         return;
     }
     ma = vals[1].avg_current / 1000;
+    gauge_ua = vals[1].avg_current;
     status.gauge = true;
     status.mv = (uint16_t)CLAMP(vals[0].voltage / 1000, 0, UINT16_MAX);
     status.ma = (int16_t)CLAMP(ma, INT16_MIN, INT16_MAX);
     status.pct = vals[2].relative_state_of_charge;
     status.temp_c = celsius(vals[3].temperature);
-    /* hours left while discharging; unknown or charging shows nothing */
+    /* hours left while discharging (0 below one); charging or unknown has no estimate */
     if ((vals[4].runtime_to_empty == UINT32_MAX) || (vals[1].avg_current >= 0)) {
-        status.autonomy_h = 0U;
+        status.autonomy_h = APP_AUTONOMY_NONE;
     } else {
-        status.autonomy_h = (uint16_t)MIN(vals[4].runtime_to_empty / 60U, (uint32_t)UINT16_MAX);
+        status.autonomy_h = (uint16_t)MIN(vals[4].runtime_to_empty / 60U,
+                                          (uint32_t)APP_AUTONOMY_NONE - 1U);
     }
     reading.pct = status.pct;
     reading.avg_ua = vals[1].avg_current;
@@ -474,20 +629,25 @@ static void power_thread(void *p1, void *p2, void *p3)
 
     sys_fsm_init(&fsm, &fsm_ops, POWER_ACK_MASK);
     battery_init(&battery);
+    solar_init(&solar);
     (void)memset(&status, 0, sizeof(status));
+    status.autonomy_h = APP_AUTONOMY_NONE;
     if (gauge == NULL) {
         LOG_INF("no fuel gauge (alias fuel-gauge0): no battery readings");
     }
     pmic_init();
     read_charger();
-    read_solar();
     read_gauge();
+    read_solar();
     publish_status();
 
-    int wdt = app_wdt_add("power");
+    power_wdt = app_wdt_add("power");
 
     for (;;) {
-        if (app_inbox_get(&power_inbox, &msg, wdt, APP_SVC_TICK_MS) == 0) {
+        /* a key held down shortens the wait to the moment it is due */
+        uint32_t wait_ms = MIN(APP_SVC_TICK_MS, power_key_wait_ms(&key, k_uptime_get_32()));
+
+        if (app_inbox_get(&power_inbox, &msg, power_wdt, wait_ms) == 0) {
             switch (msg.kind) {
             case PM_CMD:
                 sys_fsm_event(&fsm, SYS_EV_CMD, msg.arg);
@@ -496,7 +656,7 @@ static void power_thread(void *p1, void *p2, void *p3)
                 sys_fsm_event(&fsm, SYS_EV_ACK, msg.arg);
                 break;
             case PM_FIX:
-                sys_fsm_event(&fsm, SYS_EV_FIX, 0);
+                sys_fsm_event(&fsm, SYS_EV_FIX, msg.arg);
                 break;
             case PM_TRAINER:
                 sys_fsm_event(&fsm, SYS_EV_TRAINER, 0);
@@ -508,7 +668,7 @@ static void power_thread(void *p1, void *p2, void *p3)
                 sys_fsm_event(&fsm, SYS_EV_READY, 0);
                 break;
             case PM_PMIC:
-                read_charger();
+                pmic_events((uint32_t)msg.arg);
                 break;
             default:
                 break;
@@ -516,10 +676,17 @@ static void power_thread(void *p1, void *p2, void *p3)
         } else {
             sys_fsm_event(&fsm, SYS_EV_TICK, 0);
         }
+        if (power_key_wait_ms(&key, k_uptime_get_32()) == 0U) {
+            /* the hold has run its time: a lost release event must not shut it down */
+            power_key_set(&key, key_down(), k_uptime_get_32());
+        }
+        if (power_key_due(&key, k_uptime_get_32())) {
+            sys_fsm_event(&fsm, SYS_EV_POWER_KEY, 0);
+        }
         if ((k_uptime_get_32() - last_gauge_ms) >= POWER_GAUGE_PERIOD_MS) {
             read_charger();
-            read_solar();
             read_gauge();
+            read_solar();
             last_gauge_ms = k_uptime_get_32();
         }
         if (status_changed() ||
@@ -544,4 +711,27 @@ void power_svc_ready(void)
     struct power_msg msg = {.kind = PM_READY};
 
     app_inbox_put(&power_inbox, &msg, "power");
+}
+
+void power_svc_boot_check(void)
+{
+#if POWER_HAS_FLAGS
+    uint8_t mark = 0U;
+
+    if (!device_is_ready(flags) || (retained_mem_read(flags, 0, &mark, 1U) != 0)) {
+        return;
+    }
+    (void)retained_mem_clear(flags);
+    /* an unknown cable counts as in: better on than off by mistake */
+    if (power_key_stays_off(mark == POWER_FLAG_CHARGING_OFF, vbus_now(true), key_down())) {
+        LOG_INF("the cable went while the device was off: back to ship mode");
+        int err = ship_mode();
+
+        if (err == 0) {
+            /* the rails fall while the MCU does nothing, before any service writes */
+            k_busy_wait(POWER_SHIP_WAIT_US);
+        }
+        LOG_WRN("ship mode did not cut the power (%d): turning on", err);
+    }
+#endif
 }

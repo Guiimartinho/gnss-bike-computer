@@ -30,16 +30,21 @@
 #include "model/workout.h"
 #include "model_internal.h"
 
+/* the alert page reads one value per alert of the model (model/alerts.h) */
+BUILD_ASSERT(UI_ALERTS <= (unsigned int)ALERT_COUNT, "the alert page shows more alerts than the model has");
+
 uint32_t model_time_of_day(const struct model_ctx *ctx)
 {
-    if (!ctx->have_fix_msg || !ctx->fix.time_valid) {
+    if (!ctx->rx_time) {
         return UI_TIME_UNKNOWN;
     }
-    /* seconds of the day at the epoch, plus the time since it came */
-    uint32_t s = ((uint32_t)ctx->fix.hour * 3600U) + ((uint32_t)ctx->fix.minute * 60U) +
-                 (ctx->fix.millisecond / 1000U);
+    /*
+     * Seconds of the day at the last time of the receiver, plus the time
+     * since it came. It used to read the last position instead, and one of
+     * the phone or of the PC, which carry no time, blanked the clock.
+     */
+    uint32_t s = ctx->rx_date.secj + ((k_uptime_get_32() - ctx->rx_date.timestamp) / 1000U);
 
-    s += (k_uptime_get_32() - ctx->fix.uptime_ms) / 1000U;
     return s % 86400U;
 }
 
@@ -55,6 +60,12 @@ static ui_gnss_mode_t gnss_mode(uint8_t mode)
     default:
         return UI_GNSS_MODE_BACKUP;
     }
+}
+
+/** The last position the model took, from any source, if it is recent */
+static bool pos_recent(const struct model_ctx *ctx, uint32_t now)
+{
+    return ctx->have_pos && ((now - ctx->pos.uptime_ms) <= POS_MAX_AGE_MS);
 }
 
 static void fill_status(const struct model_ctx *ctx, ui_model_t *m, uint32_t now)
@@ -77,9 +88,16 @@ static void fill_status(const struct model_ctx *ctx, ui_model_t *m, uint32_t now
             }
         }
     }
-    /* the legacy logs every location in CRS and PRC: recording while they come */
-    s->recording = recent && ((ctx->mode == APP_MODE_ID_CRS) || (ctx->mode == APP_MODE_ID_PRC) ||
-                              (ctx->mode == APP_MODE_ID_DBG));
+    /*
+     * The legacy logs every location in CRS and PRC, the phone's included,
+     * and the PC's in ZWIFT, whose loop is the same
+     * (`legacy/source/model/BoucleZwift.h:38-40`): recording while they come.
+     */
+    s->recording = pos_recent(ctx, now) &&
+                   ((ctx->mode == APP_MODE_ID_CRS) || (ctx->mode == APP_MODE_ID_PRC) ||
+                    (ctx->mode == APP_MODE_ID_DBG) || (ctx->mode == APP_MODE_ID_ZWIFT));
+    /* what turns the ride pages into the GNSS screen (`ui_core.c`) */
+    s->pos_age_ms = loc_arbiter_last_age(&ctx->arb, now);
     s->paused = !ctx->act.running;
     s->charge = (ui_charge_t)ctx->power.charge;
     s->batt_pct = ctx->power.gauge ? ctx->power.pct : 0U;
@@ -395,6 +413,7 @@ static void fill_energy(const struct model_ctx *ctx, ui_model_t *m)
 {
     ui_energy_t *e = &m->energy;
 
+    e->gauge = ctx->power.gauge;
     e->mv = ctx->power.mv;
     e->ma = ctx->power.ma;
     e->pct = ctx->power.pct;
@@ -402,8 +421,11 @@ static void fill_energy(const struct model_ctx *ctx, ui_model_t *m)
     e->solar_mw = ctx->power.solar_mw;
     e->solar_limit_mv = ctx->power.solar_limit_mv;
     e->temp_c = ctx->power.temp_c;
+    /* the same value for no estimate on both sides (BUILD_ASSERT below) */
     e->autonomy_h = ctx->power.autonomy_h;
 }
+
+BUILD_ASSERT(UI_AUTONOMY_NONE == APP_AUTONOMY_NONE, "no estimate means the same on both sides");
 
 static void sensor_value(const struct model_ctx *ctx, uint8_t kind, char *buf, size_t size)
 {
@@ -496,7 +518,7 @@ static void fill_settings(const struct model_ctx *ctx, ui_model_t *m)
      * receiver of the board actually does (docs/16, GNSS) */
     m->settings.gnss_leap = (ctx->fix.mode == (uint8_t)APP_GNSS_MODE_LEAP);
     m->settings.light_auto = true;     /* the ui service puts its preference over it */
-    m->settings.solar_limit_mv = ctx->power.solar_limit_mv;
+    m->settings.sound = true;          /* and this one */
 
     m->routes.n = (ctx->storage.nroutes < UI_ROUTE_LIST_MAX) ? ctx->storage.nroutes
                                                              : UI_ROUTE_LIST_MAX;
@@ -512,10 +534,10 @@ static void fill_settings(const struct model_ctx *ctx, ui_model_t *m)
         m->workouts.name[i][UI_NAME_LEN - 1U] = '\0';
     }
     /* what the rider asked to be told about (model/alerts.h) */
-    for (uint8_t i = 0U; (i < UI_ALERTS) && (i < ALERT_COUNT); i++) {
+    for (uint8_t i = 0U; i < UI_ALERTS; i++) {
         m->alerts.value[i] = alerts_get(&ctx->alerts, (enum alert_id)i).value;
     }
-    m->debug.seg_loaded = (ctx->storage.segments > 255U) ? 255U : (uint8_t)ctx->storage.segments;
+    m->debug.seg_loaded = (ctx->seg_count > 255U) ? 255U : (uint8_t)ctx->seg_count;
     (void)snprintf(m->debug.version, sizeof(m->debug.version), "%u.%u.%u",
                    (unsigned int)APP_VERSION_MAJOR, (unsigned int)APP_VERSION_MINOR,
                    (unsigned int)APP_VERSION_PATCH);
@@ -528,14 +550,17 @@ static void fill_settings(const struct model_ctx *ctx, ui_model_t *m)
  */
 #define UI_MAP_ASPECT_PM    2243U
 
-/** Where the rider is, or NULL while there is no position */
-static bool rider_position(const struct model_ctx *ctx, float *lat, float *lon)
+/**
+ * Where the rider is: the last position the model took, from any source,
+ * for as long as it is recent; false while there is none
+ */
+static bool rider_position(const struct model_ctx *ctx, uint32_t now, float *lat, float *lon)
 {
-    if (!ctx->have_fix_msg || !ctx->fix.fix) {
+    if (!pos_recent(ctx, now)) {
         return false;
     }
-    *lat = (float)((double)ctx->fix.lat_e7 * 1e-7);
-    *lon = (float)((double)ctx->fix.lon_e7 * 1e-7);
+    *lat = (float)((double)ctx->pos.lat_e7 * 1e-7);
+    *lon = (float)((double)ctx->pos.lon_e7 * 1e-7);
 
     return true;
 }
@@ -553,13 +578,13 @@ static ui_pt_t to_ui(struct map_point p)
  * The legacy draws the segments the rider is on or coming to
  * (`Vue::afficheSegment()`), each in its own window centred on the rider.
  */
-static void fill_segments(const struct model_ctx *ctx, ui_model_t *m)
+static void fill_segments(const struct model_ctx *ctx, ui_model_t *m, uint32_t now)
 {
     float lat;
     float lon;
 
     m->nseg = 0U;
-    if (!rider_position(ctx, &lat, &lon)) {
+    if (!rider_position(ctx, now, &lat, &lon)) {
         return;
     }
 
@@ -599,7 +624,7 @@ static void fill_segments(const struct model_ctx *ctx, ui_model_t *m)
 
         out->rider.x = 500;
         out->rider.y = 500;
-        out->course_deg = ctx->fix.fix ? (int16_t)(ctx->fix.course_mdeg / 1000) : UI_ANGLE_UNKNOWN;
+        out->course_deg = (int16_t)(ctx->pos.course_mdeg / 1000);
         m->nseg++;
     }
 }
@@ -642,7 +667,7 @@ static void fill_profile(const struct model_ctx *ctx, ui_model_t *m)
     m->profile.remain_km = m->route.remain_km;
 }
 
-static void fill_route(const struct model_ctx *ctx, ui_model_t *m)
+static void fill_route(const struct model_ctx *ctx, ui_model_t *m, uint32_t now)
 {
     uint16_t span = map_span_m(ctx->zoom);
     uint16_t bar_pm = 0U;
@@ -654,7 +679,7 @@ static void fill_route(const struct model_ctx *ctx, ui_model_t *m)
     float lat;
     float lon;
 
-    if (!parcours_is_loaded() || !rider_position(ctx, &lat, &lon)) {
+    if (!parcours_is_loaded() || !rider_position(ctx, now, &lat, &lon)) {
         return;
     }
 
@@ -683,7 +708,7 @@ static void fill_route(const struct model_ctx *ctx, ui_model_t *m)
     }
     m->route.rider.x = 500;
     m->route.rider.y = 500;
-    m->route.course_deg = (int16_t)(ctx->fix.course_mdeg / 1000);
+    m->route.course_deg = (int16_t)(ctx->pos.course_mdeg / 1000);
 }
 
 void model_ui_fill(const struct model_ctx *ctx, ui_model_t *m)
@@ -705,7 +730,7 @@ void model_ui_fill(const struct model_ctx *ctx, ui_model_t *m)
     fill_sensors(ctx, m);
     fill_nav(ctx, m);
     fill_settings(ctx, m);
-    fill_segments(ctx, m);
-    fill_route(ctx, m);
+    fill_segments(ctx, m, now);
+    fill_route(ctx, m, now);
     fill_profile(ctx, m);
 }

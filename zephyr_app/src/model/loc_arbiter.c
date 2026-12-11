@@ -36,6 +36,39 @@ uint32_t loc_arbiter_age(const struct loc_arbiter *a, enum loc_arb_src src, uint
     return now_ms - a->seen_ms[src];
 }
 
+void loc_arbiter_receiver(struct loc_arbiter *a, bool fix, uint32_t now_ms)
+{
+    if (a == NULL) {
+        return;
+    }
+
+    a->rx_ms = now_ms;
+    a->rx_fix = fix;
+    if (fix) {
+        loc_arbiter_feed(a, LOC_ARB_GPS, now_ms);
+    }
+}
+
+bool loc_arbiter_rx_fix(const struct loc_arbiter *a, uint32_t now_ms)
+{
+    return (a != NULL) && a->rx_fix && ((now_ms - a->rx_ms) <= LOC_ARB_RX_FIX_MS);
+}
+
+uint32_t loc_arbiter_last_age(const struct loc_arbiter *a, uint32_t now_ms)
+{
+    uint32_t age = UINT32_MAX;
+
+    for (uint32_t s = (uint32_t)LOC_ARB_GPS; s <= (uint32_t)LOC_ARB_SIM; s++) {
+        uint32_t one = loc_arbiter_age(a, (enum loc_arb_src)s, now_ms);
+
+        if (one < age) {
+            age = one;
+        }
+    }
+
+    return age;
+}
+
 /** Take the "arrived and not yet used" mark of one source */
 static bool take(struct loc_arbiter *a, enum loc_arb_src src)
 {
@@ -46,12 +79,9 @@ static bool take(struct loc_arbiter *a, enum loc_arb_src src)
     return was;
 }
 
-enum loc_arb_src loc_arbiter_pick(struct loc_arbiter *a, uint32_t now_ms, bool gps_has_fix)
+/** The rule of the legacy; loc_arbiter_pick() counts the phone's run around it */
+static enum loc_arb_src choose(struct loc_arbiter *a, uint32_t now_ms, bool gps_has_fix)
 {
-    if (a == NULL) {
-        return LOC_ARB_NONE;
-    }
-
     /* the simulated ride wins, and holds the floor between its frames */
     if (take(a, LOC_ARB_SIM)) {
         return LOC_ARB_SIM;
@@ -83,4 +113,33 @@ enum loc_arb_src loc_arbiter_pick(struct loc_arbiter *a, uint32_t now_ms, bool g
     }
 
     return LOC_ARB_NONE;
+}
+
+enum loc_arb_src loc_arbiter_pick(struct loc_arbiter *a, uint32_t now_ms, bool gps_has_fix)
+{
+    if (a == NULL) {
+        return LOC_ARB_NONE;
+    }
+
+    enum loc_arb_src src = choose(a, now_ms, gps_has_fix);
+
+    /* the run of `m_nb_nrf_pos` (legacy/source/model/Locator.cpp:215 and 234) */
+    a->aid = false;
+    if (src == LOC_ARB_LNS) {
+        if (a->lns_run < UINT16_MAX) {
+            a->lns_run++;
+        }
+        a->aid = (a->lns_run == LOC_ARB_AID_RUN);
+    } else if (src == LOC_ARB_GPS) {
+        a->lns_run = 0U;
+    } else {
+        /* the PC, or nothing: the run stays as it is */
+    }
+
+    return src;
+}
+
+bool loc_arbiter_aid_due(const struct loc_arbiter *a)
+{
+    return (a != NULL) && a->aid;
 }

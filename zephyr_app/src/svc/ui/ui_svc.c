@@ -11,14 +11,15 @@
  *    the light, the ambient light (chan_ambient) to the light;
  *  - the system state shows the USB and shutdown screens;
  *  - the actions of the screens become commands (app_command()), except the
- *    light and the colour theme, which this service owns and keeps under the
- *    settings key ui/prefs;
+ *    light, the colour theme and the sound, which this service owns and keeps
+ *    under the settings key ui/prefs (the sound goes to the signal service);
  *  - lv_timer_handler() draws; the display driver sends only the panel lines
  *    that changed, and the thread sleeps while nothing changes.
  * On shutdown it shows the progress of the other services, then clears the
  * panel as the datasheets ask before the supply goes, and acknowledges.
  */
 
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -38,6 +39,7 @@
 #include "app/app_svc.h"
 #include "app_types.h"
 #include "svc/backlight.h"
+#include "svc/signal_svc.h"
 #include "ui/ui.h"
 
 #if defined(CONFIG_MEMLCD)
@@ -73,8 +75,6 @@ LOG_MODULE_REGISTER(ui_svc, CONFIG_LOG_DEFAULT_LEVEL);
 #if DT_NODE_EXISTS(DT_ALIAS(backlight)) && defined(CONFIG_PWM)
 #define UI_HAS_LIGHT 1
 static const struct pwm_dt_spec light_pwm = PWM_DT_SPEC_GET(DT_ALIAS(backlight));
-/* brightness, a starting point for the bench */
-#define UI_LIGHT_PCT        50U
 #else
 #define UI_HAS_LIGHT 0
 #endif
@@ -86,6 +86,10 @@ static const struct device *const light_supply = DEVICE_DT_GET(DT_ALIAS(backligh
 #else
 #define UI_HAS_LIGHT_SUPPLY 0
 #endif
+
+/* While the level of the light ramps, the loop turns this often: steps of
+ * 2 % at the ramp of backlight.h, too small to see */
+#define UI_LIGHT_RAMP_TICK_MS 50U
 
 BUILD_ASSERT(DT_NODE_HAS_STATUS_OKAY(UI_DISPLAY_NODE), "the interface needs a zephyr,display");
 /* The actions of the screens are the commands of the application, in the same order */
@@ -135,14 +139,19 @@ ZBUS_CHAN_ADD_OBS(chan_dfu, ui_lis, 3);
  * Preferences of the interface (settings key ui/prefs)
  * ========================================================================== */
 
-#define UI_PREFS_VERSION    1U
+#define UI_PREFS_VERSION    2U
 
 struct ui_prefs {
     uint8_t version;
     uint8_t theme;          /**< ui_theme_t */
     uint8_t light;          /**< 1: automatic light, 0: off */
     uint8_t lang;           /**< ui_lang_t */
+    uint8_t sound;          /**< 1: the buzzer plays the signals (since version 2) */
 };
+
+/* Version 1 ended before the sound: it is read with the sound on */
+#define UI_PREFS_V1_SIZE    4U
+BUILD_ASSERT(offsetof(struct ui_prefs, sound) == UI_PREFS_V1_SIZE);
 
 static struct ui_prefs prefs;
 
@@ -154,12 +163,16 @@ static int prefs_set(const char *key, size_t len, settings_read_cb read_cb, void
     const char *next;
 
     if ((key == NULL) || !settings_name_steq(key, "prefs", &next) || (next != NULL) ||
-        (len != sizeof(stored))) {
+        ((len != sizeof(stored)) && (len != UI_PREFS_V1_SIZE))) {
         return 0;
     }
-    if ((read_cb(cb_arg, &stored, sizeof(stored)) == (ssize_t)sizeof(stored)) &&
-        (stored.version == UI_PREFS_VERSION) && (stored.theme <= (uint8_t)UI_THEME_MONO) &&
-        (stored.lang <= (uint8_t)UI_LANG_EN)) {
+    (void)memset(&stored, 0, sizeof(stored));
+    stored.sound = 1U;
+    if ((read_cb(cb_arg, &stored, len) == (ssize_t)len) &&
+        (stored.version == ((len == UI_PREFS_V1_SIZE) ? 1U : UI_PREFS_VERSION)) &&
+        (stored.theme <= (uint8_t)UI_THEME_MONO) && (stored.lang <= (uint8_t)UI_LANG_EN) &&
+        (stored.sound <= 1U)) {
+        stored.version = UI_PREFS_VERSION;
         *out = stored;
     }
     return 0;
@@ -172,6 +185,7 @@ static void prefs_load(void)
     prefs.theme = UI_JDI ? (uint8_t)UI_THEME_COLOR : (uint8_t)UI_THEME_MONO;
     prefs.light = 1U;
     prefs.lang = (uint8_t)UI_LANG_PT;
+    prefs.sound = 1U;
     (void)settings_load_subtree_direct("ui", prefs_set, &prefs);
 }
 
@@ -198,10 +212,12 @@ static bool in_msc;
 
 static backlight_t light;
 static bool light_shown;
+static uint16_t light_pm_shown;
 
-/* Light and theme asked by a screen, applied after the key is handled */
+/* Light, theme and sound asked by a screen, applied after the key is handled */
 static bool want_light_toggle;
 static bool want_theme_toggle;
+static bool want_sound_toggle;
 
 static bool shutting_down;
 static bool shutdown_done;
@@ -223,6 +239,9 @@ static void on_action(ui_action_t action, int32_t arg, void *user)
         break;
     case UI_ACT_THEME_TOGGLE:
         want_theme_toggle = true;
+        break;
+    case UI_ACT_SOUND_TOGGLE:
+        want_sound_toggle = true;
         break;
     case UI_ACT_LAP:
         /* the two enumerations run together up to UI_ACT_ROUTE_SELECT, and
@@ -250,36 +269,43 @@ static void on_action(ui_action_t action, int32_t arg, void *user)
     }
 }
 
-/** The light and the COM follow the state machine */
+/** The supply and the COM follow the state machine; the PWM follows the level */
 static void light_apply(void)
 {
     bool on = backlight_is_on(&light);
+    uint16_t pm = backlight_level_pm(&light);
 
-    if (on == light_shown) {
+    if ((on == light_shown) && (pm == light_pm_shown)) {
         return;
     }
-    light_shown = on;
 #if UI_HAS_LIGHT_SUPPLY
     /* supply up before the PWM, down after it */
-    if (on && device_is_ready(light_supply)) {
+    if (on && !light_shown && device_is_ready(light_supply)) {
         (void)regulator_enable(light_supply);
     }
 #endif
 #if UI_HAS_LIGHT
-    (void)pwm_set_pulse_dt(&light_pwm, on ? ((light_pwm.period * UI_LIGHT_PCT) / 100U) : 0U);
+    if (pm != light_pm_shown) {
+        (void)pwm_set_pulse_dt(&light_pwm,
+                               (uint32_t)(((uint64_t)light_pwm.period * pm) / 1000U));
+    }
 #endif
+    light_pm_shown = pm;
 #if UI_HAS_LIGHT_SUPPLY
-    if (!on && device_is_ready(light_supply)) {
+    if (!on && light_shown && device_is_ready(light_supply)) {
         (void)regulator_disable(light_supply);
     }
 #endif
+    if (on != light_shown) {
 #if defined(CONFIG_MEMLCD)
-    (void)memlcd_set_com_hz(display, on ? UI_COM_HZ_LIGHT : UI_COM_HZ_DARK);
+        (void)memlcd_set_com_hz(display, on ? UI_COM_HZ_LIGHT : UI_COM_HZ_DARK);
 #endif
-    LOG_DBG("light %s", on ? "on" : "off");
+        LOG_DBG("light %s", on ? "on" : "off");
+    }
+    light_shown = on;
 }
 
-/** Light and theme toggled by a screen: after ui_key(), not inside it */
+/** Light, theme and sound toggled by a screen: after ui_key(), not inside it */
 static void apply_local_actions(uint32_t now)
 {
     if (want_theme_toggle) {
@@ -299,6 +325,16 @@ static void apply_local_actions(uint32_t now)
         }
         prefs_save();
     }
+    if (want_sound_toggle) {
+        want_sound_toggle = false;
+        prefs.sound = (prefs.sound != 0U) ? 0U : 1U;
+        signal_svc_sound(prefs.sound != 0U);
+        model.settings.sound = (prefs.sound != 0U);
+        if (have_model) {
+            ui_update(&model, now);
+        }
+        prefs_save();
+    }
 }
 
 static void on_snapshot(uint32_t now)
@@ -306,8 +342,9 @@ static void on_snapshot(uint32_t now)
     if (zbus_chan_read(&chan_model_state, &model, K_MSEC(20)) != 0) {
         return;
     }
-    /* the light belongs to this service */
+    /* the light and the sound belong to this service */
     model.settings.light_auto = (prefs.light != 0U);
+    model.settings.sound = (prefs.sound != 0U);
     if (!have_model) {
         /* the first snapshot leaves the boot screen for the page of the mode */
         have_model = true;
@@ -454,6 +491,7 @@ static void ui_thread(void *p1, void *p2, void *p3)
 
     prefs_load();
     backlight_init(&light, prefs.light != 0U);
+    signal_svc_sound(prefs.sound != 0U);
     (void)snprintf(version, sizeof(version), "%u.%u.%u", (unsigned int)APP_VERSION_MAJOR,
                    (unsigned int)APP_VERSION_MINOR, (unsigned int)APP_VERSION_PATCH);
     if (zbus_chan_read(&chan_mode, &ms, K_NO_WAIT) == 0) {
@@ -481,6 +519,9 @@ static void ui_thread(void *p1, void *p2, void *p3)
 
         if (wait > APP_SVC_TICK_MS) {
             wait = APP_SVC_TICK_MS;
+        }
+        if (!backlight_settled(&light) && (wait > UI_LIGHT_RAMP_TICK_MS)) {
+            wait = UI_LIGHT_RAMP_TICK_MS;
         }
         if (app_inbox_get(&ui_inbox, &msg, wdt, wait) == 0) {
             handle(&msg, k_uptime_get_32());

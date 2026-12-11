@@ -63,6 +63,9 @@ static void take_term(struct cmd_parser *p)
 
     switch (p->kind) {
     case CMD_LOC:
+        if ((p->term_number <= 5U) && (p->term[0] != '\0')) {
+            p->loc_terms |= (uint8_t)(1U << (p->term_number - 1U));
+        }
         switch (p->term_number) {
         case 1U:
             p->data.secj = (uint32_t)term_int(p->term);
@@ -169,6 +172,7 @@ enum cmd_kind cmd_parser_feed(struct cmd_parser *p, char c)
         (void)memset(&p->data, 0, sizeof(p->data));
         p->term_len = 0U;
         p->term_number = 0U;
+        p->loc_terms = 0U;
         p->started = true;
         p->kind = CMD_OTHER;
 
@@ -191,6 +195,18 @@ enum cmd_kind cmd_parser_feed(struct cmd_parser *p, char c)
 
             p->started = false;
             p->kind = CMD_NONE;
+            /*
+             * A position counts only with its five terms, as the legacy
+             * gives the sentence back only at the fifth
+             * (`libraries/VParser/VParser.cpp:148-163`). The legacy kept
+             * the value of the last sentence in a term that came empty;
+             * here a missing term throws the whole position away, because
+             * a zero in its place would move the rider to the Gulf of
+             * Guinea or to sea level.
+             */
+            if ((kind == CMD_LOC) && (p->loc_terms != CMD_LOC_TERMS_ALL)) {
+                return CMD_NONE;
+            }
 
             return ((kind == CMD_OTHER) || (kind == CMD_NONE)) ? CMD_NONE : kind;
         }

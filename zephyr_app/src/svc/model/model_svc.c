@@ -24,6 +24,7 @@
 #include <zephyr/zbus/zbus.h>
 
 #include "app/app_channels.h"
+#include "app/app_services.h"
 #include "app/app_svc.h"
 #include "model/activity.h"
 #include "model/alerts.h"
@@ -66,6 +67,7 @@ struct model_msg {
         struct app_baro baro;
         struct app_imu imu;
         struct app_mag mag;
+        struct app_mag_cal mag_cal;
         struct app_ext_sensor ext;
         struct app_link_status link;
         struct app_power_status power;
@@ -120,6 +122,7 @@ ZBUS_CHAN_ADD_OBS(chan_gnss_sky, model_lis, 3);
 ZBUS_CHAN_ADD_OBS(chan_baro, model_lis, 3);
 ZBUS_CHAN_ADD_OBS(chan_imu, model_lis, 3);
 ZBUS_CHAN_ADD_OBS(chan_mag, model_lis, 3);
+ZBUS_CHAN_ADD_OBS(chan_mag_cal, model_lis, 3);
 ZBUS_CHAN_ADD_OBS(chan_ext_sensor, model_lis, 3);
 ZBUS_CHAN_ADD_OBS(chan_radar, model_lis, 3);
 ZBUS_CHAN_ADD_OBS(chan_link_status, model_lis, 3);
@@ -171,20 +174,80 @@ static void mode_op_refused(enum app_mode wanted, enum mode_refusal why, void *u
     /* the rider is told why the key did nothing, instead of nothing happening */
     switch (why) {
     case MODE_REFUSED_NO_ROUTE:
-        app_notify("MODO", "Carregue um percurso", NULL, false, 0U);
+        app_notify("MODO", "Carregue um percurso", NULL, false, 0U, APP_SIG_BAD);
         break;
     case MODE_REFUSED_RECORDING:
-        app_notify("MODO", "Termine o pedal antes", NULL, false, 0U);
+        app_notify("MODO", "Termine o pedal antes", NULL, false, 0U, APP_SIG_BAD);
         break;
     default:
         break;      /* the same mode, or one that does not exist: stay quiet */
     }
 }
 
+static void session_start(void);
+
+/**
+ * The ride ends on purpose: the lap that was open closes and the storage
+ * hears it, which is what finishes the FIT with its session and lets the
+ * card go (`svc/card_gate.h`). The saved ride is forgotten, so a reset
+ * after this does not bring back a ride that was closed
+ * (`legacy power_scheduler__shutdown()`).
+ */
+static void ride_close(void)
+{
+    activity_finish(&act);
+    publish_activity(ACTIVITY_EVENT_NONE, true);
+    crash_recovery_clear_saved_state();
+}
+
+/**
+ * A new ride from nothing, attitude included, as the legacy resets it
+ * (`legacy/source/model/BoucleZwift.h:23-36`); the storage opens a file of
+ * its own for it at its first point.
+ */
+static void ride_open(void)
+{
+    activity_init(&act, (uint32_t)CONFIG_GNSS_AUTOLAP_M, IS_ENABLED(CONFIG_GNSS_AUTO_PAUSE));
+    act_last_ms = 0U;
+    attitude_reset();
+    session_start();
+    /*
+     * A workout counts the seconds and the metres of the ride it started in,
+     * which just went back to zero: it stops, and the trainer, if it was
+     * taking its orders, is let go.
+     */
+    workout_stop(&ctx.wk);
+    if (ctx.wk_target_w != 0U) {
+        ctx.wk_target_w = 0U;
+        (void)ble_fec_client_set_target_power(0U);
+    }
+    /*
+     * The position of the source before means nothing to the new ride: the
+     * status bar shows the GNSS off, and the pages wait on the GNSS screen,
+     * until the first position of the new source (the PC in ZWIFT). The
+     * arbiter starts over too, so its ages hold nothing from before.
+     */
+    ctx.have_fix_msg = false;
+    ctx.have_pos = false;
+    loc_arbiter_init(&ctx.arb);
+    publish_activity(ACTIVITY_EVENT_NONE, false);
+    LOG_INF("a new ride starts");
+}
+
+/** Entering or leaving ZWIFT (`model/mode_fsm.h`) ends a ride and starts one */
+static void mode_op_ride_restart(void *user)
+{
+    ARG_UNUSED(user);
+
+    ride_close();
+    ride_open();
+}
+
 static const struct mode_fsm_ops mode_ops = {
     .publish = mode_op_publish,
     .route_start = mode_op_route_start,
     .route_stop = mode_op_route_stop,
+    .ride_restart = mode_op_ride_restart,
     .refused = mode_op_refused,
 };
 
@@ -211,6 +274,18 @@ static void model_feed_wdt(void)
     if (model_wdt_channel >= 0) {
         app_wdt_feed(model_wdt_channel);
     }
+}
+
+/**
+ * Between two blocks of a segment record: each can wait for the flash to
+ * erase 4 KB, and the record stops when the card is leaving
+ * (storage_card_take()).
+ */
+static bool model_record_progress(void)
+{
+    model_feed_wdt();
+
+    return !storage_card_leaving();
 }
 
 static void climb_scan_point(uint16_t index, float *dist_m, float *alt_m, void *user)
@@ -299,7 +374,7 @@ static void load_selected_workout(int32_t index)
     (void)snprintf(path, sizeof(path), "/SD:/%s", ctx.storage.workout[index]);
     fs_file_t_init(&f);
     if (fs_open(&f, path, FS_O_READ) != 0) {
-        app_notify("Treino", "Arquivo nao abriu", NULL, false, 0U);
+        app_notify("Treino", "Arquivo nao abriu", NULL, false, 0U, APP_SIG_BAD);
         return;
     }
 
@@ -334,13 +409,13 @@ static void load_selected_workout(int32_t index)
 
     if (!ok || !workout_parse_end(&ctx.wk)) {
         workout_init(&ctx.wk);
-        app_notify("Treino", "Arquivo invalido", NULL, false, 0U);
+        app_notify("Treino", "Arquivo invalido", NULL, false, 0U, APP_SIG_BAD);
         return;
     }
 
     ctx.wk_sel = index;
     LOG_INF("workout %s loaded, %u steps", workout_name(&ctx.wk), workout_steps(&ctx.wk));
-    app_notify("Treino", workout_name(&ctx.wk), NULL, true, 0U);
+    app_notify("Treino", workout_name(&ctx.wk), NULL, true, 0U, APP_SIG_INFO);
     publish_state();
 }
 
@@ -360,17 +435,18 @@ static void run_workout(const attitude_t *att, uint32_t ride_s)
     enum wk_event ev = workout_update(&ctx.wk, ride_s, att->dist);
 
     if (ev == WK_EVENT_DONE) {
-        app_notify("Treino", "Terminado", NULL, true, 0U);
+        app_notify("Treino", "Terminado", NULL, true, 0U, APP_SIG_GOOD);
         (void)ble_fec_client_set_target_power(0U);
         return;
     }
     if (ev == WK_EVENT_STEP) {
         const struct workout_step *st = workout_current(&ctx.wk);
 
-        app_notify("Treino", (st != NULL) ? st->label : NULL, NULL, true, 0U);
+        app_notify("Treino", (st != NULL) ? st->label : NULL, NULL, true, 0U, APP_SIG_INFO);
     }
 
-    if (mode_fsm_is_outdoor(&ctx.fsm)) {
+    if (ctx.mode != APP_MODE_ID_FEC) {
+        /* the trainer takes orders only in FEC: in ZWIFT the PC drives it */
         return;
     }
 
@@ -395,7 +471,7 @@ static void load_selected_route(void)
 
     if (parcours_load(path) != APP_OK) {
         LOG_WRN("route %s did not load", path);
-        app_notify("PRC", "Percurso nao abriu", NULL, false, 0U);
+        app_notify("PRC", "Percurso nao abriu", NULL, false, 0U, APP_SIG_BAD);
         /*
          * A failed load may have taken the route that was there with it, so
          * the machine hears the truth and not an assumption: with no route
@@ -443,64 +519,157 @@ static void fix_to_loc(const struct app_gnss_fix *f, loc_data_t *loc)
     loc->timestamp = f->uptime_ms;
 }
 
+/**
+ * The segment list follows the card (`storage.gen`): read again here, in
+ * the only thread that touches the segments, and never under a segment
+ * being ridden, whose run would be lost; dropped while the card is out, so
+ * the allocator opens no file of a card that is not there. Until
+ * 2026-12-10 the storage thread read it, appending to the list the model
+ * was riding on: every reading after the first doubled the segments.
+ */
+static void segments_follow_card(void)
+{
+    if (!ctx.storage.mounted) {
+        if (ctx.seg_count > 0U) {
+            segment_unload_all();
+            ctx.seg_count = 0U;
+        }
+        return;
+    }
+    if ((ctx.storage.gen == ctx.seg_gen) || segment_is_any_active()) {
+        return;
+    }
+    /* the reading finishes or drops a record a cut left: it writes too */
+    if (!storage_card_take()) {
+        return;     /* the card is leaving: the next position tries again */
+    }
+    int n = segment_load_all();
+
+    storage_card_give();
+    ctx.seg_count = (n > 0) ? (uint16_t)n : 0U;
+    ctx.seg_gen = ctx.storage.gen;
+}
+
 static void on_fix(const struct app_gnss_fix *f)
 {
     uint32_t now = k_uptime_get_32();
+
+    if (f->time_valid) {
+        /* the clock, whichever source the position comes from */
+        ctx.rx_date.date = ((uint32_t)f->day * 10000U) + ((uint32_t)f->month * 100U) + f->year2;
+        ctx.rx_date.secj = ((uint32_t)f->hour * 3600U) + ((uint32_t)f->minute * 60U) +
+                           (f->millisecond / 1000U);
+        ctx.rx_date.timestamp = f->uptime_ms;
+        ctx.rx_time = true;
+    }
+    if (ctx.in_msc) {
+        return;     /* the ride closed with the card going to the PC */
+    }
+
+    bool zwift = (ctx.mode == APP_MODE_ID_ZWIFT);
+
+    /*
+     * The state the status bar and the GNSS screen show: the receiver's
+     * own, whichever source the position comes from, or the PC's in ZWIFT,
+     * which rides on the PC alone. A position of the phone says nothing of
+     * the receiver and never lands here.
+     */
+    if (!f->phone && (f->sim == zwift)) {
+        ctx.fix = *f;
+        ctx.have_fix_msg = true;
+        if (f->fix) {
+            ctx.fix_uptime_ms = f->uptime_ms;
+        }
+    }
+    if (!zwift && f->time_valid) {
+        /*
+         * The date of the ride follows the receiver's time even while no
+         * position is taken, as the legacy's does
+         * (`legacy/source/model/Locator.cpp:236-240`)
+         */
+        attitude_update_datetime(&ctx.rx_date);
+    }
 
     /*
      * Which source the model listens to is the rule of the legacy, in
      * `model/loc_arbiter.c` with its own tests: a simulated ride wins and
      * holds the floor for two seconds between its frames, so the receiver
-     * cannot slip a position in and make the bike jump.
+     * cannot slip a position in and make the bike jump; an epoch of the
+     * receiver is a position only with a fix, and the phone is heard only
+     * while the receiver has none.
      */
-    enum loc_arb_src fed = LOC_ARB_GPS;
-
     if (f->sim) {
-        fed = LOC_ARB_SIM;
+        loc_arbiter_feed(&ctx.arb, LOC_ARB_SIM, now);
     } else if (f->phone) {
         /* the phone, over the Location and Navigation service */
-        fed = LOC_ARB_LNS;
+        loc_arbiter_feed(&ctx.arb, LOC_ARB_LNS, now);
     } else {
-        /* the receiver of this device */
+        loc_arbiter_receiver(&ctx.arb, f->fix, now);
     }
-    loc_arbiter_feed(&ctx.arb, fed, now);
 
-    enum loc_arb_src src = loc_arbiter_pick(&ctx.arb, now, ctx.have_fix_msg && ctx.fix.fix);
+    enum loc_arb_src src = loc_arbiter_pick(&ctx.arb, now, loc_arbiter_rx_fix(&ctx.arb, now));
 
     if (src == LOC_ARB_NONE) {
         return;
     }
-    ctx.sim_uptime_ms = (src == LOC_ARB_SIM) ? now : 0U;
 
-    ctx.fix = *f;
-    ctx.have_fix_msg = true;
+    /*
+     * ZWIFT rides on the PC alone and every other mode drops the PC, as the
+     * loop of the legacy does (`legacy/source/model/BoucleCRS.cpp:80-98`): a
+     * stray `$LOC` on the road neither moves the rider nor ages the status
+     * bar, and an epoch of the receiver caught on the way into ZWIFT does
+     * not land in the ride of the PC.
+     */
+    if (zwift != (src == LOC_ARB_SIM)) {
+        return;
+    }
 
-    if (f->time_valid) {
-        date_data_t date = {
-            .date = ((uint32_t)f->day * 10000U) + ((uint32_t)f->month * 100U) + f->year2,
-            .secj = ((uint32_t)f->hour * 3600U) + ((uint32_t)f->minute * 60U) +
-                    (f->millisecond / 1000U),
-            .timestamp = f->uptime_ms,
-        };
+    ctx.pos = *f;
+    ctx.have_pos = true;
 
+    if (loc_arbiter_aid_due(&ctx.arb)) {
+        /*
+         * The fifth phone position in a row goes to the receiver as a place
+         * to start from, as the host aiding of the legacy
+         * (`legacy/source/model/Locator.cpp:215-217`); the GNSS service
+         * passes it on only to a receiver awake.
+         */
+        struct app_gnss_aid aid = {.lat_e7 = f->lat_e7, .lon_e7 = f->lon_e7, .alt_mm = f->alt_mm};
+
+        (void)app_publish(&chan_gnss_aid, &aid);
+    }
+
+    if (zwift) {
+        /*
+         * The time of a point of the PC is the last time of the receiver
+         * plus the seconds of the PC, on the receiver's date
+         * (`legacy/source/Model.cpp:133-135`). Past midnight the seconds
+         * run over 86400, as in the legacy, and the FIT time takes them as
+         * they come; without any time of the receiver the date stays zero
+         * and the storage writes no FIT, as for a ride with no time.
+         */
+        date_data_t date = ctx.rx_date;
+
+        date.secj += f->sim_secj;
+        date.timestamp = f->uptime_ms;
         attitude_update_datetime(&date);
     }
     if (!f->fix) {
-        return;
-    }
-    if (!f->phone) {
-        /* only the receiver's own fix ages the status bar */
-        ctx.fix_uptime_ms = f->uptime_ms;
-    }
-    if (!mode_fsm_is_outdoor(&ctx.fsm)) {
-        return;
+        return;     /* never: only a position with a fix is fed */
     }
 
     loc_data_t loc;
 
     fix_to_loc(f, &loc);
-    (void)attitude_update_gps(&loc);
-    if (ctx.storage.segments > 0U) {
+    if (zwift) {
+        (void)attitude_update_sim(&loc);
+    } else if (mode_fsm_is_outdoor(&ctx.fsm)) {
+        (void)attitude_update_gps(&loc);
+    } else {
+        return;     /* FEC: the trainer drives the ride, a position means nothing */
+    }
+    segments_follow_card();
+    if (ctx.seg_count > 0U) {
         /*
          * The allocator first, as the legacy does in its own loop
          * (`legacy/source/model/BoucleCRS.cpp:121`): it opens the file of a
@@ -508,6 +677,24 @@ static void on_fix(const struct app_gnss_fix *f)
          */
         (void)segment_run_allocator(loc.lat, loc.lon);
         (void)segment_update(&loc);
+        /*
+         * A segment beaten keeps the rider's effort as its reference
+         * (model/segment_record.h), written here, in the thread that owns
+         * the segment files, with the card held: the storage does not
+         * unmount under a record, and the record stops at its next block
+         * when the card is leaving (storage_card_take()).
+         */
+        if (segment_has_records()) {
+            bool held = ctx.storage.mounted && !ctx.shutting_down && storage_card_take();
+            uint8_t saved = segment_save_records(held);
+
+            if (held) {
+                storage_card_give();
+            }
+            if (saved > 0U) {
+                app_notify("SEG", "Recorde gravado", NULL, true, 0U, APP_SIG_NONE);
+            }
+        }
     }
     if ((ctx.mode == APP_MODE_ID_PRC) && parcours_is_active()) {
         parcours_update(loc.lat, loc.lon, loc.alt);
@@ -530,7 +717,7 @@ static void on_fix(const struct app_gnss_fix *f)
                 (void)snprintf(what, sizeof(what), "%.1f km a %.0f%%",
                                (double)(climb_length(c) / 1000.0f), (double)climb_grade(c));
                 (void)snprintf(how, sizeof(how), "%d m", (int)climb_gain(c));
-                app_notify("Subida", what, how, false, 0U);
+                app_notify("Subida", what, how, false, 0U, APP_SIG_INFO);
             }
         }
     } else if (ctx.climb.on_climb) {
@@ -542,7 +729,7 @@ static void on_fix(const struct app_gnss_fix *f)
 
     if (attitude_take_fdir_notice()) {
         /* the legacy shows "FDIR / Attitude restored" (`Attitude.cpp:410`) */
-        app_notify("FDIR", "Atitude restaurada", NULL, true, 0U);
+        app_notify("FDIR", "Atitude restaurada", NULL, true, 0U, APP_SIG_NONE);
     }
 
     /* one log point per epoch; the storage keeps one per 15 m (sd_logger) */
@@ -637,6 +824,19 @@ static void on_ext(const struct app_ext_sensor *e)
  * Not a safety device: what it is and what it is not, in
  * `model/incident.h`. The rider is warned and can always say no.
  */
+/** A segment starts or ends (segment.c calls it in this thread): the buzzer and the LED */
+static void on_segment(const segment_t *seg)
+{
+    if (seg->status == SEG_START) {
+        app_signal(APP_SIG_SEG_START);
+    } else if (seg->status == SEG_FIN) {
+        /* ahead only above zero (legacy BoucleCRS.cpp:140-149) */
+        app_signal((seg->advance > 0.0f) ? APP_SIG_SEG_AHEAD : APP_SIG_SEG_BEHIND);
+    } else {
+        /* no other change is told */
+    }
+}
+
 static void on_incident(const struct app_imu *imu)
 {
     attitude_t att;
@@ -648,14 +848,14 @@ static void on_incident(const struct app_imu *imu)
 
     switch (incident_update(&ctx.inc, &s, MODEL_STATE_PERIOD_MS)) {
     case INCIDENT_EVENT_ALARM:
-        app_notify("ALARME", "A bicicleta se moveu", NULL, true, 0U);
+        app_notify("ALARME", "A bicicleta se moveu", NULL, true, 0U, APP_SIG_NONE);
         break;
     case INCIDENT_EVENT_COUNTING:
-        app_notify("QUEDA?", "Toque para cancelar", NULL, true, 0U);
+        app_notify("QUEDA?", "Toque para cancelar", NULL, true, 0U, APP_SIG_NONE);
         break;
     case INCIDENT_EVENT_CRASH:
         /* the phone is told by the radio service, which reads the model */
-        app_notify("QUEDA", "Sem resposta", NULL, true, 0U);
+        app_notify("QUEDA", "Sem resposta", NULL, true, 0U, APP_SIG_NONE);
         break;
     default:
         break;
@@ -781,7 +981,7 @@ static void run_alerts(const attitude_t *att, const loc_data_t *loc, uint32_t no
 
     for (unsigned int i = 0U; (fired != 0U) && (i < ALERT_COUNT); i++) {
         if ((fired & (1U << i)) != 0U) {
-            app_notify("Alerta", alert_text[i], NULL, false, 0U);
+            app_notify("Alerta", alert_text[i], NULL, false, 0U, APP_SIG_WARN);
         }
     }
 }
@@ -829,11 +1029,27 @@ static void update_activity(const attitude_t *att, const loc_data_t *loc)
     }
 
     if (ev == ACTIVITY_EVENT_LAP) {
-        app_notify("Volta", NULL, NULL, false, 0U);
+        app_notify("Volta", NULL, NULL, false, 0U, APP_SIG_INFO);
     }
     run_alerts(att, loc, now);
     run_workout(att, activity_ride(&act)->timer_ms / 1000U);
     publish_activity(ev, false);
+}
+
+/**
+ * A compass calibration that passed (model/mag_cal.h): the sensors already
+ * use it, and the model, the one writer of the settings, keeps it for the
+ * next start, in the field where the legacy kept it (`fxos.cpp:293-300`).
+ */
+static void store_mag_cal(const struct app_mag_cal *c)
+{
+    user_settings_t *settings = user_settings_get_global();
+    mag_cal_t mc = {.calib = {c->offset[0], c->offset[1], c->offset[2]}};
+
+    user_settings_set_mag_cal(settings, &mc);
+    if (user_settings_save(settings) != APP_OK) {
+        LOG_WRN("compass calibration not saved: it holds until the device turns off");
+    }
 }
 
 static void on_command(const struct app_system_cmd *cmd)
@@ -884,7 +1100,8 @@ static void on_command(const struct app_system_cmd *cmd)
         break;
     case APP_CMD_ALARM_TOGGLE:
         incident_arm(&ctx.inc, !incident_is_armed(&ctx.inc));
-        app_notify("Alarme", incident_is_armed(&ctx.inc) ? "Armado" : "Desarmado", NULL, false, 0U);
+        app_notify("Alarme", incident_is_armed(&ctx.inc) ? "Armado" : "Desarmado", NULL, false, 0U,
+                   APP_SIG_INFO);
         break;
     case APP_CMD_KEY:
         /*
@@ -898,7 +1115,7 @@ static void on_command(const struct app_system_cmd *cmd)
     case APP_CMD_LAP:
         if (activity_lap_now(&act)) {
             publish_activity(ACTIVITY_EVENT_LAP, false);
-            app_notify("Volta", NULL, NULL, false, 0U);
+            app_notify("Volta", NULL, NULL, false, 0U, APP_SIG_INFO);
         }
         break;
     case APP_CMD_ZOOM:
@@ -916,25 +1133,37 @@ static void on_command(const struct app_system_cmd *cmd)
 
 static void on_system_state(const struct app_system_state *s)
 {
-    if ((s->state != APP_SYS_SHUTDOWN) || ctx.shutting_down) {
+    if (ctx.shutting_down) {
+        return;
+    }
+    if (s->state == APP_SYS_MSC) {
+        /*
+         * The card goes to the PC, and the ride ends there, as the legacy
+         * stops its loop for it (`legacy/source/Model.cpp:246-250`).
+         */
+        if (!ctx.in_msc) {
+            ctx.in_msc = true;
+            ride_close();
+        }
+        return;
+    }
+    if (s->state == APP_SYS_ON) {
+        /* the cable left: where the legacy resets, a new ride starts */
+        if (ctx.in_msc) {
+            ctx.in_msc = false;
+            ride_open();
+        }
+        return;
+    }
+    if (s->state != APP_SYS_SHUTDOWN) {
         return;
     }
     ctx.shutting_down = true;
 
-    /*
-     * The lap that was being ridden closes, and the storage hears that the
-     * ride ended: that is what lets it write the session of the FIT file
-     * and seek back to fix the header.
-     */
-    activity_finish(&act);
-    publish_activity(ACTIVITY_EVENT_NONE, true);
-
-    /*
-     * legacy power_scheduler__shutdown(): forget the saved activity, so the
-     * next boot does not restore a ride that ended on purpose. The storage
-     * service writes the last log batch on its own.
-     */
-    crash_recovery_clear_saved_state();
+    /* already closed on the way into MSC: the FIT was finished then */
+    if (!ctx.in_msc) {
+        ride_close();
+    }
 
     struct app_shutdown_ack ack = {.svc = APP_SVC_MODEL};
 
@@ -962,6 +1191,8 @@ static void handle(struct model_msg *msg)
     } else if (chan == &chan_mag) {
         ctx.heading_valid = msg->u.mag.valid;
         ctx.heading_deg = msg->u.mag.heading_deg;
+    } else if (chan == &chan_mag_cal) {
+        store_mag_cal(&msg->u.mag_cal);
     } else if (chan == &chan_ext_sensor) {
         on_ext(&msg->u.ext);
     } else if (chan == &chan_radar) {
@@ -988,6 +1219,7 @@ static void handle(struct model_msg *msg)
         publish_state();
     } else if (chan == &chan_storage_info) {
         (void)zbus_chan_read(chan, &ctx.storage, K_MSEC(10));
+        segments_follow_card();
     } else {
         /* a channel added to the listener without a handler */
     }
@@ -1096,6 +1328,7 @@ static void model_thread(void *p1, void *p2, void *p3)
     /* a course of megabytes takes longer than the watchdog allows */
     model_wdt_channel = wdt;
     parcours_set_progress(model_feed_wdt);
+    segment_set_progress(model_record_progress);
 
     for (;;) {
         uint32_t now = k_uptime_get_32();
@@ -1122,13 +1355,16 @@ static void model_thread(void *p1, void *p2, void *p3)
 K_THREAD_DEFINE(model_tid, MODEL_STACK_SIZE, model_thread, NULL, NULL, NULL, APP_PRIO_MODEL, 0,
                 SYS_FOREVER_MS);
 
-void model_svc_init(void)
+/**
+ * The numbers that belong to one ride (rule 3 of `model/mode_fsm.h`): the
+ * power zones and metrics, the alerts that fired, the suffer score and the
+ * heart rate zones, from the settings as they stand.
+ */
+static void session_start(void)
 {
     const user_settings_t *settings = user_settings_get_global();
     uint16_t ftp = user_settings_get_ftp(settings);
 
-    ctx.route_sel = -1;
-    ctx.zoom = 3U;
     power_zone_init(&ctx.zones, (ftp > 0U) ? ftp : MODEL_DEFAULT_FTP_W);
     /*
      * The threshold goes in as the rider set it, zero included: without one
@@ -1145,12 +1381,20 @@ void model_svc_init(void)
     ctx.pm_last_s = 0U;
     suffer_score_init(&ctx.suffer);
     rr_zone_init(&ctx.rr);
+}
+
+void model_svc_init(void)
+{
+    ctx.route_sel = -1;
+    ctx.zoom = 3U;
+    session_start();
     /* attitude restores the activity a crash interrupted (FDIR) */
     if (attitude_init() != APP_OK) {
         LOG_ERR("attitude init failed");
     }
-    /* before the storage thread loads the segments into these modules */
+    /* before the first reading of the card reaches this thread */
     (void)segment_init();
+    (void)segment_register_callback(on_segment);
     (void)parcours_init();
 }
 

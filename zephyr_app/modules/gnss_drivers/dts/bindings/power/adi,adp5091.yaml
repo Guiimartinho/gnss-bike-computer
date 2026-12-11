@@ -1,0 +1,19 @@
+description: |
+  ADP5091 of Analog Devices, an energy harvester with MPPT and a charger
+  for the cell, set by resistors.
+
+  The part has no bus: its thresholds come from resistor dividers on its
+  pins, and the firmware can neither read nor change them. There is no
+  driver. The node tells the firmware that the board has a solar harvester
+  and the cell voltage at which it stops charging, for the screens; the
+  charge itself shows only as current into the cell, on the fuel gauge.
+
+compatible: "adi,adp5091"
+
+properties:
+  term-microvolt:
+    type: int
+    required: true
+    description: |
+      Cell voltage at which the harvester stops charging, set by the
+      divider on the TERM pin (datasheet, equation 6).

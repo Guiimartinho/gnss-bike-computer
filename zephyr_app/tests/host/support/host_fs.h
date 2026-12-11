@@ -25,6 +25,9 @@ const char *host_fs_content(void);
 /** Number of fs_open() calls, successful or not. */
 unsigned int host_fs_open_count(void);
 
+/** Files open now: opened and not closed yet. */
+unsigned int host_fs_files_open(void);
+
 /** Put a file with this content in the fake card; true on success. */
 bool host_fs_add_file(const char *path, const char *content);
 
@@ -36,5 +39,12 @@ const char *host_fs_file_content(const char *path);
 
 /** How many files the fake card holds. */
 unsigned int host_fs_file_count(void);
+
+/**
+ * The next @p n writes go through and every one after them fails with
+ * -EIO, as a card that goes away in the middle of a file; a negative @p n
+ * puts the writes back. host_fs_reset() puts them back too.
+ */
+void host_fs_fail_writes_after(int n);
 
 #endif /* HOST_FS_H */

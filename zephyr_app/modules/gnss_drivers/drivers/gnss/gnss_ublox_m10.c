@@ -81,6 +81,19 @@ struct m10_config {
     bool timepulse;
     bool dual_band;             /**< F10: L1 and L5 together, and no CFG-PM */
     bool navic;
+    /**
+     * Whether the driver writes CFG-ANA-USE_ANA, checked in the F10
+     * interface description; the M10 keeps its own setting until its
+     * document is checked too.
+     */
+    bool ana_cfg;
+    bool ana;                   /**< AssistNow Autonomous on */
+    /**
+     * Whether the receiver gets a position from the host, with
+     * CFG-NAVSPG-ACKAIDING on so that it answers: checked in the F10
+     * interface description, and the M10 waits for its own, as for ANA.
+     */
+    bool aid;
 };
 
 struct m10_data {
@@ -247,12 +260,20 @@ static void sat_handler(struct modem_ubx *ubx, const struct ubx_frame *frame, si
 
 #endif /* CONFIG_GNSS_SATELLITES */
 
+/*
+ * Two whole definitions: a directive inside the arguments of a macro is
+ * undefined behaviour (C11 6.10.3p11, MISRA C:2012 rule 20.6).
+ */
+#if defined(CONFIG_GNSS_SATELLITES)
 MODEM_UBX_MATCH_ARRAY_DEFINE(m10_unsol_messages,
     MODEM_UBX_MATCH_DEFINE(UBX_M10_CLASS_NAV, UBX_M10_NAV_PVT, pvt_handler),
-#if defined(CONFIG_GNSS_SATELLITES)
     MODEM_UBX_MATCH_DEFINE(UBX_M10_CLASS_NAV, UBX_M10_NAV_SAT, sat_handler),
-#endif
 );
+#else
+MODEM_UBX_MATCH_ARRAY_DEFINE(m10_unsol_messages,
+    MODEM_UBX_MATCH_DEFINE(UBX_M10_CLASS_NAV, UBX_M10_NAV_PVT, pvt_handler),
+);
+#endif
 
 /* Frames out */
 
@@ -550,7 +571,6 @@ static DEVICE_API(gnss, m10_api) = {
 int ublox_m10_set_power_mode(const struct device *dev, enum ublox_m10_power_mode mode)
 {
     const struct m10_config *cfg = dev->config;
-    struct m10_data *data = dev->data;
     int err;
 
     if (cfg->dual_band) {
@@ -565,6 +585,8 @@ int ublox_m10_set_power_mode(const struct device *dev, enum ublox_m10_power_mode
 
     err = valset(dev, UBX_M10_KEY_PM_OPERATEMODE, (uint64_t)mode);
     if (err == 0) {
+        struct m10_data *data = dev->data;
+
         data->power_mode = (uint8_t)mode;
     }
 
@@ -628,7 +650,7 @@ static int m10_configure_signals(const struct device *dev)
 int ublox_m10_configure(const struct device *dev)
 {
     const struct m10_config *cfg = dev->config;
-    struct m10_data *data = dev->data;
+    const struct m10_data *data = dev->data;
     static const uint32_t nmea_off[] = {
         UBX_M10_KEY_MSGOUT_NMEA_DTM_UART1, UBX_M10_KEY_MSGOUT_NMEA_GBS_UART1,
         UBX_M10_KEY_MSGOUT_NMEA_GGA_UART1, UBX_M10_KEY_MSGOUT_NMEA_GLL_UART1,
@@ -675,6 +697,17 @@ int ublox_m10_configure(const struct device *dev)
 #else
     err = err ? err : valset(dev, UBX_M10_KEY_MSGOUT_NAV_SAT_UART1, 0U);
 #endif
+    if (cfg->ana_cfg) {
+        /*
+         * Written both ways: the BBR layer keeps what an earlier start
+         * wrote, and a board that turns it off has to see it off.
+         */
+        err = err ? err : valset(dev, UBX_M10_KEY_ANA_USE_ANA, cfg->ana ? 1U : 0U);
+    }
+    if (cfg->aid) {
+        /* without it the receiver says nothing of a position it was given */
+        err = err ? err : valset(dev, UBX_M10_KEY_NAVSPG_ACKAIDING, 1U);
+    }
     if (err != 0) {
         return err;
     }
@@ -693,9 +726,85 @@ int ublox_m10_configure(const struct device *dev)
     return err;
 }
 
-int ublox_m10_standby(const struct device *dev)
+int ublox_m10_aop_busy(const struct device *dev, bool *busy)
 {
     const struct m10_config *cfg = dev->config;
+    struct m10_data *data = dev->data;
+
+    if (!cfg->ana) {
+        return -ENOTSUP;
+    }
+
+    /* a poll is the message with no payload */
+    size_t len = ubx_m10_frame(data->script.request_buf, sizeof(data->script.request_buf),
+                               UBX_M10_CLASS_NAV, UBX_M10_NAV_AOPSTATUS, NULL, 0U);
+
+    if (len == 0U) {
+        return -EINVAL;
+    }
+
+    /* one retry: the caller polls again, and holds a watchdog meanwhile */
+    int err = run_script(dev, len, UBX_M10_CLASS_NAV, UBX_M10_NAV_AOPSTATUS, 1U);
+
+    if (err != 0) {
+        return err;
+    }
+
+    const struct ubx_frame *rsp = (const struct ubx_frame *)data->script.response_buf;
+    size_t rsp_len = data->script.inst.response.received_len;
+
+    if ((rsp_len < UBX_M10_OVERHEAD) ||
+        !ubx_m10_parse_aopstatus(rsp->payload_and_checksum, rsp_len - UBX_M10_OVERHEAD, busy)) {
+        return -EIO;
+    }
+
+    return 0;
+}
+
+int ublox_m10_aid_position(const struct device *dev, int32_t lat_e7, int32_t lon_e7,
+                           int32_t alt_cm, uint32_t acc_cm)
+{
+    const struct m10_config *cfg = dev->config;
+    struct m10_data *data = dev->data;
+
+    if (!cfg->aid) {
+        return -ENOTSUP;
+    }
+
+    size_t len = ubx_m10_mga_ini_pos_llh(data->script.request_buf,
+                                         sizeof(data->script.request_buf), lat_e7, lon_e7,
+                                         alt_cm, acc_cm);
+
+    if (len == 0U) {
+        return -EINVAL;
+    }
+
+    /* the answer is UBX-MGA-ACK-DATA0; a second send of the same position does no harm */
+    int err = run_script(dev, len, UBX_M10_CLASS_MGA, UBX_M10_MGA_ACK, 1U);
+
+    if (err != 0) {
+        return err;
+    }
+
+    const struct ubx_frame *rsp = (const struct ubx_frame *)data->script.response_buf;
+    size_t rsp_len = data->script.inst.response.received_len;
+    struct ubx_m10_mga_ack ack;
+
+    if ((rsp_len < UBX_M10_OVERHEAD) ||
+        !ubx_m10_parse_mga_ack(rsp->payload_and_checksum, rsp_len - UBX_M10_OVERHEAD, &ack) ||
+        (ack.msg_id != UBX_M10_MGA_INI) || (ack.msg_type != UBX_M10_MGA_INI_POS_LLH)) {
+        return -EIO;
+    }
+    if (!ack.used) {
+        LOG_WRN("position not used by the receiver (info %u)", ack.info_code);
+        return -EIO;
+    }
+
+    return 0;
+}
+
+int ublox_m10_standby(const struct device *dev)
+{
     struct m10_data *data = dev->data;
     size_t len;
     int err;
@@ -715,34 +824,31 @@ int ublox_m10_standby(const struct device *dev)
     if (err != 0) {
         LOG_WRN("standby not sent: %d", err);
     }
+    /*
+     * The rail stays up: on the project board VCC and V_IO hang on the rail
+     * of the MCU (hardware_gnssbike/02, "O receptor no 3V0"), and the
+     * receiver sleeps by software, 46 uA on V_IO, until an edge on its RX.
+     */
     data->standby = true;
-
-    if (cfg->vcc != NULL) {
-        /* without the rail the receiver keeps only the backup domain */
-        (void)regulator_disable(cfg->vcc);
-    }
 
     return err;
 }
 
 int ublox_m10_wake(const struct device *dev)
 {
-    const struct m10_config *cfg = dev->config;
     struct m10_data *data = dev->data;
     const uint8_t wakeup[] = {0xFFU, 0xFFU}; /* not a UBX preamble: only the edge counts */
+    int sent;
 
     if (!data->standby) {
         return 0;
     }
 
-    if (cfg->vcc != NULL) {
-        int err = regulator_enable(cfg->vcc);
-
-        if (err != 0) {
-            return err;
-        }
-    } else {
-        (void)modem_pipe_transmit(data->backend.pipe, wakeup, sizeof(wakeup));
+    /* the start bit of each byte is the falling edge that wakes it; the bytes are lost */
+    sent = modem_pipe_transmit(data->backend.pipe, wakeup, sizeof(wakeup));
+    if (sent <= 0) {
+        /* nothing went out: still asleep, and the next call tries again */
+        return (sent < 0) ? sent : -EIO;
     }
 
     k_msleep(M10_WAKEUP_MS);
@@ -922,6 +1028,9 @@ static int m10_init(const struct device *dev)
         .power_mode = _CONCAT(UBLOX_M10_POWER_, M10_POWER_MODE(inst)),                             \
         .dual_band = false,                                                                        \
         .navic = false,                                                                            \
+        .ana_cfg = false,                                                                          \
+        .ana = false,                                                                              \
+        .aid = false,                                                                              \
     })
 
 DT_INST_FOREACH_STATUS_OKAY(UBLOX_M10)
@@ -941,6 +1050,9 @@ DT_INST_FOREACH_STATUS_OKAY(UBLOX_M10)
         .power_mode = UBLOX_M10_POWER_FULL,                                                        \
         .dual_band = true,                                                                         \
         .navic = DT_INST_PROP(inst, navic),                                                        \
+        .ana_cfg = true,                                                                           \
+        .ana = DT_INST_PROP(inst, assistnow_autonomous),                                           \
+        .aid = true,                                                                               \
     })
 
 DT_INST_FOREACH_STATUS_OKAY(UBLOX_F10)

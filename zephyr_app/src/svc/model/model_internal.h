@@ -16,6 +16,7 @@
 #include <zephyr/smf.h>
 
 #include "app/app_events.h"
+#include "app_types.h"
 #include "model/climb.h"
 #include "model/incident.h"
 #include "model/loc_arbiter.h"
@@ -56,15 +57,41 @@ struct model_ctx {
     bool recording;                 /**< an activity is being recorded, as published */
 
     /* inputs, as they last arrived */
+    /**
+     * The last epoch of the receiver, or of the PC in ZWIFT: the state the
+     * status bar and the GNSS screen show, whichever source the position
+     * comes from. A position of the phone never lands here.
+     */
     struct app_gnss_fix fix;
     bool have_fix_msg;
-    uint32_t fix_uptime_ms;         /**< uptime of the last valid position */
-    uint32_t sim_uptime_ms;         /**< uptime of the last simulated position ($LOC) */
+    uint32_t fix_uptime_ms;         /**< uptime of the last epoch of fix with a fix */
+    /** The last position the model took, from any source: where the rider is */
+    struct app_gnss_fix pos;
+    bool have_pos;
+    /**
+     * The last time the receiver gave, with the uptime it came at: the
+     * clock of the status bar counts from it, and so does the time of a
+     * point from the PC (`legacy/source/Model.cpp:133-135`). Only the
+     * receiver carries a time; the phone and the PC do not.
+     */
+    date_data_t rx_date;
+    bool rx_time;                   /**< rx_date holds a time */
     struct app_gnss_sky sky;
     struct app_power_status power;
     struct app_phone_nav nav;
     struct app_pair_list pair;
     struct app_storage_info storage;
+    /**
+     * The segment list follows the card: read again in this thread when
+     * the storage reads the card (`storage.gen`), dropped while it is out.
+     */
+    uint16_t seg_count;
+    uint8_t seg_gen;                /**< the reading the list comes from */
+    /**
+     * The card is on the PC (MSC): the ride closed on the way in, nothing
+     * is recorded, and a new ride starts when the cable leaves.
+     */
+    bool in_msc;
     struct app_activity act;        /**< totals, auto-pause and laps (model/activity.h) */
     struct climb_list climbs;       /**< climbs of the loaded route (model/climb.h) */
     struct climb_state climb;       /**< where the rider is on the one ahead */

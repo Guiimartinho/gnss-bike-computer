@@ -201,13 +201,12 @@ SOT-23-5 (achado B3).
   inteira (achado menor `energia-s2` da
   [revisão](11-revisao-do-esquematico.md#menores), não verificado).
 - O calor do carregador linear numa caixa vedada ([02](02-calculos.md#calor-do-carregador)).
-- **O ADP5091 não tem I²C**: o firmware não lê a potência do painel, e o
-  `status.solar_mw` sai ou passa a ser estimado pela corrente líquida que o
-  MAX17262 já mede.
-- **O devicetree da placa ainda declara o AEM10900** (`aem10900: charger@41`,
-  `solar-charger = &aem10900`), peça que saiu em 2026-09-24: na placa de
-  verdade o driver não acha nada em `0x41`. Tirar o nó e o driver é
-  trabalho de firmware ([10](../docs/10-status-do-port.md#defeitos-abertos)).
+- **O ADP5091 não tem I²C**: o firmware não lê a potência do painel. Desde
+  2026-12-10, o estado Solar e o `status.solar_mw` saem da corrente líquida
+  que o MAX17262 mede entrando na célula, a sobra do painel depois do
+  consumo ([16](../docs/16-arquitetura-firmware.md#carga)); o fim de carga
+  de 3,97 V vem do nó `adi,adp5091` do devicetree, só descritivo. O
+  AEM10900 saiu do devicetree em 2026-12-09 e o driver dele, em 2026-12-10.
 
 ## Folha 2 · MCU
 
@@ -633,11 +632,11 @@ justamente quando o `VSYS` está alto.
   e o Same Sky não foi conferido contra a faixa de 1 a 2 kΩ que a Murata
   pedia.
 
-> [!CAUTION]
-> **Nem o buzzer nem o LED RGB têm firmware, e o devicetree só declara um
-> canal de cada.** O `rgb_pwm` e o `buzzer_pwm` apontam para o canal 0 do
-> seu PWM, os dois com `PWM_POLARITY_NORMAL`, e **nada em
-> `zephyr_app/src/` menciona buzzer ou LED**. Como está, das três cores só
-> a primeira acenderia, e a contrafase que dá os 6 Vpp **não existe**. O
-> `pinctrl` já traz os cinco pinos; o que falta é o segundo canal em cada
-> nó, com polaridade invertida no buzzer, e o código que os aciona.
+> [!NOTE]
+> **Desde 2026-12-10, o buzzer e o LED RGB têm canais e firmware.** O
+> devicetree declara um nó por canal: `buzzer_a_pwm` e `buzzer_b_pwm` nos
+> canais 0 e 1 do `pwm21`, o B com polaridade invertida, que fazem a
+> contrafase dos 6 Vpp, e `rgb_red_pwm`, `rgb_green_pwm` e `rgb_blue_pwm`
+> nos canais 0 a 2 do `pwm22`. O serviço de sinais os aciona
+> ([16](../docs/16-arquitetura-firmware.md#sinais)). Não testado na placa:
+> volume, tons e brilho se acertam na bancada.

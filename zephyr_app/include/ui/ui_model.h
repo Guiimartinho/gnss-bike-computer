@@ -136,6 +136,11 @@ typedef struct {
     bool paused;            /**< the timer is held: the bike is still */
     ui_charge_t charge;
     uint8_t batt_pct;
+    /**
+     * Age of the youngest position of any source, the receiver, the PC or
+     * the phone, refused ones included; UINT32_MAX before the first
+     */
+    uint32_t pos_age_ms;
 } ui_status_t;
 
 /**
@@ -231,7 +236,7 @@ typedef struct {
     float score;            /**< suffer score */
     int16_t pwr_w;          /**< estimated power, negative going down */
     uint16_t next_seg_m;    /**< distance to the next segment */
-    uint16_t solar_mw;      /**< power from the panels */
+    uint16_t solar_mw;      /**< power the panels leave over for the cell (solar.h) */
     uint8_t cad_rpm;
     uint8_t hr_bpm;
     int8_t slope_pct;
@@ -357,16 +362,20 @@ typedef struct {
     float hacc_m;           /**< horizontal accuracy */
 } ui_gnss_info_t;
 
+/** autonomy_h without an estimate (APP_AUTONOMY_NONE): charging, or the gauge does not know */
+#define UI_AUTONOMY_NONE        UINT16_MAX
+
 /** Energy screen */
 typedef struct {
+    bool gauge;             /**< a gauge answered: the measured values hold */
     uint16_t mv;
     int16_t ma;             /**< negative when discharging */
     uint8_t pct;
     ui_charge_t source;
-    uint16_t solar_mw;
-    uint16_t solar_limit_mv;
+    uint16_t solar_mw;      /**< power the panels leave over for the cell */
+    uint16_t solar_limit_mv; /**< where the harvester stops charging, 0 without one */
     int8_t temp_c;
-    uint16_t autonomy_h;
+    uint16_t autonomy_h;    /**< hours left discharging, 0 below one, or UI_AUTONOMY_NONE */
 } ui_energy_t;
 
 /** One paired sensor */
@@ -405,7 +414,7 @@ typedef struct {
     uint8_t weight_kg;
     bool gnss_leap;
     bool light_auto;
-    uint16_t solar_limit_mv;
+    bool sound;             /**< the buzzer plays the signals */
 } ui_settings_t;
 
 /** Routes on the card, for the PRC list (legacy mes_parcours) */

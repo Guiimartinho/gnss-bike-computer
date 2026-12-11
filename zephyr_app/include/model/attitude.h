@@ -57,6 +57,22 @@ app_err_t attitude_init(void);
 app_err_t attitude_update_gps(const loc_data_t *loc);
 
 /**
+ * @brief Update attitude with a position given by a PC (`$LOC`, Zwift)
+ *
+ * The legacy `Attitude::addNewSIMPoint()`
+ * (`legacy/source/model/Attitude.cpp:538-550`): the elevation of the point
+ * is taken as exact, with no barometer and no Kalman. The vertical speed is
+ * the difference to the last point and the climb counts straight on it;
+ * distance, active time, power and the crash snapshot run as for the
+ * receiver. The first point after a reset gives no vertical speed, where
+ * the legacy gave its whole elevation for one epoch.
+ *
+ * @param loc New location data
+ * @return APP_OK on success, error code otherwise
+ */
+app_err_t attitude_update_sim(const loc_data_t *loc);
+
+/**
  * @brief Update attitude with new barometer data
  * @param pressure Pressure in Pa
  * @param temperature Temperature in Celsius
