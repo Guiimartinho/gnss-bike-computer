@@ -32,6 +32,7 @@ static int appends_left;        /**< appends before the card fails; -1 never */
 static bool head_fails;
 static unsigned int head_writes;
 static unsigned int syncs;      /**< syncs the session asked for */
+static unsigned int heads_at_sync; /**< header writes before the last sync */
 static bool sync_fails;
 static int ctx_marker;
 static struct fit_session s;
@@ -69,6 +70,7 @@ static bool ram_sync(void *ctx)
 {
     TEST_ASSERT_EQUAL_PTR(&ctx_marker, ctx);
     syncs++;
+    heads_at_sync = head_writes;
 
     return !sync_fails;
 }
@@ -88,6 +90,7 @@ void setUp(void)
     head_fails = false;
     head_writes = 0U;
     syncs = 0U;
+    heads_at_sync = 0U;
     sync_fails = false;
     fit_session_init(&s, &sink, &ctx_marker);
 }
@@ -593,17 +596,21 @@ static void test_a_lap_syncs_the_file_and_starts_the_period_again(void)
     TEST_ASSERT_EQUAL_UINT(2U, syncs);
 }
 
-static void test_a_pause_and_the_end_ask_for_no_sync(void)
+static void test_a_pause_asks_for_no_sync_and_the_end_for_one_before_its_header(void)
 {
-    /* a pause is one event; the end closes the file, and the close syncs */
+    /* a pause is one event; the end syncs once, after its last byte */
     struct fit_session_ride paused = ride(0U, false, 0.0f, 10U);
     struct fit_session_ride last = ride(1U, false, 1000.0f, 20U);
 
     TEST_ASSERT_TRUE(fit_session_begin(&s, t0, 0U));
     points(1U, 10U);
     TEST_ASSERT_TRUE(fit_session_update(&s, &paused));
-    TEST_ASSERT_TRUE(fit_session_end(&s, &last));   /* with the lap the end closed */
     TEST_ASSERT_EQUAL_UINT(0U, syncs);
+    TEST_ASSERT_TRUE(fit_session_end(&s, &last));   /* with the lap the end closed */
+    TEST_ASSERT_EQUAL_UINT(1U, syncs);
+    /* the whole end was on the card, and the header had not changed yet */
+    TEST_ASSERT_EQUAL_UINT(0U, heads_at_sync);
+    TEST_ASSERT_EQUAL_UINT(1U, head_writes);
 
     struct fit_walk w;
 
@@ -633,6 +640,25 @@ static void test_a_clock_that_goes_back_starts_the_period_again(void)
     TEST_ASSERT_EQUAL_UINT(1U, syncs);
     points(550U, 550U);
     TEST_ASSERT_EQUAL_UINT(2U, syncs);
+}
+
+static void test_a_failed_sync_at_the_end_keeps_the_header_of_the_start(void)
+{
+    struct fit_session_ride last = ride(1U, false, 1000.0f, 20U);
+
+    TEST_ASSERT_TRUE(fit_session_begin(&s, t0, 0U));
+    points(1U, 20U);
+    sync_fails = true;
+    TEST_ASSERT_FALSE(fit_session_end(&s, &last));
+    TEST_ASSERT_FALSE(fit_session_is_open(&s));
+    /* the size of the start, zero: the next mount closes the file */
+    TEST_ASSERT_EQUAL_UINT(0U, head_writes);
+    TEST_ASSERT_EQUAL_UINT32(0U, fit_walk_rd32(file, 4U));
+
+    struct fit_walk w;
+
+    fit_walk(file, len, &w);
+    TEST_ASSERT_EQUAL_UINT(1U, w.sessions);
 }
 
 static void test_a_point_without_a_date_leaves_the_period_alone(void)
@@ -707,7 +733,8 @@ int main(void)
     RUN_TEST(test_tying_the_session_again_leaves_no_file_open);
     RUN_TEST(test_the_file_is_synced_every_five_minutes);
     RUN_TEST(test_a_lap_syncs_the_file_and_starts_the_period_again);
-    RUN_TEST(test_a_pause_and_the_end_ask_for_no_sync);
+    RUN_TEST(test_a_pause_asks_for_no_sync_and_the_end_for_one_before_its_header);
+    RUN_TEST(test_a_failed_sync_at_the_end_keeps_the_header_of_the_start);
     RUN_TEST(test_a_failed_sync_keeps_the_file_and_waits_a_period);
     RUN_TEST(test_a_clock_that_goes_back_starts_the_period_again);
     RUN_TEST(test_a_point_without_a_date_leaves_the_period_alone);

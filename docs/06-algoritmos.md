@@ -160,6 +160,8 @@ O legacy não tem nada disso: grava do momento em que liga até desligar, sem in
 
 Os dois limiares são separados de propósito. Os 7 km/h dizem se o ciclista está pedalando para valer, e uma subida a 6 km/h ainda é pedalar; a pausa só precisa distinguir bicicleta parada de bicicleta andando. Os três segundos de espera antes de parar o cronômetro contam como tempo em movimento, porque foram pedalados até onde o aparelho sabia.
 
+**Os totais do arquivo que ficou aberto.** Quando um corte de energia deixa o FIT aberto, a montagem seguinte o fecha ([09](09-armazenamento-usb.md#arquivo-da-atividade-em-fit)) e refaz os totais a partir dos pontos gravados, com as regras do modelo (`src/model/fit_repair.c`): o cronômetro pelas marcas de parada e de partida; as médias e as máximas só com ele andando; a energia em kJ; a subida e a descida com a banda morta de 2 m da subida de `attitude.c` (`src/model/attitude.c:261-265`) e da descida de `activity.c` (`src/model/activity.c:148-154`). Os números só diferem dos do modelo no que o arquivo não guarda: a altitude vai em passos de 0,2 m, e uma subida que o modelo conta como 97,5 m, de 200,5 m a 298 m, sai 97,4 m do arquivo, porque 200,5 m fica gravado como 200,6 m; a distância vai em centímetros e a velocidade em mm/s. O legacy não grava FIT e não tem nada disso.
+
 ## Subidas do percurso (ClimbPro)
 
 O legacy mostra o percurso inteiro e a subida total, e nada sobre a subida em que o ciclista está (`legacy/source/vue/VuePRC.cpp`). Numa estrada de montanha o perfil do percurso é uma linha reta com um calombo, e o que serve é o calombo ocupando a tela. `model/climb.c` acha as subidas uma vez, quando o percurso abre, e a cada época só diz onde o ciclista está na que vem.

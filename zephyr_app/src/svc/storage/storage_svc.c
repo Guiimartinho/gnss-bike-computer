@@ -35,6 +35,7 @@
 #include "svc/card_gate.h"
 #include "model/activity.h"
 #include "model/fit_encode.h"
+#include "model/fit_repair.h"
 #include "model/fit_session.h"
 #include "model/sd_logger.h"
 
@@ -43,9 +44,10 @@ LOG_MODULE_REGISTER(storage_svc, CONFIG_LOG_DEFAULT_LEVEL);
 /*
  * Deepest chain: mounting the volume (card_read(), fs_mount() and FatFs
  * down to the flash), 1.7 KB of frames and about 2.1 KB with a log call
- * and the exception frame; the start of the text log comes next, 1.6 KB of
- * frames, and the end of the FIT 1.3 KB (CONFIG_STACK_USAGE, docs/05,
- * 2026-12-10); 1.5 KB margin.
+ * and the exception frame; the repair of a FIT file left open comes next
+ * (fit_repair_scan() reading the directory) and the start of the text log,
+ * 1.6 KB of frames each, then the end of the FIT 1.3 KB (CONFIG_STACK_USAGE,
+ * docs/05, 2026-12-10); 1.5 KB margin.
  */
 #define STORAGE_STACK_SIZE  3584
 #define STORAGE_INBOX_LEN   16
@@ -96,6 +98,7 @@ static struct card_gate gate;
 static struct app_activity last_act;    /**< the last totals the model sent */
 static bool shutting_down;
 static bool acked;
+static int storage_wdt = -1;            /**< the watchdog channel, once the loop runs */
 
 /*
  * The card held through a write of more than one call (app_services.h).
@@ -455,12 +458,198 @@ static void fit_activity(const struct app_activity *a)
     }
 }
 
+/*
+ * The ride files a power cut left open (`model/fit_repair.h`). Each mount,
+ * before anyone else can hold the card, reads the header of each ride file;
+ * the open ones are read whole and closed, or deleted when no point of the
+ * ride reached the card. The close goes in the order that survives a cut in
+ * its middle: the end, a sync, then the header.
+ */
+#define FIT_REPAIR_PER_MOUNT    4U      /* more files left open wait for the next mount */
+#define FIT_REPAIR_NAME_LEN     12U     /* "DDMMYYA.FIT" and the NUL */
+#define FIT_REPAIR_CHUNK        512U    /* one sector of the card per read */
+#define FIT_REPAIR_FEED_EVERY   32U     /* reads between two feeds of the watchdog, 16 KB */
+
+BUILD_ASSERT(FIT_REPAIR_CHUNK >= FIT_BLOCK_MAX, "the end goes out through the same buffer");
+
+/* static, not on the stack: under them the chain goes as deep as the mount */
+static struct fit_repair fit_fix;
+static uint8_t fit_fix_buf[FIT_REPAIR_CHUNK];
+static char fit_fix_names[FIT_REPAIR_PER_MOUNT][FIT_REPAIR_NAME_LEN];
+static char fit_fix_path[sizeof(MOUNT_POINT "/") + FIT_REPAIR_NAME_LEN];
+static struct fs_dirent fit_fix_entry;
+
+/* the names are a ride's (fit_repair_is_ride_name()); the precision tells the compiler */
+static void fit_fix_path_of(const char *name)
+{
+    (void)snprintf(fit_fix_path, sizeof(fit_fix_path), MOUNT_POINT "/%.*s",
+                   (int)(FIT_REPAIR_NAME_LEN - 1U), name);
+}
+
+/** Whether the header of the file at fit_fix_path says it is still open */
+static bool fit_head_is_open(void)
+{
+    struct fs_file_t f;
+    bool open = false;
+
+    fs_file_t_init(&f);
+    if (fs_open(&f, fit_fix_path, FS_O_READ) != 0) {
+        return false;
+    }
+
+    ssize_t got = fs_read(&f, fit_fix_buf, FIT_HEADER_LEN);
+
+    if (got == 0) {
+        open = true;    /* created, and the power went before the first sync */
+    } else if (got == (ssize_t)FIT_HEADER_LEN) {
+        fit_repair_init(&fit_fix);
+        fit_repair_feed(&fit_fix, fit_fix_buf, FIT_HEADER_LEN);
+        open = fit_repair_wants_more(&fit_fix);
+    } else {
+        /* shorter than a header, or a read that failed: not a file to touch */
+    }
+    (void)fs_close(&f);
+
+    return open;
+}
+
+/** Up to FIT_REPAIR_PER_MOUNT ride files whose header says they are open */
+static unsigned int fit_find_open(void)
+{
+    struct fs_dir_t dir;
+    unsigned int n = 0U;
+
+    fs_dir_t_init(&dir);
+    if (fs_opendir(&dir, MOUNT_POINT "/") != 0) {
+        return 0U;
+    }
+    while ((n < FIT_REPAIR_PER_MOUNT) && (fs_readdir(&dir, &fit_fix_entry) == 0) &&
+           (fit_fix_entry.name[0] != '\0')) {
+        if ((fit_fix_entry.type != FS_DIR_ENTRY_FILE) ||
+            !fit_repair_is_ride_name(fit_fix_entry.name)) {
+            continue;
+        }
+        fit_fix_path_of(fit_fix_entry.name);
+        if (fit_head_is_open()) {
+            (void)snprintf(fit_fix_names[n], sizeof(fit_fix_names[0]), "%.*s",
+                           (int)(sizeof(fit_fix_names[0]) - 1U), fit_fix_entry.name);
+            n++;
+        }
+        app_wdt_feed(storage_wdt);
+    }
+    (void)fs_closedir(&dir);
+
+    return n;
+}
+
+/** Cut, add the end, sync, write the header: a cut anywhere leaves a file to close again */
+static bool fit_fix_close(struct fs_file_t *f)
+{
+    uint32_t keep = fit_repair_keep(&fit_fix);
+    size_t n;
+
+    if ((fs_truncate(f, (off_t)keep) != 0) || (fs_seek(f, (off_t)keep, FS_SEEK_SET) != 0)) {
+        return false;
+    }
+    for (;;) {
+        n = fit_repair_next(&fit_fix, fit_fix_buf, sizeof(fit_fix_buf));
+        if (n == 0U) {
+            break;
+        }
+        if (fs_write(f, fit_fix_buf, n) != (ssize_t)n) {
+            return false;
+        }
+    }
+    if (fs_sync(f) != 0) {
+        return false;
+    }
+    n = fit_repair_header(&fit_fix, fit_fix_buf, sizeof(fit_fix_buf));
+
+    return (n == FIT_HEADER_LEN) && (fs_seek(f, 0, FS_SEEK_SET) == 0) &&
+           (fs_write(f, fit_fix_buf, n) == (ssize_t)n);
+}
+
+/** Read one open ride file through the repair, then close it or delete it */
+static void fit_fix_one(const char *name)
+{
+    struct fs_file_t f;
+    bool read_ok = true;
+
+    fit_fix_path_of(name);
+    fs_file_t_init(&f);
+    if (fs_open(&f, fit_fix_path, FS_O_READ | FS_O_WRITE) != 0) {
+        LOG_WRN("FIT: cannot open %s to close it", name);
+        return;
+    }
+    fit_repair_init(&fit_fix);
+    for (unsigned int i = 1U; fit_repair_wants_more(&fit_fix); i++) {
+        ssize_t got = fs_read(&f, fit_fix_buf, sizeof(fit_fix_buf));
+
+        if (got <= 0) {
+            read_ok = (got == 0);   /* the end of the file, or a read that failed */
+            break;
+        }
+        fit_repair_feed(&fit_fix, fit_fix_buf, (size_t)got);
+        if ((i % FIT_REPAIR_FEED_EVERY) == 0U) {
+            app_wdt_feed(storage_wdt);
+        }
+    }
+
+    /* cutting after a failed read would lose the rest: the next mount tries again */
+    enum fit_repair_action act = read_ok ? fit_repair_verdict(&fit_fix) : FIT_REPAIR_LEAVE;
+
+    if (act == FIT_REPAIR_CLOSE) {
+        bool ok = fit_fix_close(&f);
+
+        (void)fs_close(&f);
+        if (ok) {
+            LOG_INF("FIT: %s closed after a power cut, %u bytes of the ride kept", name,
+                    (unsigned int)fit_repair_keep(&fit_fix));
+        } else {
+            LOG_ERR("FIT: %s did not close, the next mount tries again", name);
+        }
+        return;
+    }
+    (void)fs_close(&f);
+    if (act == FIT_REPAIR_DELETE) {
+        if (fs_unlink(fit_fix_path) == 0) {
+            LOG_INF("FIT: %s held no point of the ride, deleted", name);
+        } else {
+            LOG_WRN("FIT: %s held no point, and the delete failed", name);
+        }
+    } else if (!read_ok) {
+        LOG_WRN("FIT: %s could not be read, left for the next mount", name);
+    } else {
+        /* another maker's file, or one this device did not leave open */
+    }
+}
+
+/**
+ * At a mount, before anything writes: the ride files a power cut left open.
+ * Not inlined: in card_read() its locals would deepen the mount, the deepest
+ * chain of this thread, by 200 bytes.
+ */
+static __noinline void fit_repair_scan(void)
+{
+    if (fit_is_open()) {
+        return;     /* never the case at a mount: the file of the ride is not touched */
+    }
+
+    unsigned int n = fit_find_open();
+
+    for (unsigned int i = 0U; i < n; i++) {
+        fit_fix_one(fit_fix_names[i]);
+        app_wdt_feed(storage_wdt);
+    }
+}
+
 #else
 
 static void fit_point(const struct app_log_point *p) { ARG_UNUSED(p); }
 static void fit_activity(const struct app_activity *a) { ARG_UNUSED(a); }
 static void fit_stop(const struct app_activity *a) { ARG_UNUSED(a); }
 static bool fit_is_open(void) { return false; }
+static void fit_repair_scan(void) {}
 
 #endif /* CONFIG_GNSS_FIT && CONFIG_FAT_FILESYSTEM_ELM */
 
@@ -505,6 +694,10 @@ static void card_read(bool mount)
     info.nroutes = 0U;
     info.nworkouts = 0U;
     if (info.mounted) {
+        if (mount) {
+            /* first, while no one else can hold the card */
+            fit_repair_scan();
+        }
         atomic_set(&card_going, 0);     /* the card can be held again */
         list_routes();
         info.gen++;
@@ -587,10 +780,10 @@ static void storage_thread(void *p1, void *p2, void *p3)
     card_gate_init(&gate);
     card_read(true);
 
-    int wdt = app_wdt_add("storage");
+    storage_wdt = app_wdt_add("storage");
 
     for (;;) {
-        if (app_inbox_get(&storage_inbox, &msg, wdt, APP_SVC_TICK_MS) == 0) {
+        if (app_inbox_get(&storage_inbox, &msg, storage_wdt, APP_SVC_TICK_MS) == 0) {
             if (msg.chan == &chan_log_point) {
                 /* nothing is written once the card is out (on_point) */
                 on_point(&msg.u.point);

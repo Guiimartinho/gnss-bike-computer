@@ -37,7 +37,11 @@
  * closed, so a file that is never synced comes back empty after a reset. The
  * session asks the sink for a sync every FIT_SYNC_PERIOD_S of ride time and
  * after each lap, which starts the period again; a power cut loses at most
- * the last five minutes. The end asks for none: closing the file syncs it.
+ * the last five minutes. The end asks for one more, after its last byte and
+ * before the header: a power cut while the file closes then leaves either
+ * the header of the start over a whole file, which the next mount closes
+ * (`model/fit_repair.h`), or the finished file, never a header that counts
+ * bytes the directory does not have.
  * Each sync costs one erase of the 4 KB page that holds the directory entry
  * on the soldered NOR flash, which has no wear levelling under FatFs: about
  * 15 an hour, where the text log of the legacy costs 13 a kilometre
@@ -128,11 +132,12 @@ bool fit_session_update(struct fit_session *s, const struct fit_session_ride *r)
 
 /**
  * End the file: the timer stops, the lap the end of the ride closed (if it
- * closed one), the session, the activity, and the header written again
- * with the size the file ended up with. The file is closed for the session
- * whatever happens.
+ * closed one), the session, the activity, a sync, and the header written
+ * again with the size the file ended up with. A failed sync keeps the
+ * header of the start, for the next mount to close. The file is closed for
+ * the session whatever happens.
  *
- * @return true if every byte reached the sink
+ * @return true if every byte and the sync reached the sink
  */
 bool fit_session_end(struct fit_session *s, const struct fit_session_ride *r);
 

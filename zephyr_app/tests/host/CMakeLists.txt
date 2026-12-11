@@ -105,6 +105,7 @@ gnss_add_test(test_route_file SOURCES model/route_file.c)
 gnss_add_test(test_gpx_scan SOURCES model/gpx_scan.c)
 gnss_add_test(test_fit_encode SOURCES model/fit_encode.c)
 gnss_add_test(test_fit_session SOURCES model/fit_session.c model/fit_encode.c)
+gnss_add_test(test_fit_repair SOURCES model/fit_repair.c model/fit_session.c model/fit_encode.c)
 gnss_add_test(test_activity SOURCES model/activity.c)
 gnss_add_test(test_climb SOURCES model/climb.c)
 gnss_add_test(test_radar SOURCES model/radar.c model/radar_wire.c)
@@ -112,7 +113,8 @@ gnss_add_test(test_incident SOURCES model/incident.c)
 gnss_add_test(test_loc_arbiter SOURCES model/loc_arbiter.c)
 gnss_add_test(test_csc_calc SOURCES model/csc_calc.c)
 gnss_add_test(test_ftms_parse SOURCES model/ftms_parse.c)
-gnss_add_test(test_e2e_activity SOURCES model/activity.c model/fit_encode.c model/fit_session.c)
+gnss_add_test(test_e2e_activity
+    SOURCES model/activity.c model/fit_encode.c model/fit_session.c model/fit_repair.c)
 gnss_add_test(test_parcours
     SOURCES model/parcours.c model/vecteur.c model/route_file.c model/gpx_scan.c
     SUPPORT host_kernel.c host_fs.c)

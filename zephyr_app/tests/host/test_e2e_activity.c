@@ -22,6 +22,7 @@
 #include "fit_walk.h"
 #include "model/activity.h"
 #include "model/fit_encode.h"
+#include "model/fit_repair.h"
 #include "model/fit_session.h"
 
 /* an hour at one point a second, with room to spare */
@@ -38,6 +39,16 @@ static unsigned int records;
 static unsigned int timer_events;
 
 static uint8_t backing[FILE_MAX];
+
+/* the card at each sync: where the directory would have the file end */
+#define SYNCS_MAX   32U
+static unsigned int syncs;
+static size_t sync_len[SYNCS_MAX];
+static unsigned int sync_records[SYNCS_MAX];
+static uint16_t sync_laps[SYNCS_MAX];
+static float sync_dist_m[SYNCS_MAX];
+/** The header while the file was open: the end writes the real one over it */
+static uint8_t open_head[FIT_HEADER_LEN];
 
 /** The card, as the storage service writes it */
 static bool card_append(void *ctx, const uint8_t *buf, size_t n)
@@ -60,9 +71,27 @@ static bool card_overwrite_head(void *ctx, const uint8_t *buf, size_t n)
     return true;
 }
 
+/** The sync of the storage service: here, what a power cut would leave */
+static bool card_sync(void *ctx)
+{
+    (void)ctx;
+    TEST_ASSERT_TRUE(syncs < SYNCS_MAX);
+    if (syncs == 0U) {
+        (void)memcpy(open_head, file, sizeof(open_head));
+    }
+    sync_len[syncs] = len;
+    sync_records[syncs] = records;
+    sync_laps[syncs] = act.laps;
+    sync_dist_m[syncs] = act.ride.dist_m;
+    syncs++;
+
+    return true;
+}
+
 static const struct fit_sink card = {
     .append = card_append,
     .overwrite_head = card_overwrite_head,
+    .sync = card_sync,
 };
 
 void setUp(void)
@@ -72,6 +101,7 @@ void setUp(void)
     seconds = 0U;
     records = 0U;
     timer_events = 0U;
+    syncs = 0U;
     (void)memset(backing, 0, sizeof(backing));
 }
 
@@ -151,8 +181,9 @@ static void tick(float kmh, float dalt, int16_t power, uint8_t hr, uint8_t cad)
         .temp_c = 18,
     };
 
-    TEST_ASSERT_TRUE(fit_session_point(&ses, &r));
+    /* counted first: the sync inside the point sees it on the card */
     records++;
+    TEST_ASSERT_TRUE(fit_session_point(&ses, &r));
 
     (void)activity_update(&act, &s, 1000U);
 
@@ -379,6 +410,70 @@ static void test_a_ride_that_never_gets_a_date_writes_no_file(void)
     TEST_ASSERT_EQUAL_size_t(0U, len);
 }
 
+static void test_a_power_cut_at_any_sync_leaves_a_file_the_next_boot_closes(void)
+{
+    /*
+     * The ride with laps every 5 km, cut at each sync the session asked
+     * for: the file as the directory had it, read at the next boot and
+     * closed. Each one must be a whole FIT with every point up to the cut,
+     * and the distance the model had then.
+     */
+    static uint8_t fixed[FILE_MAX];
+    static struct fit_repair rep;
+
+    a_ride_out_of_nancy(5000U);
+    TEST_ASSERT_TRUE(syncs >= 7U);      /* every 5 min of 35, and the laps */
+
+    for (unsigned int i = 0U; i < syncs; i++) {
+        uint8_t block[FIT_BLOCK_MAX];
+        size_t n;
+
+        size_t fixed_len = sync_len[i];
+
+        /* the card as it was at that sync: the bytes so far, the open header */
+        (void)memcpy(fixed, file, fixed_len);
+        (void)memcpy(fixed, open_head, sizeof(open_head));
+        fit_repair_init(&rep);
+        fit_repair_feed(&rep, fixed, fixed_len);
+        TEST_ASSERT_EQUAL(FIT_REPAIR_CLOSE, fit_repair_verdict(&rep));
+        if (i == (syncs - 1U)) {
+            /* the sync of the end: all of it there but the header, CRC and all */
+            TEST_ASSERT_TRUE(rep.ended);
+            TEST_ASSERT_EQUAL_UINT32(sync_len[i] - 2U, fit_repair_keep(&rep));
+        } else {
+            TEST_ASSERT_EQUAL_UINT32(sync_len[i], fit_repair_keep(&rep));
+        }
+        /* cut where the reading kept, as the storage service does */
+        fixed_len = fit_repair_keep(&rep);
+        while ((n = fit_repair_next(&rep, block, sizeof(block))) != 0U) {
+            (void)memcpy(&fixed[fixed_len], block, n);
+            fixed_len += n;
+        }
+        TEST_ASSERT_EQUAL_size_t(FIT_HEADER_LEN, fit_repair_header(&rep, fixed, FIT_HEADER_LEN));
+        if (i == (syncs - 1U)) {
+            /* cut before its header, the file comes back as the session closed it */
+            TEST_ASSERT_EQUAL_size_t(len, fixed_len);
+            TEST_ASSERT_EQUAL_MEMORY(file, fixed, len);
+        }
+
+        struct fit_walk w;
+
+        fit_walk(fixed, fixed_len, &w);
+        TEST_ASSERT_EQUAL_UINT32((uint32_t)(fixed_len - FIT_HEADER_LEN - 2U), fit_walk_rd32(fixed, 4U));
+        TEST_ASSERT_EQUAL_UINT16(0U, fit_crc(0U, fixed, fixed_len));
+        TEST_ASSERT_EQUAL_UINT(sync_records[i], w.records);
+        TEST_ASSERT_EQUAL_UINT(1U, w.sessions);
+        /* the laps of the model, and the open one if it holds points */
+        TEST_ASSERT_TRUE((w.laps == sync_laps[i]) || (w.laps == (sync_laps[i] + 1U)));
+        TEST_ASSERT_TRUE(w.laps >= 1U);
+
+        /* the distance of the file is the model's, less the first point */
+        float dist = (float)fit_walk_rd32(fixed, w.session_at + 1U + 18U) / 100.0f;
+
+        TEST_ASSERT_FLOAT_WITHIN(20.0f, sync_dist_m[i], dist);
+    }
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -389,6 +484,7 @@ int main(void)
     RUN_TEST(test_a_ride_that_ends_as_a_lap_closes_has_each_lap_once);
     RUN_TEST(test_the_file_of_an_hour_fits_the_storage);
     RUN_TEST(test_a_ride_that_never_gets_a_date_writes_no_file);
+    RUN_TEST(test_a_power_cut_at_any_sync_leaves_a_file_the_next_boot_closes);
 
     return UNITY_END();
 }
