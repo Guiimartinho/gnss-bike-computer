@@ -38,8 +38,18 @@
 extern "C" {
 #endif
 
-/** Longest wait for the services to finish their part of the shutdown */
-#define SYS_SHUTDOWN_TIMEOUT_MS     5000U
+/**
+ * Longest wait for the services to finish their part of the shutdown.
+ *
+ * The slowest is the storage, which lets the card go only once the FIT is
+ * whole: up to 2 s for the model to close the ride, the end of the file,
+ * up to 2 s for a writer to give the card back and the last sync, about
+ * 6 s when the flash has to erase (`storage_svc.c` checks its sum against
+ * this at build time). Until 2026-12-11 this was 5 s, and in that worst
+ * case the power was cut in the middle of a write of the FAT. The wait
+ * ends as soon as every service answers; only one that cannot holds it.
+ */
+#define SYS_SHUTDOWN_TIMEOUT_MS     8000U
 
 /** Period of SYS_EV_TICK */
 #define SYS_FSM_TICK_MS             1000U

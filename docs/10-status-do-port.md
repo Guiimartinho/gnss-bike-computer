@@ -91,7 +91,7 @@ A base da arquitetura de [16](16-arquitetura-firmware.md), descrita em [05](05-a
 |---|---|---|
 | Serviços | oito threads (`storage`, `usb`, `power`, `sensors`, `gnss`, `radio`, `model`, `ui`), cada uma dormindo na sua caixa de entrada, uma `k_msgq` enchida por listeners do zbus; nenhuma alocação depois do boot | build no nRF54LM20 DK e na placa do projeto, com e sem ANT, sem aviso |
 | Eventos | 24 canais do zbus com as mensagens de `include/app/app_events.h` | build |
-| Máquina de sistema | Partida, Ligado, MSC (só com o cabo, sai quando o cabo sai), Desligando (espera cada serviço por até 5 s) e Desligado, no SMF | `test_sys_fsm` (26 casos, com o `smf.c` do Zephyr) |
+| Máquina de sistema | Partida, Ligado, MSC (só com o cabo, sai quando o cabo sai), Desligando (espera cada serviço por até 8 s) e Desligado, no SMF | `test_sys_fsm` (26 casos, com o `smf.c` do Zephyr) |
 | Máquina de modos | CRS, PRC, FEC, Zwift, DBG, com as entradas e saídas de `boucle__change_mode()` | build |
 | Desligamento automático | as fontes do legacy na máquina de sistema, e desde 2026-12-11 só o movimento conta, com o que roda sem movimento segurando (`power_svc_hold()`); o `power_scheduler` conta o tempo e diz o que é movimento | `test_power_scheduler` (11 casos) e `test_sys_fsm`; mutação morta (2026-09-19) |
 | Sensores | API de sensores do Zephyr por aliases; inclinação, rumo e rugosidade em `tilt.c`, no ritmo do legacy; calibração da bússola em `mag_cal.c` | `test_tilt` (11 casos, contra leituras construídas e o laço do legacy) e `test_mag_cal` (12 casos, contra a regra de `fxos.cpp:245-341`); mutação: 3 de 3 mortas no `tilt.c` e 26 de 27 no `mag_cal.c`, com a que sobra equivalente ([12](12-ferramentas-testes.md#testes-de-host-do-port)) |

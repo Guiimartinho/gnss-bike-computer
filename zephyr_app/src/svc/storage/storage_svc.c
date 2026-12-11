@@ -34,6 +34,7 @@
 #include "app/app_services.h"
 #include "app/app_svc.h"
 #include "svc/card_gate.h"
+#include "svc/sys_fsm.h"
 #include "model/activity.h"
 #include "model/fit_encode.h"
 #include "model/fit_repair.h"
@@ -109,6 +110,17 @@ static int storage_wdt = -1;            /**< the watchdog channel, once the loop
  * seconds of this thread's watchdog. No card until the first mount.
  */
 #define CARD_HOLD_WAIT_MS   2000
+
+/**
+ * The writes of letting the card go: the end of the FIT and the last sync
+ * of the unmount, each of which may erase sectors of the flash, about a
+ * second each. With the two waits, the storage's whole part of the
+ * shutdown, which must end before the system stops waiting for it.
+ */
+#define CARD_WRITES_MS      2000
+
+BUILD_ASSERT((CARD_GATE_WAIT_MS + CARD_HOLD_WAIT_MS + CARD_WRITES_MS) < SYS_SHUTDOWN_TIMEOUT_MS,
+             "the shutdown must outwait the storage letting the card go");
 
 K_MUTEX_DEFINE(card_hold);
 static atomic_t card_going = ATOMIC_INIT(1);
@@ -756,8 +768,15 @@ static void card_read(bool mount)
 /** The card goes: the last batch of the text log, the unmount, the word */
 static void card_release(void)
 {
+    /*
+     * The end of the FIT may come right before, and each step may take a
+     * second or two: the watchdog of this thread is fed between them, so
+     * no two together run into its 4 s.
+     */
+    app_wdt_feed(storage_wdt);
     /* a record being written stops at its next block and gives the card back */
     card_wait_for_holder();
+    app_wdt_feed(storage_wdt);
     if (sd_logger_is_active(&logger)) {
         /* the last batch and the directory entry reach the card */
         (void)sd_logger_stop(&logger);

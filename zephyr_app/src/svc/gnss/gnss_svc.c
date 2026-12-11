@@ -56,7 +56,7 @@ LOG_MODULE_REGISTER(gnss_svc, CONFIG_LOG_DEFAULT_LEVEL);
  * Before a standby, how long the service waits for AssistNow Autonomous to
  * be idle, and how often it asks. A calculation lasts "several seconds,
  * rarely more than 60" (MAX-F10S integration manual, 3.12.4.3): the wait
- * covers the short ones and keeps the shutdown inside the 5 s the system
+ * covers the short ones and keeps the shutdown inside the wait the system
  * gives the services (SYS_SHUTDOWN_TIMEOUT_MS). A UBX request ends within
  * the 1 s of the driver, retries included (`modem_ubx_run_script()` splits
  * the timeout between the tries), and a poll starts only if it can end
