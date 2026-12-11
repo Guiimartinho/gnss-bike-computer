@@ -113,6 +113,7 @@ gnss_add_test(test_incident SOURCES model/incident.c)
 gnss_add_test(test_loc_arbiter SOURCES model/loc_arbiter.c)
 gnss_add_test(test_csc_calc SOURCES model/csc_calc.c)
 gnss_add_test(test_ftms_parse SOURCES model/ftms_parse.c)
+gnss_add_test(test_ftms_ctrl SOURCES model/ftms_ctrl.c)
 gnss_add_test(test_e2e_activity
     SOURCES model/activity.c model/fit_encode.c model/fit_session.c model/fit_repair.c)
 gnss_add_test(test_parcours

@@ -99,6 +99,7 @@ target_sources(app PRIVATE
     src/model/qry.c
     src/model/csc_calc.c
     src/model/ftms_parse.c
+    src/model/ftms_ctrl.c
     src/model/incident.c
     src/model/radar.c
     src/model/radar_wire.c
