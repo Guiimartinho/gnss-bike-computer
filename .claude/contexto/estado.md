@@ -77,6 +77,17 @@ Registro que saiu do [`CLAUDE.md`](../../CLAUDE.md) em 2026-10-16 (era a seção
   - **Decisão 15 ("tua recomendação"), feita em 2026-12-11:** o desligamento automático conta só o movimento ([16](../../docs/16-arquitetura-firmware.md#sistema-e-energia)): a posição a 3 km/h ou mais e o rolo com a roda a 3 km/h, cadência ou potência, com as fontes do legacy por modo; as teclas não contam. O tique da máquina de sistema passou a ir pelo relógio. Consequência a lembrar ao dono: uma parada de mais de 15 min desliga e fecha o passeio, e ao ligar começa outro.
   - **Decisão do dono, em aberto desde 2026-12-10: o desgaste da flash NOR.** O log de texto do legacy fecha o arquivo a cada 75 m, e cada fechamento apaga a mesma página do diretório (o disco de flash do Zephyr não nivela): os 100.000 apagamentos da MX25R6435F chegam em cerca de 7.500 km. Quatro saídas em [09](../../docs/09-armazenamento-usb.md#desgaste-da-flash); a recomendação é o log sincronizar a cada 5 min, como o FIT.
   - **A seguir:** o pedido das peças de prova, pelo dono.
+- **Hardware de teste (item 17 da lista de 2026-12-10):** comprar o nRF54LM20 DK para testar o firmware antes, ou esperar a placa montada. Resposta do dono: "estou esperando chegar". Os testes abaixo começam quando o hardware chegar.
+- **Pendentes: os testes com a placa montada (itens 18 a 26 da lista de 2026-12-10, guardados aqui a pedido do dono).** Nenhum roda sem hardware; cada um fecha com o resultado registrado em [10](../../docs/10-status-do-port.md):
+  - **18 · Gravação e partida:** MCUboot, aplicação, watchdog, desligamento e ship mode.
+  - **19 · Tela JDI no painel:** as 44 telas, o mapa, o perfil de elevação, o COM e a luz, com os limites de lux e o brilho acertados na bancada.
+  - **20 · Receptor GNSS de verdade:** L1 + L5, standby e reinício (e o AssistNow Autonomous).
+  - **21 · Sensores:** barômetro, IMU, magnetômetro girado 90° e OPT3001.
+  - **22 · Energia:** carga a 400 mA, corte do JEITA, fim de carga em 40 mA no MAX17262 e o solar; e o desligamento automático só por movimento (decisão 15).
+  - **23 · Memória soldada:** log, segmentos, percursos e o FIT gravados e lidos, e o FIT que um corte de energia deixa aberto, fechado na montagem seguinte.
+  - **24 · BLE com aparelhos de verdade:** cinta, sensor de velocidade e cadência, medidor de potência, rolo (FTMS) e radar; iPhone (notificações) e celular (posição e percurso); Komoot; atualização do firmware por BLE.
+  - **25 · ANT+ com sensores**, depois do item 11 (os arquivos de página e os tipos de dispositivo, do dono).
+  - **26 · USB com cabo:** serial, disco e os comandos `$LOC`, `$DWN` e `$QRY`.
 - **Em aberto da fase 6:** o teste com cabo (o `$QRY` foi respondido em 2026-09-23).
 - **Ordem proposta do que falta:**
 
