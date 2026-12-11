@@ -355,6 +355,44 @@ static void test_a_refused_phone_position_does_not_count(void)
     TEST_ASSERT_TRUE(loc_arbiter_aid_due(&a));
 }
 
+static void test_a_receiver_back_from_a_silence_is_aided_again(void)
+{
+    uint32_t aids = 0U;
+    uint32_t t = 1000U;
+
+    /* it answered once, then slept: the trainer, with the phone sending */
+    loc_arbiter_receiver(&a, false, 500U);
+    for (int i = 0; i < 12; i++, t += 1000U) {
+        TEST_ASSERT_TRUE(phone_taken(t));
+        aids += loc_arbiter_aid_due(&a) ? 1U : 0U;
+    }
+    TEST_ASSERT_EQUAL_UINT32(1U, aids);     /* that one found it asleep */
+
+    /* out on the road: it wakes, and the fifth phone position aids it again */
+    t += LOC_ARB_RX_BACK_MS;
+    loc_arbiter_receiver(&a, false, t);
+    for (uint32_t n = 1U; n <= 6U; n++) {
+        t += 1000U;
+        loc_arbiter_receiver(&a, false, t);
+        TEST_ASSERT_TRUE(phone_taken(t));
+        TEST_ASSERT_EQUAL_INT_MESSAGE((n == 5U) ? 1 : 0, loc_arbiter_aid_due(&a) ? 1 : 0,
+                                      "phone position after the receiver came back");
+    }
+}
+
+static void test_a_receiver_that_answers_without_a_fix_keeps_the_run(void)
+{
+    uint32_t aids = 0U;
+
+    /* an epoch a second, none with a fix: the run is the legacy's, one aid */
+    for (uint32_t n = 1U; n <= 30U; n++) {
+        loc_arbiter_receiver(&a, false, n * 1000U);
+        TEST_ASSERT_TRUE(phone_taken((n * 1000U) + 100U));
+        aids += loc_arbiter_aid_due(&a) ? 1U : 0U;
+    }
+    TEST_ASSERT_EQUAL_UINT32(1U, aids);
+}
+
 static void test_the_run_stops_counting_where_the_legacy_would_wrap(void)
 {
     uint32_t aids = 0U;
@@ -414,6 +452,8 @@ int main(void)
     RUN_TEST(test_a_receiver_position_starts_the_run_again);
     RUN_TEST(test_the_pc_or_a_pick_of_nothing_leaves_the_run_as_it_is);
     RUN_TEST(test_a_refused_phone_position_does_not_count);
+    RUN_TEST(test_a_receiver_back_from_a_silence_is_aided_again);
+    RUN_TEST(test_a_receiver_that_answers_without_a_fix_keeps_the_run);
     RUN_TEST(test_the_run_stops_counting_where_the_legacy_would_wrap);
     RUN_TEST(test_nothing_blows_up_without_an_arbiter);
 
