@@ -62,6 +62,8 @@ static uint16_t loc_speed_handle;
 
 static bool is_initialized;
 static bool subscribed;
+/** The last positions, for a phone that sends no speed (model/lns_parse.h) */
+static struct lns_track track;
 
 /**
  * @brief One notification from the phone
@@ -87,15 +89,27 @@ static void handle_location(const uint8_t *data, uint16_t len)
         return;
     }
 
+    uint32_t now = k_uptime_get_32();
+    int32_t derived = lns_track_speed(&track, loc.lat_e7, loc.lon_e7, now);
+    uint32_t speed_mms = 0U;
+
+    if (loc.have_speed) {
+        /* the service counts in hundredths of a metre a second */
+        speed_mms = (uint32_t)loc.speed_cms * 10U;
+    } else if (derived > 0) {
+        speed_mms = (uint32_t)derived * 10U;
+    } else {
+        /* no speed to say: the rider stands, as before */
+    }
+
     struct app_gnss_fix f = {
-        .uptime_ms = k_uptime_get_32(),
+        .uptime_ms = now,
         .fix = true,
         .phone = true,
         .lat_e7 = loc.lat_e7,
         .lon_e7 = loc.lon_e7,
         .alt_mm = loc.have_elevation ? (loc.elevation_cm * 10) : 0,
-        /* the service counts in hundredths of a metre a second */
-        .speed_mms = loc.have_speed ? ((uint32_t)loc.speed_cms * 10U) : 0U,
+        .speed_mms = speed_mms,
         .course_mdeg = loc.have_heading ? ((uint32_t)loc.heading_cdeg * 10U) : 0U,
     };
 
@@ -195,6 +209,7 @@ void ble_lns_client_on_connect(struct bt_conn *conn)
 
     lns_conn = bt_conn_ref(conn);
     loc_speed_handle = 0U;
+    lns_track_init(&track);     /* another phone, or the same one later: nothing to compare */
 
     discover_params.uuid = &uuid_lns.uuid;
     discover_params.func = discover_func;
