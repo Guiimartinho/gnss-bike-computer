@@ -303,6 +303,14 @@ static void usb_thread(void *p1, void *p2, void *p3)
         }
         cdc_process();
 
+        if (done) {
+            /*
+             * The bus is down for the shutdown: a cable event of the charger
+             * must not bring it back, with the disk, while the device goes off.
+             */
+            continue;
+        }
+
         if (msg.chan == &chan_power_status) {
             /* the bus only exists while the cable is in */
             if (msg.u.power.vbus && !usb_running) {
@@ -333,9 +341,13 @@ static void usb_thread(void *p1, void *p2, void *p3)
                 /*
                  * Back from MSC only when the cable left (sys_fsm.c): its
                  * own message takes the bus down, and the next cable brings
-                 * the serial alone.
+                 * the serial alone. The storage mounts the card again: the
+                 * next MSC waits for its word that the card is out, not for
+                 * the one of this time, or the PC would get a volume the
+                 * firmware is still mounting.
                  */
                 want_msc = false;
+                card_out = false;
             } else if ((msg.u.sys.state == APP_SYS_SHUTDOWN) && !done) {
                 done = true;
                 usb_stop();
