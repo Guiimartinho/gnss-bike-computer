@@ -29,6 +29,8 @@ struct fit_walk {
     unsigned int laps;
     unsigned int sessions;
     uint32_t lap_cm[FIT_WALK_LAPS_MAX];     /**< total_distance of each lap */
+    size_t lap_at[FIT_WALK_LAPS_MAX];       /**< offset of each lap, read with the session's offsets */
+    uint8_t event_type_last;                /**< of the last event: 0 start, 4 stop_all */
     uint32_t record_cm_first;               /**< distance of the first record */
     uint32_t record_cm_last;                /**< and of the last one */
     uint32_t record_cm_step;                /**< the largest step from one record to the next */
@@ -74,7 +76,9 @@ static inline void fit_walk(const uint8_t *file, size_t len, struct fit_walk *w)
         TEST_ASSERT_TRUE_MESSAGE(sizes[local] != 0U, "data before its definition");
         switch (local) {
         case 1U:
+            /* timestamp 4, event 1, event_type 1 */
             w->events++;
+            w->event_type_last = file[at + 6U];
             break;
         case 2U: {
             /* timestamp 4, position_lat 4, position_long 4, altitude 2,
@@ -94,6 +98,7 @@ static inline void fit_walk(const uint8_t *file, size_t len, struct fit_walk *w)
             /* message_index 2, timestamp 4, start 4, elapsed 4, timer 4, distance */
             if (w->laps < FIT_WALK_LAPS_MAX) {
                 w->lap_cm[w->laps] = fit_walk_rd32(file, at + 1U + 18U);
+                w->lap_at[w->laps] = at;
             }
             w->laps++;
             break;
