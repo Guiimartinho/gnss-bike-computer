@@ -2,7 +2,7 @@
 
 Como o stravaV10 original usa ANT+ e BLE, o que é o stravaAP, como o port Zephyr trocou os sensores ANT+ por clientes BLE, a decisão de manter ANT+ e BLE e o que falta para o rádio funcionar. O catálogo de todos os dispositivos BLE e ANT+ que o aparelho pode aceitar, com prioridades, está em [17-dispositivos-ble-ant.md](17-dispositivos-ble-ant.md).
 
-**Nesta página:** [Topologia](#topologia) · [ANT+ no legacy](#ant-no-legacy) · [BLE no legacy](#ble-no-legacy) · [stravaAP e comandos](#stravaap-e-comandos) · [Komoot](#komoot) · [Rádio no port](#rádio-no-port) · [A posição do aparelho para o celular](#a-posição-do-aparelho-para-o-celular) · [Decisão: ANT+ e BLE](#decisão-ant-e-ble) · [Atualização por BLE (DFU)](#atualização-por-ble-dfu) · [O que falta](#o-que-falta)
+**Nesta página:** [Topologia](#topologia) · [ANT+ no legacy](#ant-no-legacy) · [BLE no legacy](#ble-no-legacy) · [stravaAP e comandos](#stravaap-e-comandos) · [Komoot](#komoot) · [Rádio no port](#rádio-no-port) · [A posição do aparelho para o celular](#a-posição-do-aparelho-para-o-celular) · [O controle do rolo pelo FTMS](#o-controle-do-rolo-pelo-ftms) · [Decisão: ANT+ e BLE](#decisão-ant-e-ble) · [Atualização por BLE (DFU)](#atualização-por-ble-dfu) · [O que falta](#o-que-falta)
 
 ## Topologia
 
@@ -108,7 +108,7 @@ Sem autenticação: qualquer periférico chamado "stravaAP" pode formatar a mem�
 | `rf/ble/ble_lns.c` | **servidor** LNS | desde 2026-12-10, LN Feature, Location and Speed a cada época do receptor e Position Quality lida, com os campos em `model/lns_build.c` ([abaixo](#a-posição-do-aparelho-para-o-celular)); não testado com celular |
 | `rf/ble_hrs_client.c` | cliente de frequência cardíaca | inscrição corrigida (`ble_hrs_client.c:169-171`: `BT_GATT_AUTO_DISCOVER_CCC_HANDLE` com `end_handle` e `disc_params`); ainda só o 1º RR de cada notificação |
 | `rf/ble_bsc_client.c` | cliente CSC | mesma correção na inscrição; a conta da velocidade saiu para `src/model/csc_calc.c`, com `test_csc_calc` (13 casos), e o fator 3600 foi resolvido lá |
-| `rf/ble_fec_client.c` | cliente FTMS (substitui o FE-C) | mesma correção na inscrição; a leitura dos campos saiu para `src/model/ftms_parse.c`, com `test_ftms_parse` (10 casos); o control point continua sem indicações |
+| `rf/ble_fec_client.c` | cliente FTMS (substitui o FE-C) | mesma correção na inscrição; a leitura dos campos saiu para `src/model/ftms_parse.c`, com `test_ftms_parse` (10 casos); desde 2026-12-11 liga as indicações do control point, pede o controle e manda um comando por vez pela system work queue, com a máquina em `src/model/ftms_ctrl.c` e `test_ftms_ctrl` (24 casos) ([abaixo](#o-controle-do-rolo-pelo-ftms)); não testado com rolo |
 | `rf/ble_komoot_client.c` | cliente Komoot | UUID de característica, layout e papel errados |
 | `rf/ant/ant.c`, `include/rf/ant.h` | `rf_ant_init()`: sobe a pilha ANT e grava a chave ANT+, antes do BLE (só com `ANT=1`) | compila; não testado em placa |
 | `rf/ant/ant_channel.c`, `ant_sensors.c` | canal escravo com busca limitada a 30 s e travamento no número de série do sensor; `ant_sensors.c` liga os canais aos dados do modelo | compila; **nenhum canal abre de fato**, ver abaixo |
@@ -117,6 +117,7 @@ Sem autenticação: qualquer periférico chamado "stravaAP" pode formatar a mem�
 - `CONFIG_BT_MAX_CONN=4` dá 1 conexão periférica e 3 centrais no SoftDevice Controller: exatamente o que o código tenta (1 celular, HRS, CSC, FTMS), sem folga.
 - APIs conferidas no Zephyr 4.3: `bt_le_scan_start` (o `timeout = 30` vale 300 ms, não 30 s), `BT_LE_ADV_OPT_CONN` (o advertising para ao conectar), `BT_CONN_CB_DEFINE` sem `recycled`.
 - `CONFIG_BT_SMP` e `CONFIG_BT_BONDABLE` estão ligados desde 2026-09-22 (`prj.conf:204-205`), para o ANCS do iPhone, mas nenhum servidor pede enlace cifrado: o NUS e o LNS servem quem conectar, e o endereço é fixo.
+- Do lado central, um sensor que responde a uma requisição GATT com erro de autenticação ou de cifra é pareado pelo próprio stack (`CONFIG_BT_ATT_RETRY_ON_SEC_ERR`, ligado no `.config`) e fica enlaçado (`CONFIG_BT_BONDABLE`), e a inscrição de um par enlaçado sobrevive ao link. Os clientes se inscrevem de novo a cada link com os mesmos parâmetros, e até 2026-12-11 o `bt_gatt_subscribe()` voltava `-EALREADY` (NCS v3.3.0 `gatt.c:5536-5542`) depois de o cliente sobrescrever a inscrição viva. Agora todas as inscrições dos clientes levam `BT_GATT_SUBSCRIBE_FLAG_VOLATILE`: o stack as solta com o link, e cada link faz a sua. Não testado com sensor.
 - Nada disso foi testado com sensor nenhum, nem com celular: é build verificado e teste de host.
 
 > [!WARNING]
@@ -137,6 +138,7 @@ Desde 2026-12-10 o aparelho oferece o serviço Location and Navigation (0x1819) 
 - **Uma notificação basta.** Com o MTU padrão cabem 20 bytes, e a especificação manda o que não cabe numa notificação seguinte (3.2.1). Os 17 bytes cabem sempre; a hora UTC e a distância ficam de fora, com os bits delas zerados no LN Feature.
 - **Sinalizador só com o recurso.** A especificação proíbe um sinalizador cujo bit no LN Feature seja 0 (3.2.1.1 e 3.3.1.1), e o `test_no_flag_without_its_feature` confere os dois valores.
 - **A época atrasada não sai.** A época chega ao rádio por um ouvinte do `chan_gnss_fix`, que só a põe na caixa de entrada quando ela tem mais de 4 vagas livres: o desligamento e o modo nunca esperam atrás de posição. Ela só é enviada com até 2,5 s (`LNS_FIX_MAX_AGE_MS`), e um envio que falha é descartado, como a especificação pede para estes dados (3.6).
+- **Ninguém espera o celular.** A posição, a bateria e as respostas do NUS saem do workqueue do sistema, por `rf/ble_tx.c`, uma notificação do aparelho no ar por vez. No NCS v3.3.0, fora dele a pilha espera um buffer do ATT com `K_FOREVER` (`att.c:816-827`): até 2026-12-11, com o celular fora de alcance, os três buffers ficavam presos até o fim da conexão, até 20 s em alguns celulares, e a thread `radio` parada passava dos 4 s do watchdog, que reiniciava o aparelho no meio do passeio. A posição que acha a anterior ainda no ar é trocada pela nova; as respostas do NUS guardam a ordem num anel de 1 KB, e quem manda espera espaço até 3 s, alimentando o próprio watchdog (`app_wdt_feed_self()`); a listagem do `$QRY` para na primeira linha que não sai. Uma notificação no ar, mais a rara da bateria, deixa um buffer para o que o aparelho pede como central.
 - **O anúncio** passa a listar o 0x1819 junto do BAS e do DIS: o tipo de campo é a lista completa de UUIDs de 16 bits, e o LNS faltava nela.
 - **Antes de 2026-12-10** o serviço não tinha LN Feature, que é obrigatória. A Position Quality era notificável, o que a especificação exclui, não tinha função de leitura e marcava "satélites à vista" e "tempo até o primeiro fix" onde mandava HDOP e VDOP. E nada chamava a função que mandava a posição.
 - **Quem lê é qualquer um.** O serviço não pede pareamento, como a especificação permite: a posição vai para o aparelho que conectar e se inscrever. Exigir enlace cifrado é decisão do item 4 de [O que falta](#o-que-falta), junto com o NUS.
@@ -159,6 +161,44 @@ sequenceDiagram
     C->>B: lê a Position Quality
     B->>C: satélites, HDOP e situação da última época
 ```
+
+## O controle do rolo pelo FTMS
+
+O cliente FTMS (`zephyr_app/src/rf/ble_fec_client.c`) manda ao rolo o alvo de potência do treino, o ERG. Todo procedimento do control point, menos o Request Control, exige o controle do rolo (FTMS 1.0, seção 4.16.2), que vale até o link cair, o rolo avisar que o perdeu ou o cliente mandar Reset (4.16.2.1). Uma escrita com as indicações do control point desligadas volta com o erro ATT 0xFD, e uma escrita durante outro procedimento volta com "Procedure Already In Progress" (4.16.3). O procedimento começa com a resposta da escrita e termina com a indicação do Response Code: 0x80, o op code pedido e o resultado (4.16.4 e 4.16.2.22).
+
+Até 2026-12-11 o cliente não fazia nada disso. Não ligava as indicações nem pedia o controle, então um rolo que segue a especificação recusava todo alvo de potência; escrevia da thread do modelo, onde o stack espera buffer ATT com `K_FOREVER` (NCS v3.3.0, `zephyr/subsys/bluetooth/host/att.c:817-826`); e reescrevia os parâmetros de uma escrita ainda pendente, que o `bt_gatt_write()` usa até o callback. O `ble_fec_client_start()`, que ninguém chama, mandava o Start or Resume com um octeto a mais (o op code 0x07 não tem parâmetro, tabela 4.15).
+
+| Regra | Como |
+|---|---|
+| Quem escreve | a system work queue (`ctrl_work`), onde o stack não espera buffer (`att.c:817-826` e `att.c:3992-4014`); quem chama só deixa o comando mais novo, sem esperar o rádio |
+| Ordem | inscrição nos dados, indicações do control point, Request Control enquanto falta o controle, um procedimento por vez |
+| Fim de um procedimento | o Response Code dele, ou 3 s sem resposta (`CTRL_ANSWER_MS`) |
+| Recusa | do controle, da escrita (erro ATT) ou de um procedimento por falta de controle (resultado 0x05): a próxima tentativa espera 5 s (`CTRL_REFUSED_MS`), e o 0x05 faz pedir o controle de novo |
+| Link novo | a última configuração (alvo de potência, simulação ou resistência) vai de novo, depois do controle, porque o modelo só manda o alvo quando ele muda |
+| Alvo de 0 W | larga o rolo: não volta num link novo nem pede o controle; com o controle na mão, vai na hora e tira a carga do ERG |
+| Onde | a máquina é `zephyr_app/src/model/ftms_ctrl.c`, pura e testada no PC (`test_ftms_ctrl`, 24 casos, com as 10 mutações das regras mortas); o cliente BLE só a guarda sob uma trava, faz as chamadas GATT que ela pede e loga |
+| Rolo pareado | as duas inscrições levam `BT_GATT_SUBSCRIBE_FLAG_VOLATILE` e são refeitas a cada link; sem a flag, a inscrição de um rolo pareado sobrevive ao link, e o próximo `bt_gatt_subscribe()` com os mesmos parâmetros volta `-EALREADY` (`gatt.c:5536-5542`) |
+
+```mermaid
+sequenceDiagram
+    participant M as modelo
+    participant W as system work queue
+    participant R as rolo FTMS
+    M->>W: alvo de potência, ble_fec_client_set_target_power()
+    Note over W,R: depois da descoberta e da inscrição nos dados
+    W->>R: CCC do control point em indicação
+    R-->>W: resposta da escrita
+    W->>R: Request Control, op code 0x00
+    R-->>W: resposta da escrita
+    R-->>W: indicação 0x80 0x00 0x01, Success
+    W->>R: Set Target Power, op code 0x05 e sint16 em W
+    R-->>W: resposta da escrita
+    R-->>W: indicação 0x80 0x05 e o resultado
+```
+
+O rolo que avisa a perda do controle pela característica Fitness Machine Status (0x2ADA, seção 4.17) não é ouvido: o cliente só descobre na ordem seguinte, pelo resultado 0x05. **Não testado com rolo nenhum.**
+
+A resistência vai em décimos do nível do próprio rolo, como o FTMS 1.0 manda (UINT8 com resolução de 0,1, até 25,5, tabela 4.15). Até 2026-12-11 `ble_fec_client_set_resistance()` tomava de 0 a 100 e mandava `level * 10`, que acima de 25 estourava o octeto. A faixa que o rolo aceita (Supported Resistance Level Range, 0x2AD6) não é lida, e ninguém chama a resistência nem a inclinação por enquanto: o treino só manda o alvo de potência.
 
 ## Decisão: ANT+ e BLE
 

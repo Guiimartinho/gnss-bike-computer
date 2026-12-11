@@ -222,6 +222,38 @@ static void test_in_fec_only_the_trainer_keeps_it_on(void)
     TEST_ASSERT_EQUAL(APP_SYS_ON, sys_fsm_state(&fsm));
 }
 
+static void test_a_hold_keeps_it_on_in_every_mode(void)
+{
+    /* the alarm armed, a crash countdown, a transfer: no motion in any mode */
+    static const enum app_mode modes[] = {APP_MODE_ID_CRS, APP_MODE_ID_FEC, APP_MODE_ID_ZWIFT};
+
+    for (size_t i = 0U; i < (sizeof(modes) / sizeof(modes[0])); i++) {
+        setUp();
+        to_on();
+        sys_fsm_event(&fsm, SYS_EV_MODE, modes[i]);
+        host_uptime_set(1000 + (10 * 60 * 1000));
+        sys_fsm_event(&fsm, SYS_EV_HOLD, 0);
+
+        tick_at(1000 + LIMIT_MS + 1);
+        TEST_ASSERT_EQUAL(APP_SYS_ON, sys_fsm_state(&fsm));
+        /* the holds stop: 15 minutes from the last one */
+        tick_at(1000 + (10 * 60 * 1000) + LIMIT_MS + 1);
+        TEST_ASSERT_EQUAL(APP_SYS_SHUTDOWN, sys_fsm_state(&fsm));
+    }
+}
+
+static void test_a_hold_does_not_stop_a_shutdown_under_way(void)
+{
+    to_on();
+    sys_fsm_event(&fsm, SYS_EV_CMD, APP_CMD_SHUTDOWN);
+    TEST_ASSERT_EQUAL(APP_SYS_SHUTDOWN, sys_fsm_state(&fsm));
+
+    sys_fsm_event(&fsm, SYS_EV_HOLD, 0);
+    TEST_ASSERT_EQUAL(APP_SYS_SHUTDOWN, sys_fsm_state(&fsm));
+    ack_all();
+    TEST_ASSERT_EQUAL(APP_SYS_OFF, sys_fsm_state(&fsm));
+}
+
 static void test_the_trainer_does_not_count_in_crs(void)
 {
     to_on();
@@ -405,6 +437,18 @@ static void test_the_power_key_during_the_shutdown_does_not_restart_its_clock(vo
     TEST_ASSERT_EQUAL_UINT(1U, power_off_calls);
 }
 
+static void test_the_tick_goes_by_the_clock(void)
+{
+    /* a tick a second, whatever comes through the inbox in between */
+    TEST_ASSERT_EQUAL_UINT32(SYS_FSM_TICK_MS, sys_fsm_tick_wait_ms(5000U, 5000U));
+    TEST_ASSERT_EQUAL_UINT32(1U, sys_fsm_tick_wait_ms(5999U, 5000U));
+    TEST_ASSERT_EQUAL_UINT32(0U, sys_fsm_tick_wait_ms(6000U, 5000U));
+    /* late: due at once, not a second later */
+    TEST_ASSERT_EQUAL_UINT32(0U, sys_fsm_tick_wait_ms(9000U, 5000U));
+    /* across the wrap of the 32-bit uptime, after 49.7 days */
+    TEST_ASSERT_EQUAL_UINT32(500U, sys_fsm_tick_wait_ms(0x100U, 0xFFFFFF0CU));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -420,6 +464,8 @@ int main(void)
     RUN_TEST(test_in_zwift_the_location_of_the_pc_keeps_it_on);
     RUN_TEST(test_in_zwift_the_receiver_does_not_keep_it_on);
     RUN_TEST(test_outdoors_the_pc_does_not_keep_it_on);
+    RUN_TEST(test_a_hold_keeps_it_on_in_every_mode);
+    RUN_TEST(test_a_hold_does_not_stop_a_shutdown_under_way);
     RUN_TEST(test_the_trainer_does_not_count_in_crs);
     RUN_TEST(test_a_battery_at_its_end_shuts_down);
     RUN_TEST(test_msc_has_no_automatic_power_off_but_accepts_shutdown);
@@ -434,5 +480,6 @@ int main(void)
     RUN_TEST(test_the_power_key_shuts_down_and_waits_for_every_service);
     RUN_TEST(test_the_power_key_is_taken_during_the_boot_and_in_msc);
     RUN_TEST(test_the_power_key_during_the_shutdown_does_not_restart_its_clock);
+    RUN_TEST(test_the_tick_goes_by_the_clock);
     return UNITY_END();
 }

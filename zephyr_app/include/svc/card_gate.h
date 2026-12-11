@@ -42,8 +42,9 @@ extern "C" {
 /**
  * How long the storage waits for the model to close the ride. The model
  * answers within one pass of its inbox; this only covers a model that
- * cannot, and stays well under the 5 s the shutdown waits for every
- * service (SYS_SHUTDOWN_TIMEOUT_MS).
+ * cannot, and with the rest of the storage's part stays under the wait
+ * the shutdown gives every service (SYS_SHUTDOWN_TIMEOUT_MS, checked in
+ * `storage_svc.c`).
  */
 #define CARD_GATE_WAIT_MS   2000U
 

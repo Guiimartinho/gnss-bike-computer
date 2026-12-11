@@ -20,6 +20,7 @@
 #endif
 
 #include "app/app_channels.h"
+#include "app/app_svc.h"
 #include "model/file_policy.h"
 #include "rf/file_xfer.h"
 
@@ -85,6 +86,8 @@ static enum mgmt_cb_return file_callback(uint32_t event, enum mgmt_cb_return pre
             (void)snprintf(last_name, sizeof(last_name), "%s", short_name(fa->filename));
             wrote_something = true;
         }
+        /* each block of a file: the power-off waits for the transfer (app/app_svc.h) */
+        power_svc_hold();
 
         return MGMT_CB_OK;
     }

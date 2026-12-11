@@ -20,6 +20,7 @@
 #endif
 
 #include "app/app_channels.h"
+#include "app/app_svc.h"
 #include "model/dfu_state.h"
 #include "rf/dfu.h"
 
@@ -83,6 +84,8 @@ static enum mgmt_cb_return dfu_callback(uint32_t event, enum mgmt_cb_return prev
 
         dfu_state_progress(&state, (off == SIZE_MAX) ? 0U : (uint32_t)off,
                            (size == SIZE_MAX) ? 0U : (uint32_t)size);
+        /* the update runs without motion: the power-off waits for it (app/app_svc.h) */
+        power_svc_hold();
 
         /* one message per whole percent: the screen redraws at its own pace */
         if (dfu_state_percent(&state) != published_pct) {
@@ -102,6 +105,7 @@ static enum mgmt_cb_return dfu_callback(uint32_t event, enum mgmt_cb_return prev
         LOG_INF("update image in place");
         dfu_state_pending(&state);
         publish();
+        power_svc_hold();       /* 15 minutes from here to reset into it */
         app_notify("DFU", "Reinicie para aplicar", NULL, true, 0U, APP_SIG_INFO);
         break;
 

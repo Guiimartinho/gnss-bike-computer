@@ -4,10 +4,11 @@
  *        Navigation Service
  *
  * The server side of the service; `model/lns_build.h` has the fields, the
- * bits and the reasons. LN Feature is read; Location and Speed is notified
- * once per epoch of the receiver, from the radio thread
- * (`ble_lns_on_fix()`); Position Quality is built when it is read, in the
- * Bluetooth receive thread, from the last epoch kept under a spinlock.
+ * bits and the reasons. LN Feature is read; Location and Speed is built
+ * once per epoch of the receiver, in the radio thread (`ble_lns_on_fix()`),
+ * and goes out by `rf/ble_tx.h`, which never makes the radio thread wait;
+ * Position Quality is built when it is read, in the Bluetooth receive
+ * thread, from the last epoch kept under a spinlock.
  *
  * Until 2026-12-10 the service had no LN Feature, which the specification
  * makes mandatory; Position Quality was notifiable, which it excludes, had
@@ -28,6 +29,7 @@
 
 #include "model/lns_build.h"
 #include "rf/ble_lns.h"
+#include "rf/ble_tx.h"
 
 LOG_MODULE_REGISTER(ble_lns, CONFIG_LOG_DEFAULT_LEVEL);
 
@@ -134,12 +136,9 @@ void ble_lns_on_fix(const struct app_gnss_fix *fix)
 
     lns_location_of_fix(fix, &loc);
     uint16_t n = lns_build_location(&loc, value, sizeof(value));
-    int err = bt_gatt_notify(NULL, &lns_svc.attrs[LNS_ATTR_LOC_SPEED], value, n);
 
-    if ((err != 0) && (err != -ENOTCONN)) {
-        /* dropped, not kept for later: the data is time-sensitive (LNS 1.0, 3.6) */
-        LOG_DBG("position not sent (%d)", err);
-    }
+    /* the system work queue sends it, or drops it if the last is still in the air */
+    ble_tx_location(&lns_svc.attrs[LNS_ATTR_LOC_SPEED], value, n);
 }
 
 bool ble_lns_notifications_enabled(void)

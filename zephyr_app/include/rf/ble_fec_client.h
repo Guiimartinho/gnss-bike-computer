@@ -64,7 +64,7 @@ typedef struct {
     uint8_t cadence;            /**< Cadence in RPM */
     int8_t grade;               /**< Current simulated grade */
     uint16_t target_power;      /**< Target power in ERG mode */
-    uint8_t resistance;         /**< Resistance level (0-100) */
+    uint8_t resistance;         /**< Target resistance level, in tenths */
     trainer_status_t status;    /**< Trainer status */
     fec_mode_t mode;            /**< Current control mode */
     uint32_t elapsed_time;      /**< Elapsed time in seconds */
@@ -123,21 +123,30 @@ app_err_t ble_fec_client_get_data(fec_data_t *data);
 /**
  * @brief Set simulation grade
  * @param grade Grade in percent (-25 to +25)
- * @return APP_OK on success
+ * @return APP_OK with a trainer linked, APP_ERR_NOT_FOUND without one: the
+ *         grade then goes once one links
  */
 app_err_t ble_fec_client_set_grade(int8_t grade);
 
 /**
  * @brief Set target power (ERG mode)
- * @param power Target power in watts
- * @return APP_OK on success
+ *
+ * The command goes from the system work queue, after the control of the
+ * trainer (model/ftms_ctrl.h); this call never waits for the radio.
+ *
+ * @param power Target power in watts, up to 32767; 0 lets the trainer go
+ * @return APP_OK with a trainer linked, APP_ERR_NOT_FOUND without one: a
+ *         target other than 0 then goes once one links
  */
 app_err_t ble_fec_client_set_target_power(uint16_t power);
 
 /**
- * @brief Set resistance level
- * @param level Resistance 0-100
- * @return APP_OK on success
+ * @brief Set the target resistance level
+ * @param level In tenths of the trainer's own level, as FTMS 1.0 sends it
+ *              (UINT8, resolution 0.1): 0 to 25.5, within the range the
+ *              trainer takes (0x2AD6, not read)
+ * @return APP_OK with a trainer linked, APP_ERR_NOT_FOUND without one: the
+ *         level then goes once one links
  */
 app_err_t ble_fec_client_set_resistance(uint8_t level);
 
@@ -149,14 +158,16 @@ app_err_t ble_fec_client_set_resistance(uint8_t level);
 app_err_t ble_fec_client_set_mode(fec_mode_t mode);
 
 /**
- * @brief Start trainer control
- * @return APP_OK on success
+ * @brief Start or resume the training session of the trainer
+ * @return APP_OK with a trainer linked, APP_ERR_NOT_FOUND without one, and
+ *         then nothing is sent
  */
 app_err_t ble_fec_client_start(void);
 
 /**
- * @brief Stop trainer control
- * @return APP_OK on success
+ * @brief Stop the training session of the trainer
+ * @return APP_OK with a trainer linked, APP_ERR_NOT_FOUND without one, and
+ *         then nothing is sent
  */
 app_err_t ble_fec_client_stop(void);
 

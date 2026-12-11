@@ -99,6 +99,7 @@ target_sources(app PRIVATE
     src/model/qry.c
     src/model/csc_calc.c
     src/model/ftms_parse.c
+    src/model/ftms_ctrl.c
     src/model/incident.c
     src/model/radar.c
     src/model/radar_wire.c
@@ -132,6 +133,7 @@ target_sources(app PRIVATE
     src/rf/ble/ble_manager.c
     src/rf/ble/ble_nus.c
     src/rf/ble/ble_lns.c
+    src/rf/ble/ble_tx.c
     src/rf/ble_radar_client.c
     src/rf/ble_hrs_client.c
     src/rf/ble_bsc_client.c

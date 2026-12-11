@@ -96,9 +96,10 @@ app_err_t segment_update(const loc_data_t *loc);
  * A segment finished faster than its reference, by a ride not under half
  * of it (model/segment_record.h), takes the rider's effort as its new
  * reference: in its file, in the format of the legacy, and in memory for a
- * repeat of the climb. The file is written under a temporary name and then
- * renamed over the old one (segment_file_temp_name()); a cut is sorted out
- * at the next segment_load_all(). The legacy only reads segments.
+ * repeat of the climb. The record is written whole to a journal under a
+ * temporary name (segment_file_temp_name()) and then over the old file, with
+ * no rename; a cut is sorted out at the next segment_load_all(). The legacy
+ * only reads segments.
  *
  * In the thread that calls segment_update(), right after it, with the card
  * held: a record is up to one line a point of the slot

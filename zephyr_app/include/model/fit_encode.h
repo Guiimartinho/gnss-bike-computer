@@ -53,6 +53,8 @@ extern "C" {
 
 /** What a field carries when there is no value (the format calls it invalid) */
 #define FIT_INVALID_U8          0xFFU
+/** sint8: 0x7F, not 0x80, which is a valid -128 (FIT SDK, base type 0x01) */
+#define FIT_INVALID_S8          0x7FU
 #define FIT_INVALID_U16         0xFFFFU
 #define FIT_INVALID_U32         0xFFFFFFFFUL
 #define FIT_INVALID_S32         0x7FFFFFFFL

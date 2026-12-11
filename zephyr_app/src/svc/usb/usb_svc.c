@@ -7,11 +7,12 @@
  * the radio, and the mass storage that gives the card to the PC
  * (`docs/09-armazenamento-usb.md`).
  *
- * The two never run at the same time. While the device is riding, the file
- * system belongs to the firmware and the PC only gets the serial; the mass
- * storage comes up when the rider asks for it in the menu or a `$DWN,16`
- * arrives, and by then the storage service has already unmounted. Leaving
- * it takes a reset, as the legacy also did.
+ * The PC and the firmware never hold the card at the same time. While the
+ * device is riding, the file system belongs to the firmware and the PC only
+ * gets the serial; the mass storage comes up when the rider asks for it in
+ * the menu or a `$DWN,16` arrives, and by then the storage service has
+ * already unmounted. Leaving it takes the cable out (`svc/power/sys_fsm.c`);
+ * the legacy took a reset.
  */
 
 #include <zephyr/device.h>
@@ -110,22 +111,30 @@ static const struct device *const cdc_dev = DEVICE_DT_GET(DT_NODELABEL(cdc_acm_u
 RING_BUF_DECLARE(cdc_rx, 320);
 
 static struct cmd_parser usb_parser;
-static bool usb_ready;
+static bool usb_ready;          /**< the stack took a description of the device */
+static bool usb_msc_described;  /**< the disk is in that description */
 static bool usb_running;
 static bool msc_on;
 static bool want_msc;           /**< the system is in MSC */
 static bool card_out;           /**< the storage unmounted the card */
+static atomic_t cdc_wake;       /**< a wake of the serial is in the inbox */
 
 /* ---- the serial of the commands ------------------------------------------ */
 
 /**
- * The interrupt only moves the bytes out of the controller, as every other
- * interrupt of this firmware does: reading the sentences and publishing
- * what they ask for happens in the thread below.
+ * The interrupt only moves the bytes out of the controller and wakes the
+ * thread, as every other interrupt of this firmware does: reading the
+ * sentences and publishing what they ask for happens in the thread below.
+ * Until 2026-12-11 it did not wake it, and a command waited for the tick
+ * of the inbox, up to a second, with the ring filling meanwhile.
+ *
+ * One wake at a time: the thread clears the mark before it reads the ring,
+ * so bytes that come in while it reads wake it again.
  */
 static void cdc_irq(const struct device *dev, void *user_data)
 {
     uint8_t buf[32];
+    bool got = false;
 
     ARG_UNUSED(user_data);
 
@@ -140,6 +149,16 @@ static void cdc_irq(const struct device *dev, void *user_data)
             break;
         }
         (void)ring_buf_put(&cdc_rx, buf, (uint32_t)n);
+        got = true;
+    }
+
+    if (got && atomic_cas(&cdc_wake, 0, 1)) {
+        struct usb_msg wake = {.chan = NULL};
+
+        if (k_msgq_put(&usb_inbox, &wake, K_NO_WAIT) != 0) {
+            /* the inbox is full: the thread is awake for it and reads the ring too */
+            atomic_clear(&cdc_wake);
+        }
     }
 }
 
@@ -160,11 +179,34 @@ static void cdc_process(void)
 
 /* ---- the device ---------------------------------------------------------- */
 
-/** Build the descriptors once; the classes come and go with the mode */
-static int usb_setup(void)
+/**
+ * @brief Describe the device to the stack, with or without the disk
+ *
+ * The stack takes classes only before usbd_init(): after it,
+ * usbd_register_class() refuses with -EBUSY (NCS v3.3.0,
+ * `subsys/usb/device_next/usbd_class.c:311`). Until 2026-12-11 the device
+ * was initialised with no class and the classes were registered later, so
+ * the PC saw a device with no interface at all: no serial, no disk.
+ *
+ * To change the classes, the stack goes down with usbd_shutdown(), which
+ * removes the classes and every descriptor but keeps the configurations,
+ * and the whole description is given again: the configurations are
+ * re-inserted, as the stack allows (`usbd_config.c`, with a warning in the
+ * log), and their text descriptors with them. The shutdown turns the
+ * regulator of the USB off and usbd_init() turns it back on (the quirks of
+ * the nRF USBHS, `udc_dwc2_vendor_quirks.h`), both here in the same call.
+ */
+static int usb_describe(bool with_msc)
 {
-    int err = usbd_add_descriptor(&gnss_usbd, &usb_lang);
+    const char *blocked[] = {with_msc ? NULL : "msc_0", NULL};
+    int err;
 
+    if (usb_ready) {
+        (void)usbd_shutdown(&gnss_usbd);
+        usb_ready = false;
+    }
+
+    err = usbd_add_descriptor(&gnss_usbd, &usb_lang);
     if (err == 0) {
         err = usbd_add_descriptor(&gnss_usbd, &usb_mfr);
     }
@@ -179,6 +221,12 @@ static int usb_setup(void)
     }
     if (err == 0) {
         err = usbd_add_configuration(&gnss_usbd, USBD_SPEED_HS, &usb_hs_config);
+    }
+    if (err == 0) {
+        err = usbd_register_all_classes(&gnss_usbd, USBD_SPEED_FS, 1U, blocked);
+    }
+    if (err == 0) {
+        err = usbd_register_all_classes(&gnss_usbd, USBD_SPEED_HS, 1U, blocked);
     }
     if (err != 0) {
         LOG_ERR("cannot describe the device: %d", err);
@@ -196,28 +244,27 @@ static int usb_setup(void)
     }
 
     usb_ready = true;
+    usb_msc_described = with_msc;
 
     return 0;
 }
 
-/** Register the classes the mode asks for and go on the bus */
+/** Go on the bus with the classes the mode asks for */
 static void usb_go(bool with_msc)
 {
     if (!usb_ready) {
-        return;
+        return;     /* the description failed at the boot: the log said why */
     }
-
     if (usb_running) {
+        if (msc_on == with_msc) {
+            return;
+        }
         (void)usbd_disable(&gnss_usbd);
-        (void)usbd_unregister_all_classes(&gnss_usbd, USBD_SPEED_FS, 1U);
-        (void)usbd_unregister_all_classes(&gnss_usbd, USBD_SPEED_HS, 1U);
         usb_running = false;
     }
-
-    const char *blocked[] = {with_msc ? NULL : "msc_0", NULL};
-
-    (void)usbd_register_all_classes(&gnss_usbd, USBD_SPEED_FS, 1U, blocked);
-    (void)usbd_register_all_classes(&gnss_usbd, USBD_SPEED_HS, 1U, blocked);
+    if ((usb_msc_described != with_msc) && (usb_describe(with_msc) != 0)) {
+        return;
+    }
 
     int err = usbd_enable(&gnss_usbd);
 
@@ -261,16 +308,28 @@ static void usb_thread(void *p1, void *p2, void *p3)
         LOG_ERR("no USB serial");
     }
 
-    (void)usb_setup();
+    /* the serial alone until the system asks for the disk */
+    (void)usb_describe(false);
 
     int wdt = app_wdt_add("usb");
 
     for (;;) {
-        if (app_inbox_get(&usb_inbox, &msg, wdt, APP_SVC_TICK_MS) != 0) {
-            cdc_process();
+        int got = app_inbox_get(&usb_inbox, &msg, wdt, APP_SVC_TICK_MS);
+
+        /* bytes that come in after this wake the thread again */
+        atomic_clear(&cdc_wake);
+        cdc_process();
+
+        if (got != 0) {
             continue;
         }
-        cdc_process();
+        if (done) {
+            /*
+             * The bus is down for the shutdown: a cable event of the charger
+             * must not bring it back, with the disk, while the device goes off.
+             */
+            continue;
+        }
 
         if (msg.chan == &chan_power_status) {
             /* the bus only exists while the cable is in */
@@ -302,9 +361,13 @@ static void usb_thread(void *p1, void *p2, void *p3)
                 /*
                  * Back from MSC only when the cable left (sys_fsm.c): its
                  * own message takes the bus down, and the next cable brings
-                 * the serial alone.
+                 * the serial alone. The storage mounts the card again: the
+                 * next MSC waits for its word that the card is out, not for
+                 * the one of this time, or the PC would get a volume the
+                 * firmware is still mounting.
                  */
                 want_msc = false;
+                card_out = false;
             } else if ((msg.u.sys.state == APP_SYS_SHUTDOWN) && !done) {
                 done = true;
                 usb_stop();
@@ -316,7 +379,7 @@ static void usb_thread(void *p1, void *p2, void *p3)
                 /* nothing to do in the other states */
             }
         } else {
-            /* nothing else reaches this inbox */
+            /* the wake of the serial (cdc_irq()), read above */
         }
     }
 }

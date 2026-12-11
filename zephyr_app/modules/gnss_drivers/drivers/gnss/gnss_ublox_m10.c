@@ -822,7 +822,13 @@ int ublox_m10_standby(const struct device *dev)
 
     err = run_script(dev, len, 0U, 0U, 0U);
     if (err != 0) {
+        /*
+         * Nothing went out: the receiver is awake and drawing its full
+         * current. Until 2026-12-11 the driver took it as asleep anyway,
+         * refused every request after it and never asked again.
+         */
         LOG_WRN("standby not sent: %d", err);
+        return err;
     }
     /*
      * The rail stays up: on the project board VCC and V_IO hang on the rail
@@ -831,7 +837,7 @@ int ublox_m10_standby(const struct device *dev)
      */
     data->standby = true;
 
-    return err;
+    return 0;
 }
 
 int ublox_m10_wake(const struct device *dev)

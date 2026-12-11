@@ -177,6 +177,13 @@ static app_err_t subscribe_to_csc(struct bt_conn *conn)
     subscribe_params.end_handle = service_end_handle;
     subscribe_params.disc_params = &ccc_disc_params;
     subscribe_params.value = BT_GATT_CCC_NOTIFY;
+    /*
+     * Subscribed afresh on every link. Without this flag the subscription
+     * of a bonded peer outlives the link, and the next bt_gatt_subscribe()
+     * with these parameters is refused with -EALREADY (NCS v3.3.0
+     * `gatt.c:5536-5542`), after it has written over the live one.
+     */
+    atomic_set_bit(subscribe_params.flags, BT_GATT_SUBSCRIBE_FLAG_VOLATILE);
 
     err = bt_gatt_subscribe(conn, &subscribe_params);
     if (err != 0) {

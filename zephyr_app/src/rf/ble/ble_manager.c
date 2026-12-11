@@ -26,6 +26,7 @@
 #include "rf/ble_cps_client.h"
 #include "rf/ble_fec_client.h"
 #include "rf/ble_komoot_client.h"
+#include "rf/ble_tx.h"
 
 LOG_MODULE_REGISTER(ble_mgr, CONFIG_LOG_DEFAULT_LEVEL);
 
@@ -426,6 +427,7 @@ static void connected(struct bt_conn *conn, uint8_t err)
     } else {
         /* Peripheral connection (phone app) */
         peripheral_conn = bt_conn_ref(conn);
+        ble_tx_set_peer(conn);
         (void)memcpy(conn_info.addr, info.le.dst->a.val, sizeof(conn_info.addr));
         conn_info.connected = true;
         ble_state = BLE_STATE_CONNECTED;
@@ -455,6 +457,7 @@ static void disconnected(struct bt_conn *conn, uint8_t reason)
     if (conn == peripheral_conn) {
         /* Handle Komoot disconnect */
         ble_komoot_client_on_disconnect(conn);
+        ble_tx_set_peer(NULL);
 
         bt_conn_unref(peripheral_conn);
         peripheral_conn = NULL;
@@ -766,8 +769,6 @@ void ble_manager_update_battery(uint8_t level)
         return;
     }
 
-    int err = bt_bas_set_battery_level(level);
-    if (err < 0) {
-        LOG_WRN("Failed to update battery level: %d", err);
-    }
+    /* the system work queue tells the phone: never the caller's wait (rf/ble_tx.h) */
+    ble_tx_battery(level);
 }

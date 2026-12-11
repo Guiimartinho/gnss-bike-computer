@@ -74,6 +74,16 @@ extern "C" {
  */
 #define LOC_ARB_AID_RUN         5U
 
+/**
+ * Silence of the receiver after which its return starts the run of phone
+ * positions over. The legacy sends its one aid to a receiver that never
+ * sleeps (`Locator.cpp:215-234`); this one sleeps in the indoor modes, a
+ * standby clears its RAM, and an aid that finds it asleep or not yet
+ * configured is dropped (`gnss_svc.c`, aid_receiver()). Ten epochs of
+ * silence: a receiver that answers, fix or not, never gets near it.
+ */
+#define LOC_ARB_RX_BACK_MS      10000U
+
 /** Where a position came from */
 enum loc_arb_src {
     LOC_ARB_NONE = 0,

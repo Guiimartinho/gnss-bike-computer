@@ -42,6 +42,17 @@ void loc_arbiter_receiver(struct loc_arbiter *a, bool fix, uint32_t now_ms)
         return;
     }
 
+    /*
+     * Back after a silence, or speaking for the first time: whatever aid
+     * went before found it asleep or not configured. The run starts over,
+     * and the LOC_ARB_AID_RUN-th phone position from here aids a receiver
+     * that answers. Until 2026-12-11 the aid went once per run: a ride on
+     * the trainer with the phone sending, then out on the road, left the
+     * receiver to search alone.
+     */
+    if ((a->rx_ms == 0U) || ((now_ms - a->rx_ms) > LOC_ARB_RX_BACK_MS)) {
+        a->lns_run = 0U;
+    }
     a->rx_ms = now_ms;
     a->rx_fix = fix;
     if (fix) {

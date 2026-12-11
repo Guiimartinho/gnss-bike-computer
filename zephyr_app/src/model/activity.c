@@ -61,6 +61,28 @@ static void totals_add(struct activity_totals *t, const struct activity_sample *
     t->cadence_sum += s->cadence_rpm;
 }
 
+/**
+ * What a counter of the model grew by since the reference, which moves up
+ * to it. A counter that went back, or is not a number, gives nothing and
+ * leaves the reference: the model never takes distance or climb back.
+ */
+static float grown(float *ref, float now)
+{
+    if (!isfinite(*ref)) {
+        *ref = now;     /* the model had no number when the ride started */
+        return 0.0f;
+    }
+
+    float d = now - *ref;
+
+    if (!isfinite(d) || (d <= 0.0f)) {
+        return 0.0f;
+    }
+    *ref = now;
+
+    return d;
+}
+
 /** Close the lap being ridden and open the next one */
 static void lap_close(struct activity *a, uint32_t time)
 {
@@ -84,9 +106,10 @@ enum activity_event activity_update(struct activity *a, const struct activity_sa
         totals_reset(&a->lap, s->time);
         a->last_alt_m = s->alt_m;
         a->alt_valid = isfinite(s->alt_m);
-        a->ride.dist_m = s->dist_m;
-        a->ride.ascent_m = s->climb_m;
-        a->lap_start_dist_m = s->dist_m;
+        /* the ride starts at zero, whatever the model has counted before */
+        a->dist_ref_m = s->dist_m;
+        a->climb_ref_m = s->climb_m;
+        a->lap_start_dist_m = 0.0f;
 
         return ACTIVITY_EVENT_NONE;
     }
@@ -125,19 +148,15 @@ enum activity_event activity_update(struct activity *a, const struct activity_sa
 
     /* the distance and the climb come from the model and only move while
      * the bike moves, so they are taken whatever the timer does */
-    float dist = s->dist_m - a->ride.dist_m;
+    float dist = grown(&a->dist_ref_m, s->dist_m);
 
-    if (isfinite(dist) && (dist > 0.0f)) {
-        a->ride.dist_m = s->dist_m;
-        a->lap.dist_m += dist;
-    }
+    a->ride.dist_m += dist;
+    a->lap.dist_m += dist;
 
-    float climb = s->climb_m - a->ride.ascent_m;
+    float climb = grown(&a->climb_ref_m, s->climb_m);
 
-    if (isfinite(climb) && (climb > 0.0f)) {
-        a->ride.ascent_m = s->climb_m;
-        a->lap.ascent_m += climb;
-    }
+    a->ride.ascent_m += climb;
+    a->lap.ascent_m += climb;
 
     /* the descent is of this port: the legacy never counted it. Same dead
      * band as the climb of `attitude.c`, so the two agree on what is noise */
@@ -157,8 +176,15 @@ enum activity_event activity_update(struct activity *a, const struct activity_sa
     }
 
     if (a->running) {
-        totals_add(&a->ride, s, dt_ms);
-        totals_add(&a->lap, s, dt_ms);
+        /*
+         * Until 2026-12-11 a hole of the receiver went in whole: ten
+         * minutes in a tunnel were ten minutes of moving time and of work,
+         * and 2 kW over 36 min wrapped the watt-milliseconds.
+         */
+        uint32_t moving_ms = (dt_ms > ACTIVITY_STEP_MAX_MS) ? ACTIVITY_STEP_MAX_MS : dt_ms;
+
+        totals_add(&a->ride, s, moving_ms);
+        totals_add(&a->lap, s, moving_ms);
     }
 
     /* the automatic lap: every so many metres of the ride */
@@ -169,6 +195,16 @@ enum activity_event activity_update(struct activity *a, const struct activity_sa
     }
 
     return ev;
+}
+
+void activity_rebase(struct activity *a, float dist_m, float climb_m)
+{
+    if ((a == NULL) || !a->started) {
+        return;
+    }
+
+    a->dist_ref_m = dist_m;
+    a->climb_ref_m = climb_m;
 }
 
 bool activity_lap_now(struct activity *a)

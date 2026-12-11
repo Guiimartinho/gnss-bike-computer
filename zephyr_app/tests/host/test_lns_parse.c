@@ -315,6 +315,72 @@ static void test_nothing_blows_up_without_a_payload(void)
     TEST_ASSERT_FALSE(lns_position_is_usable(NULL));
 }
 
+/* 1e-7 degrees of latitude per metre, with the radius of distance_between() */
+#define E7_PER_M    (1.0 / (6371008.0 * 0.017453292519943295 * 1e-7))
+
+static int32_t north_e7(double metres)
+{
+    return 486921000 + (int32_t)(metres * E7_PER_M);
+}
+
+static void test_a_phone_without_speed_gets_one_from_its_positions(void)
+{
+    /* 5 m north each second: 18 km/h, 500 cm/s */
+    struct lns_track t;
+    int32_t v = -1;
+
+    lns_track_init(&t);
+    for (uint32_t s = 0U; s <= 5U; s++) {
+        v = lns_track_speed(&t, north_e7(5.0 * (double)s), 61844000, 10000U + (1000U * s));
+    }
+    TEST_ASSERT_INT32_WITHIN(5, 500, v);
+}
+
+static void test_the_speed_waits_for_two_seconds_of_baseline(void)
+{
+    struct lns_track t;
+
+    lns_track_init(&t);
+    TEST_ASSERT_EQUAL_INT32(-1, lns_track_speed(&t, north_e7(0.0), 61844000, 10000U));
+    TEST_ASSERT_EQUAL_INT32(-1, lns_track_speed(&t, north_e7(5.0), 61844000, 11000U));
+    TEST_ASSERT_INT32_WITHIN(5, 500, lns_track_speed(&t, north_e7(10.0), 61844000, 12000U));
+}
+
+static void test_a_still_phone_that_wanders_is_slow_not_moving(void)
+{
+    /* a metre each way between fixes: under the 3 km/h of the ride (83 cm/s) */
+    struct lns_track t;
+    int32_t v = -1;
+
+    lns_track_init(&t);
+    for (uint32_t s = 0U; s <= 6U; s++) {
+        v = lns_track_speed(&t, north_e7(((s % 2U) == 0U) ? 0.0 : 1.0), 61844000, 10000U + (1000U * s));
+    }
+    TEST_ASSERT_TRUE(v >= 0);
+    TEST_ASSERT_TRUE(v < 83);
+}
+
+static void test_a_jump_of_the_phone_is_not_a_speed(void)
+{
+    /* 200 m in two seconds: 360 km/h */
+    struct lns_track t;
+
+    lns_track_init(&t);
+    (void)lns_track_speed(&t, north_e7(0.0), 61844000, 10000U);
+    TEST_ASSERT_EQUAL_INT32(-1, lns_track_speed(&t, north_e7(200.0), 61844000, 12000U));
+}
+
+static void test_old_positions_say_nothing(void)
+{
+    struct lns_track t;
+
+    lns_track_init(&t);
+    (void)lns_track_speed(&t, north_e7(0.0), 61844000, 10000U);
+    TEST_ASSERT_EQUAL_INT32(-1, lns_track_speed(&t, north_e7(50.0), 61844000, 17000U));
+    TEST_ASSERT_EQUAL_INT32(-1, lns_track_speed(NULL, 0, 0, 0U));
+    lns_track_init(NULL);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -335,6 +401,11 @@ int main(void)
     RUN_TEST(test_a_payload_too_short_for_the_flags);
     RUN_TEST(test_a_notification_that_lies_about_itself_is_dropped_whole);
     RUN_TEST(test_nothing_blows_up_without_a_payload);
+    RUN_TEST(test_a_phone_without_speed_gets_one_from_its_positions);
+    RUN_TEST(test_the_speed_waits_for_two_seconds_of_baseline);
+    RUN_TEST(test_a_still_phone_that_wanders_is_slow_not_moving);
+    RUN_TEST(test_a_jump_of_the_phone_is_not_a_speed);
+    RUN_TEST(test_old_positions_say_nothing);
 
     return UNITY_END();
 }

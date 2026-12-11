@@ -70,14 +70,45 @@ void app_wdt_init(void)
     }
 }
 
+/** Threads with a channel, for app_wdt_feed_self(): the services and a margin */
+#define APP_WDT_OWNERS_MAX  12
+
+static struct {
+    k_tid_t tid;
+    int channel;
+} wdt_owners[APP_WDT_OWNERS_MAX];
+static atomic_t wdt_owners_n;
+
 int app_wdt_add(const char *name)
 {
     int channel = task_wdt_add(APP_WDT_TIMEOUT_MS, wdt_expired, (void *)name);
 
     if (channel < 0) {
         LOG_ERR("Task watchdog channel for %s failed: %d", name, channel);
+        return channel;
+    }
+
+    /* each service takes its channel from its own thread */
+    atomic_val_t i = atomic_inc(&wdt_owners_n);
+
+    if (i < (atomic_val_t)APP_WDT_OWNERS_MAX) {
+        wdt_owners[i].channel = channel;
+        wdt_owners[i].tid = k_current_get();
     }
     return channel;
+}
+
+void app_wdt_feed_self(void)
+{
+    k_tid_t me = k_current_get();
+    atomic_val_t n = atomic_get(&wdt_owners_n);
+
+    for (atomic_val_t i = 0; (i < n) && (i < (atomic_val_t)APP_WDT_OWNERS_MAX); i++) {
+        if (wdt_owners[i].tid == me) {
+            app_wdt_feed(wdt_owners[i].channel);
+            return;
+        }
+    }
 }
 
 void app_wdt_feed(int channel)

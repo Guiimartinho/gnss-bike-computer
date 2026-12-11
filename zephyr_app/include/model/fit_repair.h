@@ -12,7 +12,12 @@
  *
  * The module reads the file as a reader does, from the first byte, and keeps
  * what it can prove: the header, then every whole message, and stops at the
- * first byte that is not one of this device's messages. The verdict:
+ * first byte that is not one of this device's messages, or at the first
+ * message that cannot follow the ones before in one ride: a point whose
+ * distance goes down, or a time more than an hour before the last or a day
+ * after it. A card that loses a write at a power cut can hand back the old
+ * content of a sector, a deleted ride of this device made of the same
+ * messages; until 2026-12-11 it went into the totals. The verdict:
  *
  * | The file | Verdict |
  * |---|---|
@@ -29,9 +34,9 @@
  * model counts them (`model/activity.c`): distance, climb and descent with
  * the 2 m dead band of `attitude.c` and `activity.c` over every point; time
  * from the timer events; speed, heart rate, cadence and power only while
- * the timer runs. Two differences, both of the format: the point stores a
- * cadence of zero as absent, so the average leaves the coasting out, and
- * the totals cover the points of the file, which starts later than the ride
+ * the timer runs, and a cadence of zero, which the point stores as absent,
+ * counts as a zero, as in the model. One difference, of the format: the
+ * totals cover the points of the file, which starts later than the ride
  * when it was opened in the middle of one.
  *
  * Only this device's files are touched: the name the storage service gives
@@ -125,6 +130,7 @@ struct fit_repair {
     bool dist_valid;
     float first_dist_m;
     float dist_m;
+    uint32_t dist_raw;      /**< the distance of the last point as the file has it, in cm */
     bool alt_valid;
     float up_ref_m;
     float down_ref_m;
@@ -161,6 +167,17 @@ void fit_repair_feed(struct fit_repair *r, const uint8_t *buf, size_t n);
  * may stop reading there.
  */
 bool fit_repair_wants_more(const struct fit_repair *r);
+
+/**
+ * Whether the file read so far can still be one to close or delete: the
+ * reading met this device's file_id, or has not stopped before it. A header
+ * that is not open stops it, as the bytes of another writer do. The storage
+ * asks it after the first sector of each
+ * ride file, so that a file it would read whole only to leave alone, another
+ * maker's or one torn before its file_id, never takes the place of one to
+ * close.
+ */
+bool fit_repair_may_close(const struct fit_repair *r);
 
 /** What to do with the file, once it was read to its end */
 enum fit_repair_action fit_repair_verdict(const struct fit_repair *r);

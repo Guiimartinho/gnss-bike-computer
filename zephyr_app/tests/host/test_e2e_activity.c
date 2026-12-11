@@ -11,7 +11,9 @@
  * lap the model closes is in the file once.
  *
  * The ride is the one the legacy was measured on: out of Nancy, a climb, a
- * traffic light, a descent and a sprint, an hour and a bit in all.
+ * traffic light, a descent and a sprint, an hour and a bit in all. One more
+ * ride starts after a crash: the model takes back what was ridden before
+ * it, and none of that may reach the new file.
  */
 
 #include <math.h>
@@ -166,6 +168,10 @@ static void tick(float kmh, float dalt, int16_t power, uint8_t hr, uint8_t cad)
         .cadence_rpm = cad,
     };
 
+    /* the model updates the ride before it publishes the point, which
+     * carries the distance of the ride and not its own */
+    (void)activity_update(&act, &s, 1000U);
+
     /* the storage writes the record of the epoch before the activity
      * message, so a lap lands after the records that belong to it */
     struct fit_record r = {
@@ -173,7 +179,7 @@ static void tick(float kmh, float dalt, int16_t power, uint8_t hr, uint8_t cad)
         .lat_semi = fit_semicircles(48.6921f + (dist_m * 0.0000090f)),
         .lon_semi = fit_semicircles(6.1844f),
         .alt_m = alt_m,
-        .dist_m = dist_m,
+        .dist_m = activity_ride(&act)->dist_m,
         .speed_kmh = kmh,
         .power_w = power,
         .hr_bpm = hr,
@@ -184,8 +190,6 @@ static void tick(float kmh, float dalt, int16_t power, uint8_t hr, uint8_t cad)
     /* counted first: the sync inside the point sees it on the card */
     records++;
     TEST_ASSERT_TRUE(fit_session_point(&ses, &r));
-
-    (void)activity_update(&act, &s, 1000U);
 
     /* what a reader should find, counted from the model and not the file */
     if (act.running != running_before) {
@@ -230,6 +234,18 @@ static void ride_end(void)
     ride_of(&fr);
     TEST_ASSERT_TRUE(fit_session_end(&ses, &fr));
     timer_events++;
+}
+
+/**
+ * The model takes back the ride a crash cut (`attitude.c`, FDIR): its
+ * distance and climb jump in one epoch, and it tells the activity, as the
+ * model service does on the notice of the attitude.
+ */
+static void crash_restore(float ridden_m, float climbed_m)
+{
+    dist_m += ridden_m;
+    climb_m += climbed_m;
+    activity_rebase(&act, dist_m, climb_m);
 }
 
 /** The whole ride, once, so several tests read the same file */
@@ -474,6 +490,49 @@ static void test_a_power_cut_at_any_sync_leaves_a_file_the_next_boot_closes(void
     }
 }
 
+static void test_a_ride_a_crash_brought_back_is_not_in_the_new_file(void)
+{
+    /*
+     * The device comes back from a crash and the ride starts again. Two
+     * minutes in, the first fix with an altitude brings back the 25 km and
+     * 400 m of climb ridden before the crash, whose file the mount already
+     * closed. Ten more minutes, and the file of this ride has only its
+     * 6 km: no lap of 25 km, no step in the distance of its points, no
+     * climb it did not ride.
+     */
+    ride_begin(5000U);
+    for (unsigned int i = 0U; i < 120U; i++) {
+        tick(30.0f, 0.0f, 180, 145U, 88U);
+    }
+    crash_restore(25000.0f, 400.0f);
+    for (unsigned int i = 0U; i < 600U; i++) {
+        tick(30.0f, 0.0f, 180, 145U, 88U);
+    }
+    ride_end();
+
+    struct fit_walk w;
+
+    fit_walk(file, len, &w);
+    TEST_ASSERT_EQUAL_UINT(seconds, w.records);
+
+    /* 720 s at 30 km/h: one automatic lap at 5 km and the kilometre left */
+    TEST_ASSERT_EQUAL_UINT(2U, w.laps);
+    TEST_ASSERT_UINT32_WITHIN(1000U, 500000UL, w.lap_cm[0]);
+    TEST_ASSERT_UINT32_WITHIN(1000U, 100000UL, w.lap_cm[1]);
+
+    /* the points go up by 8.33 m a second, from the first to the last */
+    TEST_ASSERT_UINT32_WITHIN(2U, 833U, w.record_cm_first);
+    TEST_ASSERT_UINT32_WITHIN(2U, 834U, w.record_cm_step);
+
+    size_t d = w.session_at + 1U + 2U;
+
+    TEST_ASSERT_UINT32_WITHIN(100U, 600000UL, fit_walk_rd32(file, d + 16U));   /* distance */
+    TEST_ASSERT_UINT32_WITHIN(2U, w.record_cm_last, fit_walk_rd32(file, d + 16U));
+    TEST_ASSERT_EQUAL_UINT16(0U, fit_walk_rd16(file, d + 33U));                 /* ascent */
+    /* 6 km in 12 min: 30 km/h, not the 155 of 31 km */
+    TEST_ASSERT_FLOAT_WITHIN(0.1f, 30.0f, activity_avg_speed(activity_ride(&act)));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -485,6 +544,7 @@ int main(void)
     RUN_TEST(test_the_file_of_an_hour_fits_the_storage);
     RUN_TEST(test_a_ride_that_never_gets_a_date_writes_no_file);
     RUN_TEST(test_a_power_cut_at_any_sync_leaves_a_file_the_next_boot_closes);
+    RUN_TEST(test_a_ride_a_crash_brought_back_is_not_in_the_new_file);
 
     return UNITY_END();
 }

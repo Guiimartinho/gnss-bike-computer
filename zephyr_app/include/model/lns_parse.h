@@ -110,6 +110,46 @@ bool lns_parse_location(const uint8_t *data, uint16_t len, struct lns_location *
  */
 bool lns_position_is_usable(const struct lns_location *loc);
 
+/** Positions of the phone kept to work out a speed it does not send */
+#define LNS_TRACK_LEN           8U
+/** The speed goes over at least this much time, so the wander of a still phone is not a speed */
+#define LNS_TRACK_BASE_MIN_MS   2000U
+/** and at most this much: older positions say nothing of now */
+#define LNS_TRACK_BASE_MAX_MS   6000U
+/** Above this, two positions are a jump of the phone, not a ride: 150 km/h */
+#define LNS_TRACK_MAX_CMS       4167
+
+/** The last positions of the phone, the newest at head - 1 */
+struct lns_track {
+    int32_t lat_e7[LNS_TRACK_LEN];
+    int32_t lon_e7[LNS_TRACK_LEN];
+    uint32_t at_ms[LNS_TRACK_LEN];
+    uint8_t n;
+    uint8_t head;
+};
+
+/** @brief Forget every position: a new connection, a new phone */
+void lns_track_init(struct lns_track *t);
+
+/**
+ * @brief One more position of the phone, and the speed it shows
+ *
+ * The speed field of Location and Speed is optional (LNS 1.0, 3.4), and a
+ * phone that leaves it out put the rider stopped: the timer of the ride
+ * did not run and the power-off counted. Until 2026-12-11 that was so.
+ * The speed is now the distance to the oldest position kept that is
+ * between LNS_TRACK_BASE_MIN_MS and LNS_TRACK_BASE_MAX_MS old, over that
+ * time: two seconds of baseline at least, against the metre or so a
+ * still phone wanders between fixes.
+ *
+ * @param t The track
+ * @param lat_e7 Latitude, 1e-7 degrees
+ * @param lon_e7 Longitude, 1e-7 degrees
+ * @param now_ms When the position arrived
+ * @return cm/s, or -1 without a position at the right age or after a jump
+ */
+int32_t lns_track_speed(struct lns_track *t, int32_t lat_e7, int32_t lon_e7, uint32_t now_ms);
+
 #ifdef __cplusplus
 }
 #endif

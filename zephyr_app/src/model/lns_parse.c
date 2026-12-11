@@ -6,6 +6,7 @@
  * model/lns_parse.h.
  */
 
+#include <math.h>
 #include <string.h>
 
 #include "model/lns_parse.h"
@@ -125,4 +126,54 @@ bool lns_position_is_usable(const struct lns_location *loc)
      * it looks like an answer.
      */
     return loc->status == (uint8_t)LNS_POS_OK;
+}
+
+void lns_track_init(struct lns_track *t)
+{
+    if (t != NULL) {
+        (void)memset(t, 0, sizeof(*t));
+    }
+}
+
+int32_t lns_track_speed(struct lns_track *t, int32_t lat_e7, int32_t lon_e7, uint32_t now_ms)
+{
+    /* metres of one 1e-7 degree of latitude, the radius of distance_between() (vecteur.c) */
+    const float m_per_e7 = 6371008.0f * 0.017453292519943295f * 1e-7f;
+    int32_t speed = -1;
+    uint32_t best_age = 0U;
+    uint8_t best = 0U;
+
+    if (t == NULL) {
+        return -1;
+    }
+
+    /* the oldest position kept at the right age */
+    for (uint8_t i = 0U; i < t->n; i++) {
+        uint32_t age = now_ms - t->at_ms[i];
+
+        if ((age >= LNS_TRACK_BASE_MIN_MS) && (age <= LNS_TRACK_BASE_MAX_MS) && (age > best_age)) {
+            best_age = age;
+            best = i;
+        }
+    }
+    if (best_age > 0U) {
+        float coslat = cosf((float)lat_e7 * 1e-7f * 0.017453292519943295f);
+        float dy = (float)((int64_t)lat_e7 - (int64_t)t->lat_e7[best]) * m_per_e7;
+        float dx = (float)((int64_t)lon_e7 - (int64_t)t->lon_e7[best]) * m_per_e7 * coslat;
+        float cms = (sqrtf((dx * dx) + (dy * dy)) * 100000.0f) / (float)best_age;
+
+        if (cms <= (float)LNS_TRACK_MAX_CMS) {
+            speed = (int32_t)(cms + 0.5f);
+        }
+    }
+
+    t->lat_e7[t->head] = lat_e7;
+    t->lon_e7[t->head] = lon_e7;
+    t->at_ms[t->head] = now_ms;
+    t->head = (uint8_t)((t->head + 1U) % LNS_TRACK_LEN);
+    if (t->n < LNS_TRACK_LEN) {
+        t->n++;
+    }
+
+    return speed;
 }

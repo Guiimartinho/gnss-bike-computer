@@ -17,6 +17,7 @@
  */
 
 #include <stdio.h>
+#include <errno.h>
 #include <string.h>
 
 #include <zephyr/kernel.h>
@@ -33,6 +34,7 @@
 #include "app/app_services.h"
 #include "app/app_svc.h"
 #include "svc/card_gate.h"
+#include "svc/sys_fsm.h"
 #include "model/activity.h"
 #include "model/fit_encode.h"
 #include "model/fit_repair.h"
@@ -108,6 +110,17 @@ static int storage_wdt = -1;            /**< the watchdog channel, once the loop
  * seconds of this thread's watchdog. No card until the first mount.
  */
 #define CARD_HOLD_WAIT_MS   2000
+
+/**
+ * The writes of letting the card go: the end of the FIT and the last sync
+ * of the unmount, each of which may erase sectors of the flash, about a
+ * second each. With the two waits, the storage's whole part of the
+ * shutdown, which must end before the system stops waiting for it.
+ */
+#define CARD_WRITES_MS      2000
+
+BUILD_ASSERT((CARD_GATE_WAIT_MS + CARD_HOLD_WAIT_MS + CARD_WRITES_MS) < SYS_SHUTDOWN_TIMEOUT_MS,
+             "the shutdown must outwait the storage letting the card go");
 
 K_MUTEX_DEFINE(card_hold);
 static atomic_t card_going = ATOMIC_INIT(1);
@@ -303,6 +316,31 @@ static const struct fit_sink fit_sink = {
 };
 
 /**
+ * This ride's FIT gave up (fit_give_up()): no other file opens for it until
+ * the model says the ride finished, which every way out of a ride does
+ * (the card going to the PC, ZWIFT, the power-off)
+ */
+static bool fit_gave_up;
+
+/**
+ * No other FIT for this ride; the text log goes on.
+ *
+ * Until 2026-12-11 the next point opened another file. On a full card that
+ * was an empty file a second, the card taking the name and not the bytes,
+ * up to the letter Z, and then 27 lookups of the directory at every point.
+ * After an error of writing in the middle of a ride, it was a second file
+ * whose session carried the totals of the whole ride over the points of
+ * its part only: the first part counted twice once both reached Garmin.
+ * The first file keeps its points and is closed at the next mount
+ * (`model/fit_repair.h`).
+ */
+static void fit_give_up(const char *why)
+{
+    fit_gave_up = true;
+    LOG_WRN("FIT: %s; no other file for this ride", why);
+}
+
+/**
  * Open `<DDMMYY>.FIT` in the root, as the legacy names its text log.
  *
  * A second ride on the same day takes a letter: `210926A.FIT`. Eight
@@ -327,11 +365,21 @@ static bool fit_start(const struct app_log_point *p)
             (void)snprintf(name, sizeof(name), MOUNT_POINT "/%06u%c.FIT",
                            (unsigned int)p->date.date, (char)('A' + (int)i - 1));
         }
-        if (fs_stat(name, &ent) != 0) {
+        int rc = fs_stat(name, &ent);
+
+        if (rc == -ENOENT) {
             break;      /* free */
         }
+        if (rc != 0) {
+            /*
+             * Not "free": opened without truncating, a file of an earlier
+             * ride with this name would be written over from its start.
+             */
+            fit_give_up("the directory cannot be read");
+            return false;
+        }
         if (i == 26U) {
-            LOG_WRN("FIT: no free name for today");
+            fit_give_up("no free name for today");
             return false;
         }
     }
@@ -339,17 +387,21 @@ static bool fit_start(const struct app_log_point *p)
     fs_file_t_init(&fit_file);
     if (fs_open(&fit_file, name, FS_O_CREATE | FS_O_WRITE) != 0) {
         LOG_ERR("FIT: cannot open %s", name);
+        fit_give_up("cannot open the file");
         return false;
     }
 
     /*
-     * The model's lap count of this moment: a file that opens in the middle
-     * of a ride, with the card back from the PC, takes only the laps that
-     * close from now on (`model/fit_session.h`).
+     * The model's lap count of this moment: a file that opens after the
+     * ride began, the date of the receiver coming late, takes only the
+     * laps that close from now on (`model/fit_session.h`).
      */
     fit_session_init(&fit, &fit_sink, NULL);
     if (!fit_session_begin(&fit, created, last_act.laps)) {
         (void)fs_close(&fit_file);
+        /* the card took the name and not the bytes (full): no empty file stays */
+        (void)fs_unlink(name);
+        fit_give_up("the card took no bytes");
         return false;
     }
     LOG_INF("FIT: %s", name);
@@ -360,8 +412,13 @@ static bool fit_start(const struct app_log_point *p)
 /** One point of the ride */
 static void fit_point(const struct app_log_point *p)
 {
-    if (!fit_session_is_open(&fit) && !fit_start(p)) {
-        return;
+    if (!fit_session_is_open(&fit)) {
+        if (fit_gave_up) {
+            return;     /* this ride has no FIT any more */
+        }
+        if (!fit_start(p)) {
+            return;
+        }
     }
 
     struct fit_record r = {
@@ -369,7 +426,7 @@ static void fit_point(const struct app_log_point *p)
         .lat_semi = fit_semicircles(p->loc.lat),
         .lon_semi = fit_semicircles(p->loc.lon),
         .alt_m = p->filt_alt,
-        .dist_m = p->dist_m,
+        .dist_m = p->ride_dist_m,       /* the ride's, which a crash restore does not move */
         .speed_kmh = p->loc.speed,
         .power_w = p->power_w,
         .hr_bpm = p->hr_bpm,
@@ -379,6 +436,7 @@ static void fit_point(const struct app_log_point *p)
 
     if (!fit_session_point(&fit, &r)) {
         (void)fs_close(&fit_file);
+        fit_give_up("a point was not written");
     }
 }
 
@@ -444,6 +502,7 @@ static void fit_activity(const struct app_activity *a)
 {
     if (a->finished) {
         fit_stop(a);
+        fit_gave_up = false;    /* the next ride tries a file of its own */
         return;
     }
     if (!fit_session_is_open(&fit)) {
@@ -455,6 +514,7 @@ static void fit_activity(const struct app_activity *a)
     fit_ride_from(&r, a);
     if (!fit_session_update(&fit, &r)) {
         (void)fs_close(&fit_file);
+        fit_give_up("a pause or a lap was not written");
     }
 }
 
@@ -464,8 +524,19 @@ static void fit_activity(const struct app_activity *a)
  * the open ones are read whole and closed, or deleted when no point of the
  * ride reached the card. The close goes in the order that survives a cut in
  * its middle: the end, a sync, then the header.
+ *
+ * A file that cannot be closed stays open, and every mount finds it again:
+ * a read or a write of the card that fails, or a delete. Until 2026-12-11
+ * the mount took the first four open files of the directory and tried
+ * those, so four such files ahead of the others kept every file after them
+ * open for good, and so did another maker's file with an open header, read
+ * whole each time only to be left alone. Now the first sector says whether
+ * a file can be one to close (fit_repair_may_close()), and the mount tries
+ * up to FIT_REPAIR_SEEN of them in the order of the directory until
+ * FIT_REPAIR_PER_MOUNT are closed or deleted: one that fails takes no place.
  */
-#define FIT_REPAIR_PER_MOUNT    4U      /* more files left open wait for the next mount */
+#define FIT_REPAIR_PER_MOUNT    4U      /* closed or deleted; more wait for the next mount */
+#define FIT_REPAIR_SEEN         16U     /* open files tried per mount, those that fail included */
 #define FIT_REPAIR_NAME_LEN     12U     /* "DDMMYYA.FIT" and the NUL */
 #define FIT_REPAIR_CHUNK        512U    /* one sector of the card per read */
 #define FIT_REPAIR_FEED_EVERY   32U     /* reads between two feeds of the watchdog, 16 KB */
@@ -475,7 +546,7 @@ BUILD_ASSERT(FIT_REPAIR_CHUNK >= FIT_BLOCK_MAX, "the end goes out through the sa
 /* static, not on the stack: under them the chain goes as deep as the mount */
 static struct fit_repair fit_fix;
 static uint8_t fit_fix_buf[FIT_REPAIR_CHUNK];
-static char fit_fix_names[FIT_REPAIR_PER_MOUNT][FIT_REPAIR_NAME_LEN];
+static char fit_fix_names[FIT_REPAIR_SEEN][FIT_REPAIR_NAME_LEN];
 static char fit_fix_path[sizeof(MOUNT_POINT "/") + FIT_REPAIR_NAME_LEN];
 static struct fs_dirent fit_fix_entry;
 
@@ -486,7 +557,7 @@ static void fit_fix_path_of(const char *name)
                    (int)(FIT_REPAIR_NAME_LEN - 1U), name);
 }
 
-/** Whether the header of the file at fit_fix_path says it is still open */
+/** Whether the first sector of the file at fit_fix_path shows one to close or delete */
 static bool fit_head_is_open(void)
 {
     struct fs_file_t f;
@@ -497,14 +568,15 @@ static bool fit_head_is_open(void)
         return false;
     }
 
-    ssize_t got = fs_read(&f, fit_fix_buf, FIT_HEADER_LEN);
+    ssize_t got = fs_read(&f, fit_fix_buf, sizeof(fit_fix_buf));
 
     if (got == 0) {
         open = true;    /* created, and the power went before the first sync */
-    } else if (got == (ssize_t)FIT_HEADER_LEN) {
+    } else if (got >= (ssize_t)FIT_HEADER_LEN) {
+        /* the header and, in the same sector, the file_id that says who wrote it */
         fit_repair_init(&fit_fix);
-        fit_repair_feed(&fit_fix, fit_fix_buf, FIT_HEADER_LEN);
-        open = fit_repair_wants_more(&fit_fix);
+        fit_repair_feed(&fit_fix, fit_fix_buf, (size_t)got);
+        open = fit_repair_may_close(&fit_fix);
     } else {
         /* shorter than a header, or a read that failed: not a file to touch */
     }
@@ -513,7 +585,7 @@ static bool fit_head_is_open(void)
     return open;
 }
 
-/** Up to FIT_REPAIR_PER_MOUNT ride files whose header says they are open */
+/** Up to FIT_REPAIR_SEEN ride files that may be ones to close, in the order of the directory */
 static unsigned int fit_find_open(void)
 {
     struct fs_dir_t dir;
@@ -523,7 +595,7 @@ static unsigned int fit_find_open(void)
     if (fs_opendir(&dir, MOUNT_POINT "/") != 0) {
         return 0U;
     }
-    while ((n < FIT_REPAIR_PER_MOUNT) && (fs_readdir(&dir, &fit_fix_entry) == 0) &&
+    while ((n < FIT_REPAIR_SEEN) && (fs_readdir(&dir, &fit_fix_entry) == 0) &&
            (fit_fix_entry.name[0] != '\0')) {
         if ((fit_fix_entry.type != FS_DIR_ENTRY_FILE) ||
             !fit_repair_is_ride_name(fit_fix_entry.name)) {
@@ -569,8 +641,8 @@ static bool fit_fix_close(struct fs_file_t *f)
            (fs_write(f, fit_fix_buf, n) == (ssize_t)n);
 }
 
-/** Read one open ride file through the repair, then close it or delete it */
-static void fit_fix_one(const char *name)
+/** Read one open ride file through the repair, then close it or delete it; true if done */
+static bool fit_fix_one(const char *name)
 {
     struct fs_file_t f;
     bool read_ok = true;
@@ -579,7 +651,7 @@ static void fit_fix_one(const char *name)
     fs_file_t_init(&f);
     if (fs_open(&f, fit_fix_path, FS_O_READ | FS_O_WRITE) != 0) {
         LOG_WRN("FIT: cannot open %s to close it", name);
-        return;
+        return false;
     }
     fit_repair_init(&fit_fix);
     for (unsigned int i = 1U; fit_repair_wants_more(&fit_fix); i++) {
@@ -608,11 +680,15 @@ static void fit_fix_one(const char *name)
         } else {
             LOG_ERR("FIT: %s did not close, the next mount tries again", name);
         }
-        return;
+        return ok;
     }
     (void)fs_close(&f);
+
+    bool done = false;
+
     if (act == FIT_REPAIR_DELETE) {
-        if (fs_unlink(fit_fix_path) == 0) {
+        done = (fs_unlink(fit_fix_path) == 0);
+        if (done) {
             LOG_INF("FIT: %s held no point of the ride, deleted", name);
         } else {
             LOG_WRN("FIT: %s held no point, and the delete failed", name);
@@ -622,6 +698,8 @@ static void fit_fix_one(const char *name)
     } else {
         /* another maker's file, or one this device did not leave open */
     }
+
+    return done;
 }
 
 /**
@@ -636,9 +714,13 @@ static __noinline void fit_repair_scan(void)
     }
 
     unsigned int n = fit_find_open();
+    unsigned int done = 0U;
 
-    for (unsigned int i = 0U; i < n; i++) {
-        fit_fix_one(fit_fix_names[i]);
+    /* one that fails takes no place: the next one in the directory goes */
+    for (unsigned int i = 0U; (i < n) && (done < FIT_REPAIR_PER_MOUNT); i++) {
+        if (fit_fix_one(fit_fix_names[i])) {
+            done++;
+        }
         app_wdt_feed(storage_wdt);
     }
 }
@@ -708,8 +790,15 @@ static void card_read(bool mount)
 /** The card goes: the last batch of the text log, the unmount, the word */
 static void card_release(void)
 {
+    /*
+     * The end of the FIT may come right before, and each step may take a
+     * second or two: the watchdog of this thread is fed between them, so
+     * no two together run into its 4 s.
+     */
+    app_wdt_feed(storage_wdt);
     /* a record being written stops at its next block and gives the card back */
     card_wait_for_holder();
+    app_wdt_feed(storage_wdt);
     if (sd_logger_is_active(&logger)) {
         /* the last batch and the directory entry reach the card */
         (void)sd_logger_stop(&logger);

@@ -48,6 +48,7 @@
 
 #include "app/app_channels.h"
 #include "app/app_svc.h"
+#include "model/power_scheduler.h"
 #include "svc/battery.h"
 #include "svc/charge.h"
 #include "svc/power_key.h"
@@ -185,7 +186,8 @@ static void power_listener(const struct zbus_channel *chan)
     } else if (chan == &chan_gnss_fix) {
         const struct app_gnss_fix *fix = zbus_chan_const_msg(chan);
 
-        if (!fix->fix) {
+        /* only a bike that moves keeps the device on (model/power_scheduler.h) */
+        if (!fix->fix || !power_scheduler_fix_moves(fix->speed_mms)) {
             return;
         }
         msg.kind = PM_FIX;
@@ -193,7 +195,8 @@ static void power_listener(const struct zbus_channel *chan)
     } else if (chan == &chan_ext_sensor) {
         const struct app_ext_sensor *ext = zbus_chan_const_msg(chan);
 
-        if (ext->kind != APP_EXT_FEC) {
+        if ((ext->kind != APP_EXT_FEC) ||
+            !power_scheduler_trainer_moves(ext->speed_kmh100, ext->cadence_rpm, ext->power_w)) {
             return;
         }
         msg.kind = PM_TRAINER;
@@ -224,10 +227,33 @@ static void publish_state(enum app_sys_state state, void *user)
     (void)app_publish(&chan_system_state, &s);
 }
 
+/** Set by power_svc_hold() from any thread, taken by the loop of the power thread */
+static atomic_t hold_mark;
+
+void power_svc_hold(void)
+{
+    atomic_set(&hold_mark, 1);
+}
+
 /** The power key on SHPHLD (power_key.c) */
 static power_key_t key;
 /** Watchdog channel of the thread, fed while power_off() waits for the key */
 static int power_wdt = -1;
+
+#if DT_NODE_HAS_STATUS_OKAY(POWER_KEY_NODE)
+static const struct gpio_dt_spec wake_key = GPIO_DT_SPEC_GET(POWER_KEY_NODE, gpios);
+
+/** Whether the key that wakes the MCU from System OFF is down now */
+static bool wake_key_down(void)
+{
+    return gpio_is_ready_dt(&wake_key) && (gpio_pin_get_dt(&wake_key) > 0);
+}
+#else
+static bool wake_key_down(void)
+{
+    return false;
+}
+#endif
 
 #if POWER_HAS_PMIC
 /** Whether the key on SHPHLD is down now; a failed read counts as up */
@@ -242,28 +268,6 @@ static bool key_down(void)
     return (st & NPM1300_SHPHLD_HIGH) == 0U;
 }
 
-/**
- * A low SHPHLD brings the nPM1300 out of ship mode after 96 ms (datasheet
- * 7.4.1, tshipToActive, the reset value the driver keeps): entered with the
- * key still down, the device would come back at once. Wait for the key to
- * come up, feeding the watchdog, no longer than the nPM1300 takes to
- * power-cycle by itself on a held key (tRESETBUT, long-press reset on by
- * default).
- */
-static void wait_key_up(void)
-{
-    uint32_t start = k_uptime_get_32();
-
-    if (!key_down()) {
-        return;
-    }
-    LOG_INF("waiting for the power key to come up");
-    while (key_down() && ((k_uptime_get_32() - start) < POWER_KEY_UP_WAIT_MS)) {
-        app_wdt_feed(power_wdt);
-        k_msleep(POWER_KEY_POLL_MS);
-    }
-}
-
 /** The cable now, from the nPM1300; without an answer, the value given */
 static bool vbus_now(bool unknown)
 {
@@ -276,14 +280,10 @@ static bool vbus_now(bool unknown)
     return (st & NPM1300_VBUS_PRESENT) != 0U;
 }
 #else
-/* no nPM1300: no key on SHPHLD, nothing to wait for, no cable to read */
+/* no nPM1300: no key on SHPHLD and no cable to read */
 static bool key_down(void)
 {
     return false;
-}
-
-static void wait_key_up(void)
-{
 }
 
 static bool vbus_now(bool unknown)
@@ -309,9 +309,41 @@ static int ship_mode(void)
     return -ENODEV;
 }
 
-#if DT_NODE_HAS_STATUS_OKAY(POWER_KEY_NODE)
-static const struct gpio_dt_spec wake_key = GPIO_DT_SPEC_GET(POWER_KEY_NODE, gpios);
+/**
+ * A low SHPHLD brings the nPM1300 out of ship mode after 96 ms (datasheet
+ * 7.4.1, tshipToActive, the reset value the driver keeps), and a pin with
+ * its SENSE armed at the active level wakes the MCU from System OFF at
+ * once: entered with either key down, the device would come back at once.
+ * On the board they are the same key, the centre one; on the DK the key
+ * that wakes is a button of the DK and the SHPHLD one is on the nPM1300 EK,
+ * and until 2026-12-11 only the second was waited for. Wait for both to
+ * come up, feeding the watchdog, no longer than the nPM1300 takes to
+ * power-cycle by itself on a held key (tRESETBUT, long-press reset on by
+ * default).
+ */
+static void wait_key_up(void)
+{
+    uint32_t start = k_uptime_get_32();
+    bool told = false;
 
+    while ((k_uptime_get_32() - start) < POWER_KEY_UP_WAIT_MS) {
+        /* either view of the key: its SHPHLD, or the pin that wakes the MCU */
+        bool down = key_down();
+
+        down = down || wake_key_down();
+        if (!down) {
+            return;
+        }
+        if (!told) {
+            LOG_INF("waiting for the power key to come up");
+            told = true;
+        }
+        app_wdt_feed(power_wdt);
+        k_msleep(POWER_KEY_POLL_MS);
+    }
+}
+
+#if DT_NODE_HAS_STATUS_OKAY(POWER_KEY_NODE)
 /**
  * In System OFF only a pin with SENSE wakes the MCU (nRF54LM20A datasheet
  * 5.2), and the edge interrupt of gpio-keys runs on GPIOTE, which is off
@@ -643,9 +675,12 @@ static void power_thread(void *p1, void *p2, void *p3)
 
     power_wdt = app_wdt_add("power");
 
+    uint32_t last_tick_ms = k_uptime_get_32();
+
     for (;;) {
-        /* a key held down shortens the wait to the moment it is due */
-        uint32_t wait_ms = MIN(APP_SVC_TICK_MS, power_key_wait_ms(&key, k_uptime_get_32()));
+        /* the next tick, or a key held down when it is due sooner */
+        uint32_t wait_ms = MIN(sys_fsm_tick_wait_ms(k_uptime_get_32(), last_tick_ms),
+                               power_key_wait_ms(&key, k_uptime_get_32()));
 
         if (app_inbox_get(&power_inbox, &msg, power_wdt, wait_ms) == 0) {
             switch (msg.kind) {
@@ -673,7 +708,18 @@ static void power_thread(void *p1, void *p2, void *p3)
             default:
                 break;
             }
-        } else {
+        }
+        /*
+         * The tick goes by the clock: until 2026-12-11 it came only when
+         * the inbox stayed quiet for a whole wait, and a source that wrote
+         * more often than that held off the check of the power-off.
+         */
+        /* before the tick: a hold that came in this pass counts for it */
+        if (atomic_clear(&hold_mark) != 0) {
+            sys_fsm_event(&fsm, SYS_EV_HOLD, 0);
+        }
+        if (sys_fsm_tick_wait_ms(k_uptime_get_32(), last_tick_ms) == 0U) {
+            last_tick_ms = k_uptime_get_32();
             sys_fsm_event(&fsm, SYS_EV_TICK, 0);
         }
         if (power_key_wait_ms(&key, k_uptime_get_32()) == 0U) {

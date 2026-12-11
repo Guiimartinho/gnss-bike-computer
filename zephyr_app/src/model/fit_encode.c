@@ -330,7 +330,12 @@ size_t fit_enc_record(struct fit_enc *e, uint8_t *buf, size_t cap, const struct 
     w32(&w, dist);
     w16(&w, speed);
     w16(&w, power);
-    w8(&w, (uint8_t)r->temp_c);
+    /*
+     * Without a sensor, the invalid value of a sint8. Until 2026-12-11 the
+     * INT8_MIN of "no sensor" went out raw, 0x80, which the format reads as
+     * a valid -128 °C: every ride reached Garmin and Strava at -128 °C.
+     */
+    w8(&w, (r->temp_c == INT8_MIN) ? FIT_INVALID_S8 : (uint8_t)r->temp_c);
 
     return done(e, &w, true);
 }

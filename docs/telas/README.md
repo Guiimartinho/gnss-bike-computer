@@ -99,7 +99,7 @@ Cada campo de dados é um "cadran" do legacy: rótulo em cima à esquerda, unida
 | ![1 segmento em curso em 8 cores](03_crs1_1seg_cor.png) | ![1 segmento em curso em preto e branco](03_crs1_1seg_mono.png) |
 
 - **Quando:** um segmento Strava ativo.
-- **Mostra:** as 4 primeiras linhas da página 1; nas linhas 5 e 6, o mini-mapa do segmento: trilha em magenta, bandeira quadriculada no fim, a seta do ciclista, a porcentagem feita no canto e a diferença para o recorde ao lado do ciclista, com sinal (verde à frente, vermelho atrás); na linha 7, o "partner": uma régua com marcas de ±10 % e o triângulo no índice de desempenho (diferença dividida pelo tempo no segmento, com no mínimo 5 s), em verde ou vermelho.
+- **Mostra:** as 4 primeiras linhas da página 1; nas linhas 5 e 6, o mini-mapa do segmento: trilha em magenta, bandeira quadriculada no fim, a seta do ciclista (um disco quando o rumo é desconhecido, como no legacy: a posição do PC, um celular sem rumo, o receptor antes de andar), a porcentagem feita no canto e a diferença para o recorde ao lado do ciclista, com sinal (verde à frente, vermelho atrás); na linha 7, o "partner": uma régua com marcas de ±10 % e o triângulo no índice de desempenho (diferença dividida pelo tempo no segmento, com no mínimo 5 s), em verde ou vermelho.
 - **Legacy:** `VueCRS.cpp:145-171`, `afficheSegment()` e `partner()`.
 
 ### 04 CRS, 1 segmento chegando

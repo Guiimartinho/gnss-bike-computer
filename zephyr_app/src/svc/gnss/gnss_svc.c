@@ -56,7 +56,7 @@ LOG_MODULE_REGISTER(gnss_svc, CONFIG_LOG_DEFAULT_LEVEL);
  * Before a standby, how long the service waits for AssistNow Autonomous to
  * be idle, and how often it asks. A calculation lasts "several seconds,
  * rarely more than 60" (MAX-F10S integration manual, 3.12.4.3): the wait
- * covers the short ones and keeps the shutdown inside the 5 s the system
+ * covers the short ones and keeps the shutdown inside the wait the system
  * gives the services (SYS_SHUTDOWN_TIMEOUT_MS). A UBX request ends within
  * the 1 s of the driver, retries included (`modem_ubx_run_script()` splits
  * the timeout between the tries), and a poll starts only if it can end
@@ -208,6 +208,8 @@ GNSS_SATELLITES_CALLBACK_DEFINE(DEVICE_DT_GET(GNSS_NODE), gnss_sat_cb);
 
 static const struct device *const m10 = DEVICE_DT_GET(GNSS_NODE);
 static bool m10_configured;
+/** A standby that did not go out: asked again while the mode stays without GNSS */
+static bool standby_owed;
 
 /**
  * Let AssistNow Autonomous finish before the receiver sleeps: the host
@@ -268,6 +270,7 @@ static bool apply(enum gnss_power_action action)
         }
         err = ublox_m10_standby(m10);
         m10_configured = false;
+        standby_owed = (err != 0);
         break;
     case GNSS_POWER_ACTION_FULL:
         err = ublox_m10_set_power_mode(m10, UBLOX_M10_POWER_FULL);
@@ -338,8 +341,9 @@ static void aid_receiver(const struct app_gnss_aid *a)
 
 #else
 
-/** Without the UBX driver there is nothing to configure */
+/** Without the UBX driver there is nothing to configure, nor to put to sleep */
 static const bool m10_configured = true;
+static const bool standby_owed = false;
 
 /** A receiver without UBX takes no position from the host */
 static void aid_receiver(const struct app_gnss_aid *a)
@@ -411,6 +415,11 @@ static void gnss_thread(void *p1, void *p2, void *p3)
                 /* a receiver that did not answer gets another try */
                 retry_at = now + GNSS_RETRY_MS;
                 (void)apply(GNSS_POWER_ACTION_CONFIGURE);
+            } else if (standby_owed && (gnss_power_mode(&power) == APP_GNSS_MODE_BACKUP) &&
+                       (now >= retry_at)) {
+                /* the standby did not go out: the receiver is awake, drawing its full current */
+                retry_at = now + GNSS_RETRY_MS;
+                (void)apply(GNSS_POWER_ACTION_STANDBY);
             } else {
                 /* the receiver is answering */
             }

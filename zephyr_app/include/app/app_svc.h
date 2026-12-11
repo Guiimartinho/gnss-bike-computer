@@ -48,6 +48,16 @@ int app_wdt_add(const char *name);
 void app_wdt_feed(int channel);
 
 /**
+ * @brief Feed the channel of the calling thread, whatever it is
+ *
+ * For a wait deep in a call chain that does not know the channel of the
+ * thread it runs in, such as an answer over NUS waiting for the phone to
+ * take the previous ones (`rf/ble_tx.h`). A thread without a channel of
+ * its own feeds nothing.
+ */
+void app_wdt_feed_self(void);
+
+/**
  * @brief Start the task watchdog over the hardware watchdog (alias watchdog0)
  *
  * Call once from main() before the services start.
@@ -85,5 +95,20 @@ void app_inbox_put(struct k_msgq *q, const void *msg, const char *svc);
 
 /** @brief Start the USB service (serial of the commands and disk) */
 void usb_svc_start(void);
+
+/**
+ * @brief Keep the device on: something runs that the power-off must not cut
+ *
+ * The automatic power-off counts 15 minutes from the last motion
+ * (`model/power_scheduler.h`). What the rider started and runs without
+ * motion calls this while it runs: the bike alarm armed or ringing and the
+ * countdown of a crash (the model, once a second), each block of an update
+ * or of a file over Bluetooth (`rf/dfu.c`, `rf/file_xfer.c`), a question
+ * about the files (`$QRY`). The power thread takes it at its next pass as
+ * a ping, so the 15 minutes start again when the calls stop.
+ *
+ * Any thread may call it: it only sets an atomic mark.
+ */
+void power_svc_hold(void);
 
 #endif /* APP_SVC_H */

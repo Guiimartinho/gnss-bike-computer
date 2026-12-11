@@ -152,6 +152,18 @@ bool fit_session_end(struct fit_session *s, const struct fit_session_ride *r)
 
     s->running = false;
     ok = ok && take_lap(s, r, &wrote);
+    /*
+     * An activity file has one lap at least, and the session says so
+     * (num_laps). The finish of the model always closes one, but the card
+     * gate closes on the last totals when the ride does not finish in time
+     * (`svc/card_gate.h`), and those may count none: the whole ride is the
+     * lap then, as activity_finish() would make it and as the repair
+     * writes it (`model/fit_repair.h`). Until 2026-12-11 that file had no
+     * lap and a session of one.
+     */
+    if (ok && (s->enc.laps == 0U)) {
+        ok = push(s, fit_enc_lap(&s->enc, s->block, sizeof(s->block), &r->ride));
+    }
     ok = ok && push(s, fit_enc_session(&s->enc, s->block, sizeof(s->block), &r->ride));
     ok = ok && push(s, fit_enc_end(&s->enc, s->block, sizeof(s->block), &r->ride));
 

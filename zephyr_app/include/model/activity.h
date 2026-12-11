@@ -19,6 +19,15 @@
  * - the **totals** a `session` message carries: moving time, distance,
  *   ascent, descent, averages and maximums.
  *
+ * The distance and the climb are the model's (`attitude.c`), and a ride
+ * counts only what they grow by from its first sample: it starts at zero
+ * whatever the model says then. When the model takes back a ride a crash
+ * interrupted (`legacy/source/model/Attitude.cpp:393-417`), both jump in
+ * one step by what was ridden before the crash; that ride's file was
+ * already closed at the mount (`model/fit_repair.h`), so the caller tells
+ * this one with activity_rebase() and the jump never reaches its totals,
+ * its laps or its file.
+ *
  * Pure logic on a structure the caller owns: no Zephyr, no clock of its
  * own, no file. The caller feeds one sample per second and applies what
  * comes back.
@@ -52,6 +61,19 @@ extern "C" {
 /** Hysteresis of the descent, the same the climb of `attitude.c` uses */
 #define ACTIVITY_DESCENT_HYST_M 2.0f
 
+/**
+ * The most of one step that the timer and the work take.
+ *
+ * A hole of the receiver arrives as one long step. The clock takes it
+ * whole; the moving time and the work only up to this, the window the
+ * power metrics catch up by (`PM_WINDOW_S`): past it, pretending the bike
+ * kept moving at that power would be a lie. The legacy counts no part of
+ * it, one second per position above 7 km/h (`Attitude.cpp:509`). It also
+ * keeps the watt-milliseconds of a step inside 32 bits: 32767 W for 30 s
+ * is under 2^30.
+ */
+#define ACTIVITY_STEP_MAX_MS    30000U
+
 /** What one update asks the caller to do */
 enum activity_event {
     ACTIVITY_EVENT_NONE = 0,
@@ -83,8 +105,8 @@ struct activity_totals {
 struct activity_sample {
     uint32_t time;              /**< FIT date_time; 0 while the GNSS has no date */
     float speed_kmh;
-    float dist_m;               /**< distance of the ride so far */
-    float climb_m;              /**< climb of the ride so far, from `attitude.c` */
+    float dist_m;               /**< distance of the model: the ride takes what it grows by */
+    float climb_m;              /**< climb of the model (`attitude.c`), taken the same way */
     float alt_m;                /**< filtered altitude, for the descent */
     int16_t power_w;
     uint8_t hr_bpm;
@@ -99,6 +121,8 @@ struct activity {
     uint32_t autolap_m;             /**< distance between automatic laps; 0 turns it off */
     uint32_t below_ms;              /**< time under the pause speed */
     float last_alt_m;               /**< reference of the descent */
+    float dist_ref_m;               /**< the model's distance the ride counts from */
+    float climb_ref_m;              /**< the model's climb the ride counts from */
     float lap_start_dist_m;
     uint16_t laps;                  /**< laps already closed */
     bool running;                   /**< the timer counts */
@@ -124,6 +148,17 @@ void activity_init(struct activity *a, uint32_t autolap_m, bool auto_pause);
  */
 enum activity_event activity_update(struct activity *a, const struct activity_sample *s,
                                     uint32_t dt_ms);
+
+/**
+ * The model's distance and climb jumped without being ridden: it took back
+ * a ride a crash interrupted. The ride keeps its totals and counts on from
+ * these values, so the jump is not a lap, not an average and not a step in
+ * the distance of its file.
+ *
+ * Before the first sample it does nothing: that sample starts the ride
+ * from whatever the model says anyway.
+ */
+void activity_rebase(struct activity *a, float dist_m, float climb_m);
 
 /**
  * Close the lap being ridden and start another, as the rider asking for it

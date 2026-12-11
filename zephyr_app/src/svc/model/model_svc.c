@@ -90,7 +90,8 @@ static struct model_ctx ctx;
 static struct activity act;
 static uint32_t act_last_ms;
 
-static void update_activity(const attitude_t *att, const loc_data_t *loc);
+static enum activity_event step_activity(const attitude_t *att, const loc_data_t *loc);
+static void announce_activity(enum activity_event ev, const attitude_t *att, const loc_data_t *loc);
 static void publish_activity(enum activity_event ev, bool finished);
 static uint8_t current_hr(void);
 static void publish_state(void);
@@ -424,15 +425,17 @@ static void load_selected_workout(int32_t index)
  *
  * ERG only while the device is indoors: asking a trainer for watts while
  * the rider is on the road would be asking a machine that is not there,
- * and a session by heart rate or cadence sets no watts at all.
+ * and a session by heart rate or cadence sets no watts at all. The steps
+ * count the seconds and the metres of the ride (`model/activity.h`), which
+ * do not jump when a crash brings the model's distance back.
  */
-static void run_workout(const attitude_t *att, uint32_t ride_s)
+static void run_workout(uint32_t ride_s, float ride_m)
 {
     if (!workout_is_loaded(&ctx.wk)) {
         return;
     }
 
-    enum wk_event ev = workout_update(&ctx.wk, ride_s, att->dist);
+    enum wk_event ev = workout_update(&ctx.wk, ride_s, ride_m);
 
     if (ev == WK_EVENT_DONE) {
         app_notify("Treino", "Terminado", NULL, true, 0U, APP_SIG_GOOD);
@@ -727,7 +730,9 @@ static void on_fix(const struct app_gnss_fix *f)
     /* the vehicles behind age whether a frame came or not */
     radar_tick(&ctx.rad, k_uptime_get_32());
 
-    if (attitude_take_fdir_notice()) {
+    bool restored = attitude_take_fdir_notice();
+
+    if (restored) {
         /* the legacy shows "FDIR / Attitude restored" (`Attitude.cpp:410`) */
         app_notify("FDIR", "Atitude restaurada", NULL, true, 0U, APP_SIG_NONE);
     }
@@ -736,6 +741,20 @@ static void on_fix(const struct app_gnss_fix *f)
     attitude_t att;
 
     if (attitude_get(&att) == APP_OK) {
+        if (restored) {
+            /*
+             * The distance and the climb of the ride the crash cut came
+             * back in one step, and that ride's file was closed at the
+             * mount (`model/fit_repair.h`). This ride, with its laps, its
+             * file, its workout and its alerts, counts on from here
+             * (`model/activity.h`); the screens and the text log keep the
+             * whole day, as the legacy does.
+             */
+            activity_rebase(&act, att.dist, att.climb);
+        }
+
+        /* the ride takes the epoch first: the point carries its distance */
+        enum activity_event ev = step_activity(&att, &loc);
         attitude_ext_t ext;
         struct app_log_point p = {
             .loc = loc,
@@ -748,6 +767,7 @@ static void on_fix(const struct app_gnss_fix *f)
             .slope_pct = att.slope,
             .dist_m = att.dist,
             .climb_m = att.climb,
+            .ride_dist_m = activity_ride(&act)->dist_m,
             .fit_time = fit_time_from_date(att.date.date, att.date.secj),
         };
 
@@ -769,7 +789,7 @@ static void on_fix(const struct app_gnss_fix *f)
          * this epoch first, so a lap that closes here lands after the
          * records that belong to it.
          */
-        update_activity(&att, &loc);
+        announce_activity(ev, &att, &loc);
     }
 }
 
@@ -846,7 +866,14 @@ static void on_incident(const struct app_imu *imu)
         .speed_kmh = (attitude_get(&att) == APP_OK) ? att.loc.speed : 0.0f,
     };
 
-    switch (incident_update(&ctx.inc, &s, MODEL_STATE_PERIOD_MS)) {
+    enum incident_event ev = incident_update(&ctx.inc, &s, MODEL_STATE_PERIOD_MS);
+
+    /* an alarm or a crash countdown must not die by the power-off (app/app_svc.h) */
+    if (incident_state(&ctx.inc) != (uint8_t)INCIDENT_OFF) {
+        power_svc_hold();
+    }
+
+    switch (ev) {
     case INCIDENT_EVENT_ALARM:
         app_notify("ALARME", "A bicicleta se moveu", NULL, true, 0U, APP_SIG_NONE);
         break;
@@ -964,7 +991,9 @@ static const char *const alert_text[ALERT_COUNT] = {
  * @brief Run the rider's alerts over this epoch
  *
  * The interval alerts are fed **moving** time, so an hour at a cafe does
- * not bring the next reminder any closer (`model/alerts.h`).
+ * not bring the next reminder any closer (`model/alerts.h`), and the
+ * distance of the ride, so the kilometres a crash brings back to the model
+ * do not ring one either.
  */
 static void run_alerts(const attitude_t *att, const loc_data_t *loc, uint32_t now)
 {
@@ -973,7 +1002,7 @@ static void run_alerts(const attitude_t *att, const loc_data_t *loc, uint32_t no
         .power_w = model_ride_power_w(&ctx, att),
         .speed_kmh10 = (uint16_t)((loc->speed * 10.0f) + 0.5f),
         .cadence_rpm = ctx.ext[APP_EXT_BSC].cadence_rpm,
-        .dist_m = att->dist,
+        .dist_m = activity_ride(&act)->dist_m,
         .moving_s = activity_ride(&act)->timer_ms / 1000U,
     };
 
@@ -986,7 +1015,12 @@ static void run_alerts(const attitude_t *att, const loc_data_t *loc, uint32_t no
     }
 }
 
-static void update_activity(const attitude_t *att, const loc_data_t *loc)
+/**
+ * The ride takes one epoch: the activity, and the power metrics over its
+ * moving time. Before the point of the epoch is published, because the
+ * point carries the distance of the ride for the FIT.
+ */
+static enum activity_event step_activity(const attitude_t *att, const loc_data_t *loc)
 {
     uint32_t now = k_uptime_get_32();
     uint32_t dt = (act_last_ms != 0U) ? (now - act_last_ms) : 0U;
@@ -1028,11 +1062,19 @@ static void update_activity(const attitude_t *att, const loc_data_t *loc)
         ctx.pm_last_s = moving_s;
     }
 
+    return ev;
+}
+
+/** What the epoch of the ride sets off, once its point is published */
+static void announce_activity(enum activity_event ev, const attitude_t *att, const loc_data_t *loc)
+{
+    const struct activity_totals *ride = activity_ride(&act);
+
     if (ev == ACTIVITY_EVENT_LAP) {
         app_notify("Volta", NULL, NULL, false, 0U, APP_SIG_INFO);
     }
-    run_alerts(att, loc, now);
-    run_workout(att, activity_ride(&act)->timer_ms / 1000U);
+    run_alerts(att, loc, k_uptime_get_32());
+    run_workout(ride->timer_ms / 1000U, ride->dist_m);
     publish_activity(ev, false);
 }
 
@@ -1068,7 +1110,11 @@ static void on_command(const struct app_system_cmd *cmd)
         load_selected_workout(cmd->arg);
         break;
     case APP_CMD_WORKOUT_START:
-        workout_start(&ctx.wk, activity_ride(&act)->timer_ms / 1000U, attitude_get_distance());
+        /*
+         * The distance of the ride, as run_workout() gives it: not the one of
+         * the model, which a crash restore lifts by what the day had ridden.
+         */
+        workout_start(&ctx.wk, activity_ride(&act)->timer_ms / 1000U, activity_ride(&act)->dist_m);
         ctx.wk_target_w = 0U;
         publish_state();
         break;

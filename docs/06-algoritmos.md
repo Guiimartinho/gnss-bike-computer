@@ -74,20 +74,24 @@ O legacy só lê o segmento: o arquivo, gerado no PC, traz a referência, e o ci
 - **O que vale como recorde:** mais rápido que a referência e não menos que a metade dela (`SEG_RECORD_MIN_RATIO`). Um salto do GPS que corta um trecho dá um tempo muito abaixo da referência, e um recorde errado ficaria como alvo de todos os pedais seguintes; um salto que corte menos que a metade passa, como passa no avanço que o legacy mostra.
 - **O arquivo:** a linha `<Name>` do arquivo antigo e os pontos que o aparelho usa (os da vaga, até `CONFIG_GNSS_SEGMENT_POINTS`, 768 nas duas placas), com o tempo do ciclista, em `lat ; lon ; rtime ; alt` e CRLF, como os arquivos de `tools/TDD/DB`. A referência na memória muda junto, para quem repete a subida. Um segmento apagado durante o pedal, pelo telefone por exemplo, não volta: sem o arquivo, o recorde não é gravado.
 - **A gravação:** na thread do modelo, logo depois da época da chegada, em blocos de 512 B. Um setor inteiro o FatFs escreve direto no disco e deixa a FAT na sua janela única até fechar o arquivo (`FF_FS_TINY`); linha a linha, a janela trocaria a FAT pelos dados a cada cluster novo, e o flash-disk apagaria as duas páginas de 4 KB a cada vez: pela conta, umas quatro vezes mais apagamentos. Entre dois blocos o modelo alimenta o watchdog e pergunta se o cartão fica (`segment_set_progress()`).
-- **O cartão segurado:** o modelo segura o cartão durante a gravação e a leitura que repara (`storage_card_take()`); quando o cartão vai para o PC ou o aparelho desliga, o armazenamento avisa, o recorde para no bloco seguinte, apaga o temporário e devolve o cartão, e só então o volume é desmontado ([09](09-armazenamento-usb.md#o-cartão-segurado)). O recorde que parou se perde; a referência antiga fica.
-- **A troca:** o arquivo novo é gravado inteiro sob um nome que não é de segmento (o `#` vira `~`, `segment_file_temp_name()`), fechado e só então renomeado por cima do antigo; o FatFs do Zephyr faz isso apagando o antigo e renomeando o novo. Na leitura seguinte do cartão, um arquivo com `~` cujo segmento ainda existe foi cortado antes da troca e é apagado; um cujo segmento sumiu foi cortado entre os dois passos, depois de inteiro, e toma o nome.
+- **O cartão segurado:** o modelo segura o cartão durante a gravação e a leitura que repara (`storage_card_take()`); quando o cartão vai para o PC ou o aparelho desliga, o armazenamento avisa, o diário para no bloco seguinte e é apagado, o modelo devolve o cartão, e só então o volume é desmontado ([09](09-armazenamento-usb.md#o-cartão-segurado)). O recorde que parou se perde; a referência antiga fica. O arquivo do segmento, se já começou a ser escrito de novo, é terminado antes de devolver o cartão: o PC não recebe um arquivo pela metade ao lado do diário.
+- **O diário:** o recorde é gravado duas vezes. Primeiro inteiro num diário, sob um nome que não é de segmento (o `#` vira `~`, `segment_file_temp_name()`), com a linha `~END` por último, e fechado; depois por cima do arquivo do segmento; e só então o diário é apagado. Na leitura seguinte do cartão, um diário sem o `~END` foi cortado antes de ficar inteiro e é apagado, e o arquivo, que ainda não tinha sido tocado, guarda a referência antiga. Um diário inteiro foi cortado enquanto o arquivo era escrito de novo, ou logo depois, e o arquivo é escrito outra vez a partir dele. Um diário inteiro cujo segmento sumiu foi apagado no meio tempo, pelo telefone ou pelo PC, e vai embora sem trazer o segmento de volta. Um diário que não se lê fica para a leitura seguinte, porque pode ser a única cópia do recorde.
+- **Sem rename (desde 2026-12-11):** até então o arquivo novo era renomeado por cima do antigo. O `fatfs_rename()` do Zephyr apaga o antigo, e o `f_rename()` do FatFs R0.16 registra o nome novo antes de apagar o temporário; o próprio `ff.c` chama esse trecho de seção crítica, em que um corte deixa uma ligação cruzada. Com mais de 128 entradas na raiz, o que os 138 segmentos de `tools/TDD/DB` já passam, as duas entradas caem em páginas de 4 KB diferentes da flash, e um corte entre as duas gravações deixava os dois nomes na mesma cadeia de clusters. A leitura seguinte apagava o temporário e, com ele, liberava os clusters do recorde, que outro arquivo podia ocupar; a referência antiga já tinha sido apagada. Gravar duas vezes custa o dobro do tempo e do desgaste de um recorde, e o firmware não tem mais nenhum rename.
 
 ```mermaid
 flowchart TD
     FIN["segmento terminado"] --> FAST{"mais rápido que a referência<br/>e não abaixo da metade?"}
     FAST -- não --> KEEP["a referência fica"]
-    FAST -- sim --> TMP["grava tudo em LLLLL~OO.OOO<br/>e fecha"]
-    TMP -- "falha" --> DROP["apaga o temporário:<br/>a referência antiga fica"]
-    TMP --> REN["renomeia por cima de LLLLL#OO.OOO"]
-    REN --> RAM["a referência da memória<br/>vira o recorde"]
-    CUT["leitura do cartão<br/>depois de um corte"] --> HAS{"LLLLL#OO.OOO existe?"}
-    HAS -- sim --> DEL["apaga o temporário"]
-    HAS -- não --> TAKE["o temporário toma o nome"]
+    FAST -- sim --> JRN["grava tudo no diário LLLLL~OO.OOO,<br/>com ~END por último, e fecha"]
+    JRN -- "falha ou cartão saindo" --> DROP["apaga o diário:<br/>a referência antiga fica"]
+    JRN --> FILE["grava tudo de novo<br/>em LLLLL#OO.OOO"]
+    FILE --> DEL["apaga o diário"]
+    DEL --> RAM["a referência da memória<br/>vira o recorde"]
+    CUT["leitura do cartão<br/>depois de um corte"] --> WHOLE{"o diário termina<br/>em ~END?"}
+    WHOLE -- não --> DROP2["apaga o diário:<br/>o arquivo não foi tocado"]
+    WHOLE -- sim --> HAS{"LLLLL#OO.OOO existe?"}
+    HAS -- sim --> AGAIN["grava o arquivo de novo<br/>a partir do diário e apaga o diário"]
+    HAS -- não --> GONE["apaga o diário:<br/>o segmento foi apagado"]
 ```
 
 ## Mapa e zoom
@@ -152,11 +156,12 @@ O legacy não tem nada disso: grava do momento em que liga até desligar, sem in
 | Grandeza | Legacy | Port |
 |---|---|---|
 | Segundo ativo (`att.nbsec_act`) | `if (loc_.speed > 7.f)` (`Attitude.cpp:509`) | **igual**, corrigido em 2026-09-21: o port tinha 7 km/h escritos como `MOVING_SPEED_THRESHOLD 2.0f`, o que contava caminhada e giro solto e punha a média da página 1 do CRS acima da do legacy |
-| Tempo em movimento | não existe | o cronômetro para depois de 3 s abaixo de 1,5 km/h e volta acima de 3 km/h (`ACTIVITY_PAUSE_KMH`, `ACTIVITY_RESUME_KMH`, `ACTIVITY_PAUSE_HOLD_MS`) |
+| Tempo em movimento | não existe | o cronômetro para depois de 3 s abaixo de 1,5 km/h e volta acima de 3 km/h (`ACTIVITY_PAUSE_KMH`, `ACTIVITY_RESUME_KMH`, `ACTIVITY_PAUSE_HOLD_MS`). Um buraco do receptor chega como um passo só: o relógio o conta inteiro, e o cronômetro e o trabalho, até 30 s dele (`ACTIVITY_STEP_MAX_MS`, a janela das métricas de potência); o legacy não conta nada dele, um segundo por posição acima de 7 km/h (`Attitude.cpp:509`). Até 2026-12-11 o buraco entrava inteiro: dez minutos num túnel eram dez minutos em movimento e de trabalho, e 2 kW por 36 min estouravam os watts-milissegundos de 32 bits |
 | Média | `dist * 3,6 / nbsec_act` na página 1 (`afficheScreen1`) | a página 1 **não muda**; a página de voltas traz a média sobre o tempo em movimento, que é a que vai no FIT |
 | Volta | não existe | por distância (`CONFIG_GNSS_AUTOLAP_M`, 5 km de fábrica) e pela tecla esquerda longa |
 | Descida | não existe | acumulada da altitude filtrada, com a mesma banda morta de 2 m da subida de `attitude.c`, para que as duas concordem sobre o que é ruído |
 | Energia | não existe | os watt-segundos em quilojoules: para um ciclista o número de kJ de trabalho é o de kcal de comida, dentro de um por cento |
+| Distância e subida do passeio | `att.dist` e `att.climb`, do boot ao desligamento | o que a distância e a subida do modelo crescem desde a primeira amostra do passeio: começam em zero, e o que um crash devolve ao modelo não entra ([FDIR](#recuperação-de-falha-fdir)) |
 
 Os dois limiares são separados de propósito. Os 7 km/h dizem se o ciclista está pedalando para valer, e uma subida a 6 km/h ainda é pedalar; a pausa só precisa distinguir bicicleta parada de bicicleta andando. Os três segundos de espera antes de parar o cronômetro contam como tempo em movimento, porque foram pedalados até onde o aparelho sabia.
 
@@ -336,6 +341,7 @@ Não testado com PC: o `LNS.js` depende do tráfego do Zwift, criptografado desd
 | Restaurar | ao inicializar a referência do nível do mar (depois de 15 pontos), se o CRC bate **e** a data é a mesma | igual |
 | Uma vez | zera o CRC depois de restaurar | zera o bloco e marca 0xFF no CRC (o CRC-8 de um bloco de zeros é zero) |
 | Avisar | notificação "FDIR / Attitude restored" | `app_notify("FDIR", "Atitude restaurada", ...)` pelo serviço do modelo |
+| O passeio novo | não existe: o log de texto do dia segue com os números restaurados | a tela e o log de texto seguem como no legacy; o passeio que começou no boot, com as voltas, o FIT, o treino e os alertas, não conta o que volta: no aviso do FDIR, o serviço do modelo chama `activity_rebase()` e a atividade passa a contar a partir da distância e da subida restauradas (`src/svc/model/model_svc.c`, `on_fix()`). O arquivo do passeio cortado foi fechado na montagem ([09](09-armazenamento-usb.md#arquivo-da-atividade-em-fit)). Até 2026-12-11 o salto entrava: um passeio retomado aos 25 km fechava uma volta automática de 25 km num segundo, e os pontos do FIT pulavam 25 km. No mesmo dia, o treino passou a medir os passos na distância do passeio também na partida e no que falta na tela: até então `APP_CMD_WORKOUT_START` guardava a distância do modelo (`attitude_get_distance()`), e o passo por distância, que corre na do passeio, ficava 25 km atrás e não terminava |
 | Causa do reset | não lê: nada em `legacy/` nem em `libraries/` toca o `RESETREAS` | `hwinfo` lido uma vez no boot, pelo `main()`, e guardado: a leitura limpa o registrador. Até 2026-12-10 o `attitude_init()` lia de novo, guardava um power-on no lugar da causa verdadeira e contava o boot duas vezes |
 
 ## Bateria
