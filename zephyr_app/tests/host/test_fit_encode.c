@@ -186,6 +186,7 @@ static void test_what_is_missing_goes_out_as_invalid(void)
         .power_w = -40,     /* going down; the format has no negative power */
         .hr_bpm = 0U,       /* no strap */
         .cadence_rpm = 0U,  /* no sensor */
+        .temp_c = INT8_MIN, /* no thermometer */
     };
 
     append(fit_enc_record(&enc, block, sizeof(block), &r));
@@ -197,6 +198,24 @@ static void test_what_is_missing_goes_out_as_invalid(void)
     TEST_ASSERT_EQUAL_UINT8(FIT_INVALID_U8, file[d + 15U]);
     TEST_ASSERT_EQUAL_UINT8(FIT_INVALID_U8, file[d + 16U]);
     TEST_ASSERT_EQUAL_UINT16(0U, rd16(d + 23U));
+    /* temperature is a sint8: its invalid value is 0x7F; 0x80 would be -128 °C */
+    TEST_ASSERT_EQUAL_UINT8(FIT_INVALID_S8, file[d + 25U]);
+}
+
+static void test_a_cold_morning_is_a_negative_temperature(void)
+{
+    struct fit_record r = {
+        .time = 1U,
+        .lat_semi = (int32_t)FIT_INVALID_S32,
+        .lon_semi = (int32_t)FIT_INVALID_S32,
+        .temp_c = -5,
+    };
+
+    append(fit_enc_record(&enc, block, sizeof(block), &r));
+
+    size_t d = FIT_HEADER_LEN + 6U + (10U * 3U);
+
+    TEST_ASSERT_EQUAL_INT8(-5, (int8_t)file[d + 25U]);
 }
 
 static void test_semicircles_follow_the_two_to_the_thirty_first_over_180(void)
@@ -459,6 +478,7 @@ int main(void)
     RUN_TEST(test_a_record_carries_the_point_in_the_units_of_the_format);
     RUN_TEST(test_the_definition_of_a_message_goes_out_once);
     RUN_TEST(test_what_is_missing_goes_out_as_invalid);
+    RUN_TEST(test_a_cold_morning_is_a_negative_temperature);
     RUN_TEST(test_semicircles_follow_the_two_to_the_thirty_first_over_180);
     RUN_TEST(test_the_date_of_the_legacy_becomes_the_time_of_the_format);
     RUN_TEST(test_a_lap_counts_up_and_the_session_says_how_many);
