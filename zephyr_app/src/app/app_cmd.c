@@ -36,6 +36,7 @@ static void handle_qry(const struct cmd_data *d)
         struct fs_dir_t dir;
         struct fs_dirent entry;
         uint32_t count = 0U;
+        bool cut = false;
 
         fs_dir_t_init(&dir);
         if (fs_opendir(&dir, FILE_POLICY_ROOT) != 0) {
@@ -48,13 +49,19 @@ static void handle_qry(const struct cmd_data *d)
                 continue;
             }
             if (qry_format_entry(line, sizeof(line), entry.name, (uint32_t)entry.size) > 0U) {
-                (void)ble_nus_send_str(line);
+                if (ble_nus_send_str(line) != APP_OK) {
+                    /* the phone left or stopped taking them: the rest would go the same way */
+                    cut = true;
+                    break;
+                }
                 count++;
             }
         }
         (void)fs_closedir(&dir);
-        (void)qry_format_end(line, sizeof(line), count);
-        (void)ble_nus_send_str(line);
+        if (!cut) {
+            (void)qry_format_end(line, sizeof(line), count);
+            (void)ble_nus_send_str(line);
+        }
 #else
         (void)qry_format_error(line, sizeof(line), (uint8_t)CMD_QRY_LIST, QRY_ERR_IO);
         (void)ble_nus_send_str(line);

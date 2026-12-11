@@ -48,6 +48,16 @@ int app_wdt_add(const char *name);
 void app_wdt_feed(int channel);
 
 /**
+ * @brief Feed the channel of the calling thread, whatever it is
+ *
+ * For a wait deep in a call chain that does not know the channel of the
+ * thread it runs in, such as an answer over NUS waiting for the phone to
+ * take the previous ones (`rf/ble_tx.h`). A thread without a channel of
+ * its own feeds nothing.
+ */
+void app_wdt_feed_self(void);
+
+/**
  * @brief Start the task watchdog over the hardware watchdog (alias watchdog0)
  *
  * Call once from main() before the services start.

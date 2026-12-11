@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "rf/ble_nus.h"
+#include "rf/ble_tx.h"
 
 LOG_MODULE_REGISTER(ble_nus, CONFIG_LOG_DEFAULT_LEVEL);
 
@@ -130,22 +131,26 @@ app_err_t ble_nus_send(const uint8_t *data, uint16_t len)
         return APP_ERR_NOT_INIT;
     }
 
-    /* Get TX characteristic attribute */
+    /* the TX characteristic; the chunks for the MTU are cut where it is sent */
     const struct bt_gatt_attr *attr = &nus_svc.attrs[2];
-
-    /* Send in chunks if needed */
     uint16_t offset = 0U;
+
+    /*
+     * Until 2026-12-11 this notified from the calling thread, which the
+     * stack can hold with K_FOREVER for want of a buffer: the system work
+     * queue sends it now (rf/ble_tx.h), and here the caller only waits
+     * for room, feeding its watchdog.
+     */
     while (offset < len) {
         uint16_t remaining = len - offset;
-        uint16_t chunk_len = (remaining < NUS_MAX_LEN) ? remaining : (uint16_t)NUS_MAX_LEN;
+        uint16_t part = (remaining < NUS_MAX_LEN) ? remaining : (uint16_t)NUS_MAX_LEN;
+        app_err_t err = ble_tx_nus(attr, &data[offset], part);
 
-        int err = bt_gatt_notify(NULL, attr, &data[offset], chunk_len);
-        if (err < 0) {
-            LOG_ERR("NUS notify failed: %d", err);
-            return APP_ERR_IO;
+        if (err != APP_OK) {
+            LOG_WRN("NUS answer cut (%d)", (int)err);
+            return err;
         }
-
-        offset += chunk_len;
+        offset += part;
     }
 
     return APP_OK;

@@ -113,10 +113,10 @@ Prioridade no Zephyr: número menor ganha. São **9** threads da aplicação na 
 | `signal` | 6 | 1792 B | sinal, notificação, retrato do modelo; o passo de 50 ms do LED e o fim de cada nota | toca as melodias e acende o LED RGB ([Sinais](#sinais)) |
 | `ui` | 7 | 6144 B | cópia nova do modelo, botão, notificação, timer do LVGL | compõe e envia a tela, menu, luz |
 | `storage` | 8 | 3584 B | lote de gravação, pedido de carga, comando | FatFs e comandos |
-| `usb` | 8 | 2048 B | interrupção do CDC ACM e mudança de modo | porta serial dos comandos e disco MSC |
+| `usb` | 8 | 2560 B | interrupção do CDC ACM e mudança de modo | porta serial dos comandos e disco MSC |
 | `power` | 9 | 3072 B | interrupções do nPM1300, o MAX17262 a cada 10 s, timer de 60 s | energia, carga, desligamento |
 
-Ficam por conta do Zephyr e do NCS: as threads do BT host e do MPSL, as do `sdk-ant`, a do subsistema de entrada, o workqueue do modem (onde rodam os callbacks do GNSS), o workqueue do sistema, o log e o idle. Cada thread da aplicação tem o seu canal de 4 s no `task_wdt`, como hoje ([05](05-arquitetura-zephyr.md#watchdog)), com `CONFIG_TASK_WDT_CHANNELS=10` no `prj.conf`, acima dos 5 do padrão.
+Ficam por conta do Zephyr e do NCS: as threads do BT host e do MPSL, as do `sdk-ant`, a do subsistema de entrada, o workqueue do modem (onde rodam os callbacks do GNSS), o workqueue do sistema, o log e o idle. No workqueue do sistema saem as notificações do aparelho para o celular, desde 2026-12-11 (`rf/ble_tx.h`): lá a pilha nunca espera um buffer do ATT, e a thread `radio` não fica mais presa a um celular fora de alcance ([07](07-radio-ant-ble.md)). A cadeia mais funda desse envio mede cerca de 0,35 KB nos `.su` de 2026-12-11 (o handler, 64 B; a notificação, 48; `bt_gatt_notify_cb()`, 56; a criação do PDU, 120), uns 0,7 KB com um log da pilha e o quadro de exceção com FPU, contra os 2048 B do workqueue. Cada thread da aplicação tem o seu canal de 4 s no `task_wdt`, como hoje ([05](05-arquitetura-zephyr.md#watchdog)), com `CONFIG_TASK_WDT_CHANNELS=10` no `prj.conf`, acima dos 5 do padrão.
 
 ## Eventos
 

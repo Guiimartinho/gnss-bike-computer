@@ -132,6 +132,7 @@ target_sources(app PRIVATE
     src/rf/ble/ble_manager.c
     src/rf/ble/ble_nus.c
     src/rf/ble/ble_lns.c
+    src/rf/ble/ble_tx.c
     src/rf/ble_radar_client.c
     src/rf/ble_hrs_client.c
     src/rf/ble_bsc_client.c
