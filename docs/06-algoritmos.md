@@ -334,7 +334,7 @@ Não testado com PC: o `LNS.js` depende do tráfego do Zwift, criptografado desd
 | Restaurar | ao inicializar a referência do nível do mar (depois de 15 pontos), se o CRC bate **e** a data é a mesma | igual |
 | Uma vez | zera o CRC depois de restaurar | zera o bloco e marca 0xFF no CRC (o CRC-8 de um bloco de zeros é zero) |
 | Avisar | notificação "FDIR / Attitude restored" | `app_notify("FDIR", "Atitude restaurada", ...)` pelo serviço do modelo |
-| Causa do reset | `RESETREAS` lido uma vez | `hwinfo` lido e guardado no boot: a leitura limpa o registrador, então o valor fica latcheado |
+| Causa do reset | não lê: nada em `legacy/` nem em `libraries/` toca o `RESETREAS` | `hwinfo` lido uma vez no boot, pelo `main()`, e guardado: a leitura limpa o registrador. Até 2026-12-10 o `attitude_init()` lia de novo, guardava um power-on no lugar da causa verdadeira e contava o boot duas vezes |
 
 ## Bateria
 

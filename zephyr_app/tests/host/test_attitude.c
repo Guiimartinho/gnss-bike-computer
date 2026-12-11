@@ -33,6 +33,8 @@
 #include <math.h>
 #include <string.h>
 
+#include <zephyr/drivers/hwinfo.h>
+
 #include "unity.h"
 
 #include "model/attitude.h"
@@ -573,9 +575,40 @@ static void test_a_point_from_the_pc_needs_a_real_position(void)
     TEST_ASSERT_EQUAL_FLOAT(0.0f, attitude_get_elevation());
 }
 
+/*
+ * The boot, in the order of src/app/main.c: main() reads the crash record,
+ * and then the model starts the attitude, which here is the first setUp().
+ * attitude_init() starts once per process, so the boot is played in main()
+ * below, before the first test, and the test that checks it runs first.
+ */
+static uint32_t boot_count;
+
+static void boot_as_main_does(void)
+{
+    host_reset_cause_set(RESET_WATCHDOG);
+    (void)crash_recovery_init();
+    boot_count = crash_recovery_get_reset_count();
+}
+
+static void test_starting_the_attitude_leaves_the_boot_record_alone(void)
+{
+    /*
+     * attitude_init() read the crash record a second time until
+     * 2026-12-10. The first read had cleared the reset cause in the chip,
+     * so the second one latched a power-on over the watchdog, and the boot
+     * was counted twice.
+     */
+    TEST_ASSERT_EQUAL_INT(RESET_REASON_WATCHDOG, crash_recovery_get_reset_reason());
+    TEST_ASSERT_EQUAL_UINT32(boot_count, crash_recovery_get_reset_count());
+}
+
 int main(void)
 {
+    boot_as_main_does();
+
     UNITY_BEGIN();
+    /* first: see boot_as_main_does() */
+    RUN_TEST(test_starting_the_attitude_leaves_the_boot_record_alone);
     RUN_TEST(test_a_ridden_epoch_counts_one_active_second);
     RUN_TEST(test_the_threshold_is_the_seven_of_the_legacy);
     RUN_TEST(test_epochs_a_little_under_a_second_apart_still_all_count);

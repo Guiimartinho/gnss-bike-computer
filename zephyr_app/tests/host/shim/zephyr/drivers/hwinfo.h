@@ -2,14 +2,15 @@
  * @file hwinfo.h
  * @brief Host shim of the Zephyr hardware information API
  *
- * The host tests do not have a reset cause: the reader answers that it does
- * not know, and the tests exercise the rest of the crash recovery.
+ * The reset cause is the one a test sets with host_reset_cause_set()
+ * (support/host_kernel.c); until a test sets one, the reader answers that it
+ * does not know. Clearing it leaves zero, as the RESETREAS register does, so
+ * a second read in the same boot finds no cause, as it would on the chip.
  */
 
 #ifndef SHIM_ZEPHYR_DRIVERS_HWINFO_H
 #define SHIM_ZEPHYR_DRIVERS_HWINFO_H
 
-#include <errno.h>
 #include <stdint.h>
 
 #define RESET_PIN               (1U << 0)
@@ -28,16 +29,7 @@
 #define RESET_USER              (1U << 13)
 #define RESET_TEMPERATURE       (1U << 14)
 
-static inline int hwinfo_get_reset_cause(uint32_t *cause)
-{
-    (void)cause;
-
-    return -ENOSYS;
-}
-
-static inline int hwinfo_clear_reset_cause(void)
-{
-    return -ENOSYS;
-}
+int hwinfo_get_reset_cause(uint32_t *cause);
+int hwinfo_clear_reset_cause(void);
 
 #endif /* SHIM_ZEPHYR_DRIVERS_HWINFO_H */

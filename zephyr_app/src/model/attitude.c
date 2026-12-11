@@ -367,8 +367,12 @@ app_err_t attitude_init(void)
         return APP_ERR_ALREADY_INIT;
     }
 
-    /* Initialize crash recovery */
-    (void)crash_recovery_init();
+    /*
+     * The crash record is not read here: main() reads it once at boot
+     * (src/app/main.c), and that read clears the reset cause in the chip.
+     * The second read that was here latched a power-on over the real cause
+     * and counted the boot twice.
+     */
 
     /* Clear data */
     (void)memset(&current_att, 0, sizeof(current_att));
