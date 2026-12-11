@@ -501,6 +501,15 @@ bool fit_repair_wants_more(const struct fit_repair *r)
     return (r != NULL) && !r->stopped;
 }
 
+bool fit_repair_may_close(const struct fit_repair *r)
+{
+    /*
+     * What the verdict leaves alone stops the reading before a file_id of
+     * this device: a header that is not open, or the bytes of another writer.
+     */
+    return (r != NULL) && (r->ours || !r->stopped);
+}
+
 enum fit_repair_action fit_repair_verdict(const struct fit_repair *r)
 {
     if (r == NULL) {

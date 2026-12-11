@@ -524,8 +524,19 @@ static void fit_activity(const struct app_activity *a)
  * the open ones are read whole and closed, or deleted when no point of the
  * ride reached the card. The close goes in the order that survives a cut in
  * its middle: the end, a sync, then the header.
+ *
+ * A file that cannot be closed stays open, and every mount finds it again:
+ * a read or a write of the card that fails, or a delete. Until 2026-12-11
+ * the mount took the first four open files of the directory and tried
+ * those, so four such files ahead of the others kept every file after them
+ * open for good, and so did another maker's file with an open header, read
+ * whole each time only to be left alone. Now the first sector says whether
+ * a file can be one to close (fit_repair_may_close()), and the mount tries
+ * up to FIT_REPAIR_SEEN of them in the order of the directory until
+ * FIT_REPAIR_PER_MOUNT are closed or deleted: one that fails takes no place.
  */
-#define FIT_REPAIR_PER_MOUNT    4U      /* more files left open wait for the next mount */
+#define FIT_REPAIR_PER_MOUNT    4U      /* closed or deleted; more wait for the next mount */
+#define FIT_REPAIR_SEEN         16U     /* open files tried per mount, those that fail included */
 #define FIT_REPAIR_NAME_LEN     12U     /* "DDMMYYA.FIT" and the NUL */
 #define FIT_REPAIR_CHUNK        512U    /* one sector of the card per read */
 #define FIT_REPAIR_FEED_EVERY   32U     /* reads between two feeds of the watchdog, 16 KB */
@@ -535,7 +546,7 @@ BUILD_ASSERT(FIT_REPAIR_CHUNK >= FIT_BLOCK_MAX, "the end goes out through the sa
 /* static, not on the stack: under them the chain goes as deep as the mount */
 static struct fit_repair fit_fix;
 static uint8_t fit_fix_buf[FIT_REPAIR_CHUNK];
-static char fit_fix_names[FIT_REPAIR_PER_MOUNT][FIT_REPAIR_NAME_LEN];
+static char fit_fix_names[FIT_REPAIR_SEEN][FIT_REPAIR_NAME_LEN];
 static char fit_fix_path[sizeof(MOUNT_POINT "/") + FIT_REPAIR_NAME_LEN];
 static struct fs_dirent fit_fix_entry;
 
@@ -546,7 +557,7 @@ static void fit_fix_path_of(const char *name)
                    (int)(FIT_REPAIR_NAME_LEN - 1U), name);
 }
 
-/** Whether the header of the file at fit_fix_path says it is still open */
+/** Whether the first sector of the file at fit_fix_path shows one to close or delete */
 static bool fit_head_is_open(void)
 {
     struct fs_file_t f;
@@ -557,14 +568,15 @@ static bool fit_head_is_open(void)
         return false;
     }
 
-    ssize_t got = fs_read(&f, fit_fix_buf, FIT_HEADER_LEN);
+    ssize_t got = fs_read(&f, fit_fix_buf, sizeof(fit_fix_buf));
 
     if (got == 0) {
         open = true;    /* created, and the power went before the first sync */
-    } else if (got == (ssize_t)FIT_HEADER_LEN) {
+    } else if (got >= (ssize_t)FIT_HEADER_LEN) {
+        /* the header and, in the same sector, the file_id that says who wrote it */
         fit_repair_init(&fit_fix);
-        fit_repair_feed(&fit_fix, fit_fix_buf, FIT_HEADER_LEN);
-        open = fit_repair_wants_more(&fit_fix);
+        fit_repair_feed(&fit_fix, fit_fix_buf, (size_t)got);
+        open = fit_repair_may_close(&fit_fix);
     } else {
         /* shorter than a header, or a read that failed: not a file to touch */
     }
@@ -573,7 +585,7 @@ static bool fit_head_is_open(void)
     return open;
 }
 
-/** Up to FIT_REPAIR_PER_MOUNT ride files whose header says they are open */
+/** Up to FIT_REPAIR_SEEN ride files that may be ones to close, in the order of the directory */
 static unsigned int fit_find_open(void)
 {
     struct fs_dir_t dir;
@@ -583,7 +595,7 @@ static unsigned int fit_find_open(void)
     if (fs_opendir(&dir, MOUNT_POINT "/") != 0) {
         return 0U;
     }
-    while ((n < FIT_REPAIR_PER_MOUNT) && (fs_readdir(&dir, &fit_fix_entry) == 0) &&
+    while ((n < FIT_REPAIR_SEEN) && (fs_readdir(&dir, &fit_fix_entry) == 0) &&
            (fit_fix_entry.name[0] != '\0')) {
         if ((fit_fix_entry.type != FS_DIR_ENTRY_FILE) ||
             !fit_repair_is_ride_name(fit_fix_entry.name)) {
@@ -629,8 +641,8 @@ static bool fit_fix_close(struct fs_file_t *f)
            (fs_write(f, fit_fix_buf, n) == (ssize_t)n);
 }
 
-/** Read one open ride file through the repair, then close it or delete it */
-static void fit_fix_one(const char *name)
+/** Read one open ride file through the repair, then close it or delete it; true if done */
+static bool fit_fix_one(const char *name)
 {
     struct fs_file_t f;
     bool read_ok = true;
@@ -639,7 +651,7 @@ static void fit_fix_one(const char *name)
     fs_file_t_init(&f);
     if (fs_open(&f, fit_fix_path, FS_O_READ | FS_O_WRITE) != 0) {
         LOG_WRN("FIT: cannot open %s to close it", name);
-        return;
+        return false;
     }
     fit_repair_init(&fit_fix);
     for (unsigned int i = 1U; fit_repair_wants_more(&fit_fix); i++) {
@@ -668,11 +680,15 @@ static void fit_fix_one(const char *name)
         } else {
             LOG_ERR("FIT: %s did not close, the next mount tries again", name);
         }
-        return;
+        return ok;
     }
     (void)fs_close(&f);
+
+    bool done = false;
+
     if (act == FIT_REPAIR_DELETE) {
-        if (fs_unlink(fit_fix_path) == 0) {
+        done = (fs_unlink(fit_fix_path) == 0);
+        if (done) {
             LOG_INF("FIT: %s held no point of the ride, deleted", name);
         } else {
             LOG_WRN("FIT: %s held no point, and the delete failed", name);
@@ -682,6 +698,8 @@ static void fit_fix_one(const char *name)
     } else {
         /* another maker's file, or one this device did not leave open */
     }
+
+    return done;
 }
 
 /**
@@ -696,9 +714,13 @@ static __noinline void fit_repair_scan(void)
     }
 
     unsigned int n = fit_find_open();
+    unsigned int done = 0U;
 
-    for (unsigned int i = 0U; i < n; i++) {
-        fit_fix_one(fit_fix_names[i]);
+    /* one that fails takes no place: the next one in the directory goes */
+    for (unsigned int i = 0U; (i < n) && (done < FIT_REPAIR_PER_MOUNT); i++) {
+        if (fit_fix_one(fit_fix_names[i])) {
+            done++;
+        }
         app_wdt_feed(storage_wdt);
     }
 }

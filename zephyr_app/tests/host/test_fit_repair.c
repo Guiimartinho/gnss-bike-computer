@@ -323,6 +323,70 @@ static void test_a_file_of_another_maker_is_left_alone(void)
     TEST_ASSERT_EQUAL(FIT_REPAIR_LEAVE, repair(sync_len[0]));
 }
 
+static void test_the_first_sector_tells_a_file_that_may_close(void)
+{
+    steady(400U, 0U);
+    TEST_ASSERT_TRUE(syncs > 0U);
+
+    /* the header alone: open, and nothing says yet who wrote it */
+    fit_repair_init(&rep);
+    fit_repair_feed(&rep, file, FIT_HEADER_LEN);
+    TEST_ASSERT_TRUE(fit_repair_may_close(&rep));
+
+    /* the first sector: open, and this device's file_id */
+    fit_repair_init(&rep);
+    fit_repair_feed(&rep, file, 512U);
+    TEST_ASSERT_TRUE(fit_repair_may_close(&rep));
+
+    /* a page torn after the first points: still this device's, and one to close */
+    TEST_ASSERT_TRUE(point_end[5] < 512U);
+    file[point_end[5]] = 0xFFU;
+    fit_repair_init(&rep);
+    fit_repair_feed(&rep, file, 512U);
+    TEST_ASSERT_FALSE(fit_repair_wants_more(&rep));
+    TEST_ASSERT_TRUE(fit_repair_may_close(&rep));
+    TEST_ASSERT_EQUAL(FIT_REPAIR_CLOSE, fit_repair_verdict(&rep));
+
+    /* torn right after the header: what the verdict leaves alone is no file to close */
+    const uint8_t first = file[FIT_HEADER_LEN];
+
+    file[FIT_HEADER_LEN] = 0xFFU;
+    fit_repair_init(&rep);
+    fit_repair_feed(&rep, file, 512U);
+    TEST_ASSERT_FALSE(fit_repair_may_close(&rep));
+    TEST_ASSERT_EQUAL(FIT_REPAIR_LEAVE, fit_repair_verdict(&rep));
+
+    /* another maker's, read whole only to be left alone: no place among those to close */
+    file[FIT_HEADER_LEN] = first;
+    file[37] = 1U;
+    fit_repair_init(&rep);
+    fit_repair_feed(&rep, file, 512U);
+    TEST_ASSERT_FALSE(fit_repair_may_close(&rep));
+    TEST_ASSERT_EQUAL(FIT_REPAIR_LEAVE, fit_repair_verdict(&rep));
+}
+
+static void test_a_file_whose_end_came_but_not_its_header_may_close(void)
+{
+    /* the end synced, and the power went before the header: what wants_more() cannot tell */
+    steady(10U, 0U);
+    head_fails = true;
+    end(1U, 10U);
+    fit_repair_init(&rep);
+    fit_repair_feed(&rep, file, len);
+    TEST_ASSERT_FALSE(fit_repair_wants_more(&rep));
+    TEST_ASSERT_TRUE(fit_repair_may_close(&rep));
+
+    /* and once the header says the size, it is closed */
+    head_fails = false;
+    setUp();
+    steady(10U, 0U);
+    end(1U, 10U);
+    fit_repair_init(&rep);
+    fit_repair_feed(&rep, file, len);
+    TEST_ASSERT_FALSE(fit_repair_may_close(&rep));
+    TEST_ASSERT_FALSE(fit_repair_may_close(NULL));
+}
+
 static void test_a_header_that_is_not_this_format_is_left_alone(void)
 {
     steady(400U, 0U);
@@ -956,6 +1020,8 @@ int main(void)
     RUN_TEST(test_an_empty_file_is_deleted);
     RUN_TEST(test_a_closed_file_is_left_alone_after_its_header);
     RUN_TEST(test_a_file_of_another_maker_is_left_alone);
+    RUN_TEST(test_the_first_sector_tells_a_file_that_may_close);
+    RUN_TEST(test_a_file_whose_end_came_but_not_its_header_may_close);
     RUN_TEST(test_a_header_that_is_not_this_format_is_left_alone);
     RUN_TEST(test_a_file_without_a_point_is_deleted);
     RUN_TEST(test_a_ride_cut_at_a_sync_keeps_every_point_before_it);

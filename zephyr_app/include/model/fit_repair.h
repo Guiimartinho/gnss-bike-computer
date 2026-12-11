@@ -168,6 +168,17 @@ void fit_repair_feed(struct fit_repair *r, const uint8_t *buf, size_t n);
  */
 bool fit_repair_wants_more(const struct fit_repair *r);
 
+/**
+ * Whether the file read so far can still be one to close or delete: the
+ * reading met this device's file_id, or has not stopped before it. A header
+ * that is not open stops it, as the bytes of another writer do. The storage
+ * asks it after the first sector of each
+ * ride file, so that a file it would read whole only to leave alone, another
+ * maker's or one torn before its file_id, never takes the place of one to
+ * close.
+ */
+bool fit_repair_may_close(const struct fit_repair *r);
+
 /** What to do with the file, once it was read to its end */
 enum fit_repair_action fit_repair_verdict(const struct fit_repair *r);
 
