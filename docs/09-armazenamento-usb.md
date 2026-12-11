@@ -31,7 +31,7 @@ Desde 2026-09-21 o aparelho grava **um arquivo FIT por passeio**, ao lado do `@D
 | Fabricante | 255, "development" | o formato reserva esse número para aparelho que não é produto |
 | Pausa | uma mensagem `event` de cronômetro em cada pausa e cada retomada | o leitor sabe que o buraco nos pontos é parada, e não receptor mudo |
 | Voltas | uma `lap` a cada volta fechada, automática ou pela tecla | cada uma com distância, tempo, subida, descida e médias próprias |
-| Fim | `timer stop`, a `lap` que o fim fechou (se fechou uma), a `session`, a `activity` e o CRC do arquivo | é o que faz do arquivo uma atividade e não uma lista de pontos |
+| Fim | `timer stop`, a `lap` que o fim fechou (se fechou uma; se o arquivo não tem nenhuma, o passeio inteiro como a única), a `session`, a `activity` e o CRC do arquivo | é o que faz do arquivo uma atividade e não uma lista de pontos |
 | Gravação no caminho | um sync a cada 5 min de passeio e a cada volta, que recomeça o período; no fim, mais um entre o último byte e o cabeçalho | o FatFs só escreve o tamanho do arquivo no diretório no sync ou no fechamento, e um arquivo nunca sincronizado volta vazio depois de um reset. Um corte de energia perde no máximo os últimos 5 min, a um apagamento da página do diretório por sync ([desgaste](#desgaste-da-flash)); o do fim põe o arquivo inteiro no diretório antes de o cabeçalho dizer que ele fechou, e um corte entre os dois deixa um arquivo que a montagem seguinte fecha (o arquivo que ficou aberto, abaixo) |
 | Cabeçalho | escrito de novo no fim, com o tamanho que o arquivo ficou | o tamanho só se sabe no fim, e reescrever o cabeçalho **não** estraga o CRC: ver abaixo |
 

@@ -370,6 +370,30 @@ static void test_the_card_leaving_before_the_end_adds_no_lap(void)
     TEST_ASSERT_EQUAL_UINT(1U, w.sessions);
 }
 
+static void test_the_card_leaving_before_any_lap_writes_the_ride_as_one(void)
+{
+    /*
+     * The gate's last message, before any lap closed: the file still gets
+     * the one lap the session counts, the whole ride.
+     */
+    TEST_ASSERT_TRUE(fit_session_begin(&s, t0, 0U));
+    point(1U);
+
+    struct fit_session_ride r = ride(0U, true, 0.0f, 2U);
+
+    TEST_ASSERT_TRUE(fit_session_update(&s, &r));
+    point(2U);
+    TEST_ASSERT_TRUE(fit_session_end(&s, &r));
+
+    struct fit_walk w;
+
+    walk(&w);
+    TEST_ASSERT_EQUAL_UINT16(fit_crc(0U, file, len - 2U), fit_walk_rd16(file, len - 2U));
+    TEST_ASSERT_EQUAL_UINT(1U, w.laps);
+    TEST_ASSERT_EQUAL_UINT32(500000UL, w.lap_cm[0]);
+    TEST_ASSERT_EQUAL_UINT16(1U, session_num_laps(&w));
+}
+
 /* ---- the timer -------------------------------------------------------- */
 
 static void test_pauses_become_timer_events(void)
@@ -721,6 +745,7 @@ int main(void)
     RUN_TEST(test_a_file_opened_mid_ride_takes_only_the_laps_after_it);
     RUN_TEST(test_a_count_that_goes_down_starts_over_without_a_lap);
     RUN_TEST(test_the_card_leaving_before_the_end_adds_no_lap);
+    RUN_TEST(test_the_card_leaving_before_any_lap_writes_the_ride_as_one);
     RUN_TEST(test_pauses_become_timer_events);
     RUN_TEST(test_the_end_writes_the_size_into_the_header);
     RUN_TEST(test_a_second_end_writes_nothing);
