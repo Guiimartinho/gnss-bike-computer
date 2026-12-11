@@ -61,6 +61,19 @@ extern "C" {
 /** Hysteresis of the descent, the same the climb of `attitude.c` uses */
 #define ACTIVITY_DESCENT_HYST_M 2.0f
 
+/**
+ * The most of one step that the timer and the work take.
+ *
+ * A hole of the receiver arrives as one long step. The clock takes it
+ * whole; the moving time and the work only up to this, the window the
+ * power metrics catch up by (`PM_WINDOW_S`): past it, pretending the bike
+ * kept moving at that power would be a lie. The legacy counts no part of
+ * it, one second per position above 7 km/h (`Attitude.cpp:509`). It also
+ * keeps the watt-milliseconds of a step inside 32 bits: 32767 W for 30 s
+ * is under 2^30.
+ */
+#define ACTIVITY_STEP_MAX_MS    30000U
+
 /** What one update asks the caller to do */
 enum activity_event {
     ACTIVITY_EVENT_NONE = 0,

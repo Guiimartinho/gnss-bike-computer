@@ -152,7 +152,7 @@ O legacy não tem nada disso: grava do momento em que liga até desligar, sem in
 | Grandeza | Legacy | Port |
 |---|---|---|
 | Segundo ativo (`att.nbsec_act`) | `if (loc_.speed > 7.f)` (`Attitude.cpp:509`) | **igual**, corrigido em 2026-09-21: o port tinha 7 km/h escritos como `MOVING_SPEED_THRESHOLD 2.0f`, o que contava caminhada e giro solto e punha a média da página 1 do CRS acima da do legacy |
-| Tempo em movimento | não existe | o cronômetro para depois de 3 s abaixo de 1,5 km/h e volta acima de 3 km/h (`ACTIVITY_PAUSE_KMH`, `ACTIVITY_RESUME_KMH`, `ACTIVITY_PAUSE_HOLD_MS`) |
+| Tempo em movimento | não existe | o cronômetro para depois de 3 s abaixo de 1,5 km/h e volta acima de 3 km/h (`ACTIVITY_PAUSE_KMH`, `ACTIVITY_RESUME_KMH`, `ACTIVITY_PAUSE_HOLD_MS`). Um buraco do receptor chega como um passo só: o relógio o conta inteiro, e o cronômetro e o trabalho, até 30 s dele (`ACTIVITY_STEP_MAX_MS`, a janela das métricas de potência); o legacy não conta nada dele, um segundo por posição acima de 7 km/h (`Attitude.cpp:509`). Até 2026-12-11 o buraco entrava inteiro: dez minutos num túnel eram dez minutos em movimento e de trabalho, e 2 kW por 36 min estouravam os watts-milissegundos de 32 bits |
 | Média | `dist * 3,6 / nbsec_act` na página 1 (`afficheScreen1`) | a página 1 **não muda**; a página de voltas traz a média sobre o tempo em movimento, que é a que vai no FIT |
 | Volta | não existe | por distância (`CONFIG_GNSS_AUTOLAP_M`, 5 km de fábrica) e pela tecla esquerda longa |
 | Descida | não existe | acumulada da altitude filtrada, com a mesma banda morta de 2 m da subida de `attitude.c`, para que as duas concordem sobre o que é ruído |

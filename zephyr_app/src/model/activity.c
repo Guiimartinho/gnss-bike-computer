@@ -176,8 +176,15 @@ enum activity_event activity_update(struct activity *a, const struct activity_sa
     }
 
     if (a->running) {
-        totals_add(&a->ride, s, dt_ms);
-        totals_add(&a->lap, s, dt_ms);
+        /*
+         * Until 2026-12-11 a hole of the receiver went in whole: ten
+         * minutes in a tunnel were ten minutes of moving time and of work,
+         * and 2 kW over 36 min wrapped the watt-milliseconds.
+         */
+        uint32_t moving_ms = (dt_ms > ACTIVITY_STEP_MAX_MS) ? ACTIVITY_STEP_MAX_MS : dt_ms;
+
+        totals_add(&a->ride, s, moving_ms);
+        totals_add(&a->lap, s, moving_ms);
     }
 
     /* the automatic lap: every so many metres of the ride */

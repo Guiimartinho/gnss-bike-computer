@@ -397,6 +397,69 @@ static void test_the_calories_come_from_the_work_done(void)
     TEST_ASSERT_UINT16_WITHIN(5U, 900U, activity_calories(activity_ride(&act)));
 }
 
+/** One sample after a hole of the receiver, still riding at that power */
+static void after_a_hole(uint32_t hole_ms, int16_t power_w)
+{
+    struct activity_sample s = {
+        .time = 900000000UL + 100U + (hole_ms / SEC),
+        .speed_kmh = 30.0f,
+        .dist_m = model_dist_m + 5000.0f,
+        .climb_m = model_climb_m,
+        .alt_m = 200.0f,
+        .power_w = power_w,
+    };
+
+    model_dist_m = s.dist_m;
+    (void)activity_update(&act, &s, hole_ms);
+}
+
+static void test_a_hole_of_the_receiver_counts_whole_only_on_the_clock(void)
+{
+    first(200.0f);
+    ride(30.0f, 10U);
+
+    const struct activity_totals *r = activity_ride(&act);
+    uint32_t elapsed = r->elapsed_ms;
+    uint32_t timer = r->timer_ms;
+    uint32_t work = r->power_sum_ws;
+    float dist = r->dist_m;
+
+    after_a_hole(600U * SEC, 200);
+
+    /* the clock takes the ten minutes; the timer and the work, 30 s of them */
+    TEST_ASSERT_EQUAL_UINT32(elapsed + (600U * SEC), r->elapsed_ms);
+    TEST_ASSERT_EQUAL_UINT32(timer + ACTIVITY_STEP_MAX_MS, r->timer_ms);
+    TEST_ASSERT_EQUAL_UINT32(work + ((200U * ACTIVITY_STEP_MAX_MS) / 1000U), r->power_sum_ws);
+    /* the distance is the model's, which the hole does not cut */
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, dist + 5000.0f, r->dist_m);
+}
+
+static void test_a_short_hole_is_ridden_whole(void)
+{
+    first(200.0f);
+    ride(30.0f, 10U);
+
+    uint32_t timer = activity_ride(&act)->timer_ms;
+
+    after_a_hole(5U * SEC, 200);
+
+    TEST_ASSERT_EQUAL_UINT32(timer + (5U * SEC), activity_ride(&act)->timer_ms);
+}
+
+static void test_a_long_hole_at_high_power_does_not_wrap_the_work(void)
+{
+    first(200.0f);
+    ride(30.0f, 1U);
+
+    uint32_t work = activity_ride(&act)->power_sum_ws;
+
+    /* 2 kW for 40 min is 4.8e9 watt-milliseconds, past 32 bits */
+    after_a_hole(40U * 60U * SEC, 2000);
+
+    TEST_ASSERT_EQUAL_UINT32(work + ((2000U * ACTIVITY_STEP_MAX_MS) / 1000U),
+                             activity_ride(&act)->power_sum_ws);
+}
+
 static void test_a_ride_counts_from_where_the_model_was_when_it_started(void)
 {
     /* the model had 1.2 km and 30 m of climb when this ride opened */
@@ -574,6 +637,9 @@ int main(void)
     RUN_TEST(test_the_averages_only_count_the_time_the_timer_ran);
     RUN_TEST(test_a_strap_that_drops_does_not_halve_the_average);
     RUN_TEST(test_the_calories_come_from_the_work_done);
+    RUN_TEST(test_a_hole_of_the_receiver_counts_whole_only_on_the_clock);
+    RUN_TEST(test_a_short_hole_is_ridden_whole);
+    RUN_TEST(test_a_long_hole_at_high_power_does_not_wrap_the_work);
     RUN_TEST(test_a_ride_counts_from_where_the_model_was_when_it_started);
     RUN_TEST(test_a_ride_a_crash_brings_back_is_not_ridden_twice);
     RUN_TEST(test_without_being_told_a_jump_is_ridden);
