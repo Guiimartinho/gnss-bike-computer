@@ -1110,7 +1110,11 @@ static void on_command(const struct app_system_cmd *cmd)
         load_selected_workout(cmd->arg);
         break;
     case APP_CMD_WORKOUT_START:
-        workout_start(&ctx.wk, activity_ride(&act)->timer_ms / 1000U, attitude_get_distance());
+        /*
+         * The distance of the ride, as run_workout() gives it: not the one of
+         * the model, which a crash restore lifts by what the day had ridden.
+         */
+        workout_start(&ctx.wk, activity_ride(&act)->timer_ms / 1000U, activity_ride(&act)->dist_m);
         ctx.wk_target_w = 0U;
         publish_state();
         break;

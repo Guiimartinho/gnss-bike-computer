@@ -357,7 +357,12 @@ static void fill_workout(const struct model_ctx *ctx, ui_model_t *m)
     if (attitude_get(&att) != APP_OK) {
         (void)memset(&att, 0, sizeof(att));
     }
-    w->remaining = workout_remaining(src, ctx->act.ride.timer_ms / 1000U, att.dist);
+    /*
+     * In the ride's distance, the one the steps run on (model_svc.c,
+     * run_workout()), not the model's: after a crash restore that one
+     * carries what the day had ridden.
+     */
+    w->remaining = workout_remaining(src, ctx->act.ride.timer_ms / 1000U, ctx->act.ride.dist_m);
     w->lo = st->lo;
     w->hi = st->hi;
     w->target = st->tgt_kind;
