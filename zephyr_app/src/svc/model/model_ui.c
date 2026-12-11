@@ -570,6 +570,21 @@ static bool rider_position(const struct model_ctx *ctx, uint32_t now, float *lat
     return true;
 }
 
+/**
+ * The course the rider mark points to, or UI_ANGLE_UNKNOWN for a disc.
+ *
+ * The legacy draws the arrow only with `att.loc.course > 0` and a disc
+ * otherwise (`VueCRS.cpp:498-514`, `VuePRC.cpp:229`): the position of the
+ * PC has no course (-1, `Locator.cpp:196`), and the port gets 0 for it,
+ * for a phone that sends no heading and for the receiver before it moves.
+ * Until 2026-12-11 all of those drew an arrow pointing north.
+ */
+static int16_t rider_course(const struct model_ctx *ctx)
+{
+    return (ctx->pos.course_mdeg > 0U) ? (int16_t)(ctx->pos.course_mdeg / 1000U)
+                                       : (int16_t)UI_ANGLE_UNKNOWN;
+}
+
 static ui_pt_t to_ui(struct map_point p)
 {
     ui_pt_t out = {.x = p.x, .y = p.y};
@@ -629,7 +644,7 @@ static void fill_segments(const struct model_ctx *ctx, ui_model_t *m, uint32_t n
 
         out->rider.x = 500;
         out->rider.y = 500;
-        out->course_deg = (int16_t)(ctx->pos.course_mdeg / 1000);
+        out->course_deg = rider_course(ctx);
         m->nseg++;
     }
 }
@@ -713,7 +728,7 @@ static void fill_route(const struct model_ctx *ctx, ui_model_t *m, uint32_t now)
     }
     m->route.rider.x = 500;
     m->route.rider.y = 500;
-    m->route.course_deg = (int16_t)(ctx->pos.course_mdeg / 1000);
+    m->route.course_deg = rider_course(ctx);
 }
 
 void model_ui_fill(const struct model_ctx *ctx, ui_model_t *m)
