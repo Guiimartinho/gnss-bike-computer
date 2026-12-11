@@ -198,6 +198,8 @@ sequenceDiagram
 
 O rolo que avisa a perda do controle pela característica Fitness Machine Status (0x2ADA, seção 4.17) não é ouvido: o cliente só descobre na ordem seguinte, pelo resultado 0x05. **Não testado com rolo nenhum.**
 
+A resistência vai em décimos do nível do próprio rolo, como o FTMS 1.0 manda (UINT8 com resolução de 0,1, até 25,5, tabela 4.15). Até 2026-12-11 `ble_fec_client_set_resistance()` tomava de 0 a 100 e mandava `level * 10`, que acima de 25 estourava o octeto. A faixa que o rolo aceita (Supported Resistance Level Range, 0x2AD6) não é lida, e ninguém chama a resistência nem a inclinação por enquanto: o treino só manda o alvo de potência.
+
 ## Decisão: ANT+ e BLE
 
 Decidido em 2026-09-18: o aparelho mantém **ANT+ e BLE juntos**, porque os sensores e equipamentos externos (cinta, sensor de velocidade e cadência, rolo) falam ANT+. O caminho é o add-on **ANT for nRF Connect SDK** (`sdk-ant`), da Garmin/ANT com a Nordic.

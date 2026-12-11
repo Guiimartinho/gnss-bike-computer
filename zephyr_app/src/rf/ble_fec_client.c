@@ -686,14 +686,14 @@ app_err_t ble_fec_client_set_target_power(uint16_t power)
 
 app_err_t ble_fec_client_set_resistance(uint8_t level)
 {
-    if (level > 100U) {
-        level = 100U;
-    }
-
-    uint8_t cmd[] = {
-        FTMS_OP_SET_TARGET_RESISTANCE,
-        (uint8_t)(level * 10)  /* 0.1 resolution */
-    };
+    /*
+     * FTMS 1.0 sends the target resistance level as a UINT8 with a
+     * resolution of 0.1 (Table 4.15), so the level here is in tenths, up to
+     * 25.5. Until 2026-12-11 it took 0-100 and sent level * 10, which left
+     * the octet above 25 and came out as anything. The range the trainer
+     * takes (Supported Resistance Level Range, 0x2AD6) is not read.
+     */
+    const uint8_t cmd[] = {FTMS_OP_SET_TARGET_RESISTANCE, level};
 
     k_mutex_lock(&fec_mutex, K_FOREVER);
     fec_data.resistance = level;
