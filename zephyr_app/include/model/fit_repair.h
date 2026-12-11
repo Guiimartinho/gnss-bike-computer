@@ -29,9 +29,9 @@
  * model counts them (`model/activity.c`): distance, climb and descent with
  * the 2 m dead band of `attitude.c` and `activity.c` over every point; time
  * from the timer events; speed, heart rate, cadence and power only while
- * the timer runs. Two differences, both of the format: the point stores a
- * cadence of zero as absent, so the average leaves the coasting out, and
- * the totals cover the points of the file, which starts later than the ride
+ * the timer runs, and a cadence of zero, which the point stores as absent,
+ * counts as a zero, as in the model. One difference, of the format: the
+ * totals cover the points of the file, which starts later than the ride
  * when it was opened in the middle of one.
  *
  * Only this device's files are touched: the name the storage service gives

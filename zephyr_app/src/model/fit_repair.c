@@ -202,10 +202,15 @@ static void part_add(struct fit_repair_part *p, const struct fit_repair_def *d, 
             p->hr_max = (uint8_t)v;
         }
     }
+    /*
+     * Every point counts, as activity_avg_cadence() counts every sample: the
+     * point stores a cadence of zero as absent, and the coasting is a zero of
+     * the average there too.
+     */
     if (field(d, data, F_CADENCE, &v)) {
         p->cad_sum += v;
-        p->cad_n++;
     }
+    p->cad_n++;
     if (field(d, data, F_POWER, &v)) {
         p->pow_sum += v;
         p->pow_n++;

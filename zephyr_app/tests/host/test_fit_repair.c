@@ -383,8 +383,12 @@ static void test_the_totals_are_counted_from_the_points(void)
     TEST_ASSERT_EQUAL_UINT16(10000U, fit_walk_rd16(fixed, at + SES_MAX_SPEED));
     TEST_ASSERT_EQUAL_UINT8(150U, fixed[at + SES_AVG_HR]);
     TEST_ASSERT_EQUAL_UINT8(170U, fixed[at + SES_MAX_HR]);
-    /* a cadence of zero is stored as absent: the average leaves the coasting out */
-    TEST_ASSERT_EQUAL_UINT8(90U, fixed[at + SES_AVG_CAD]);
+    /*
+     * The cranks still for the first ten seconds count, as the model counts
+     * them (`activity_avg_cadence()`), though the point stores a cadence of
+     * zero as absent: 531 points at 90 over 541, 88.3.
+     */
+    TEST_ASSERT_EQUAL_UINT8(88U, fixed[at + SES_AVG_CAD]);
     TEST_ASSERT_EQUAL_UINT16(200U, fit_walk_rd16(fixed, at + SES_AVG_POWER));
     TEST_ASSERT_EQUAL_UINT16(300U, fit_walk_rd16(fixed, at + SES_MAX_POWER));
     TEST_ASSERT_EQUAL_UINT16(108U, fit_walk_rd16(fixed, at + SES_KCAL));     /* 108.3 kJ */
