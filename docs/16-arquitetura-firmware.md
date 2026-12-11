@@ -287,7 +287,7 @@ stateDiagram-v2
     Adquirindo --> Rastreando: primeiro fix
     Rastreando --> Plena: sinal fraco, só com LEAP
     Plena --> Rastreando: sinal bom por 60 s, só com LEAP
-    Rastreando --> Assistencia: dados do AssistNow chegam (a fazer)
+    Rastreando --> Assistencia: Live Orbits, so no M10N (a fazer)
     Assistencia --> Rastreando: dados gravados
     Rastreando --> Backup: modo FEC ou Zwift, desligar
     Plena --> Backup: modo FEC ou Zwift, desligar
@@ -298,16 +298,17 @@ stateDiagram-v2
         sem depender do TIMEPULSE
     end note
     note right of Backup
+        antes, UBX-NAV-AOPSTATUS em zero, 3 s no limite
         UBX-RXM-PMREQ, depois o BUCK1 desligado
         V_BCKP pelo TPS7A02
     end note
 ```
 
 - **Sinal fraco:** fix perdido, ou precisão estimada pior que um limite a ajustar na bancada. Vale só para o M10N, onde o LEAP rastreia até −159 dBm e a potência plena até −167 dBm ([15](15-avaliacao-componentes.md#escolha-max-f10s)). No F10S o rastreio já é de −167 dBm e não há para onde subir: com `has_leap` falso a máquina nunca pede um modo de energia, e o estado de rastreio aparece como potência plena.
-- **Assistência:** a SPG 5.30 pede o LEAP desligado enquanto os dados do AssistNow Live Orbits vão para a flash do módulo. O F10S é ROM e não tem Live Orbits: sobram o AssistNow Offline e o Autonomous, só de L1.
+- **Assistência:** o F10S é ROM e não tem o AssistNow Live Orbits: sobram o Offline e o Autonomous, só de L1. O **Autonomous** está ligado desde 2026-12-10 (propriedade `assistnow-autonomous`, [05](05-arquitetura-zephyr.md#receptor-gnss)): o receptor calcula as órbitas sozinho e as guarda na BBR, e o serviço espera o `UBX-NAV-AOPSTATUS` em zero antes do standby, por até 3 s, como o manual de integração pede (3.12.4.2). O **Offline** precisa de um token da u-blox e de um caminho para os dados, e ficou com o dono. O estado de assistência do diagrama é do M10N, onde a SPG 5.30 pede o LEAP desligado enquanto os dados do Live Orbits vão para a flash do módulo, e não foi feito.
 - **Sinais do F10:** todo `CFG-SIGNAL` reinicia o subsistema GNSS, e a seção 4.9.20 pede esperar o reconhecimento e mais 0,5 s. O driver manda as nove chaves de L1, L5 e NavIC num `UBX-CFG-VALSET` só, para custar um reinicio em vez de nove.
 - **Vigia:** o legacy reinicia a UART quando passa 3 s sem hora nem satélites (`legacy/source/sensors/GPSMGMT.cpp:143-176`), e avisa na tela. Aqui, 10 s sem `UBX-NAV-PVT` com o receptor ligado mandam a configuração de novo, e 30 s puxam o RESET_N (ou mandam `UBX-CFG-RST`, sem o pino), com notificação: a configuração custa cerca de 0,5 s (mais 0,5 s do reinicio dos sinais, no F10), então não vale repetir a cada 3 s. Implementado em `gnss_power.c` (`GNSS_POWER_SILENCE_MS` e `GNSS_POWER_RESET_MS`), com `test_gnss_power`.
-- **Implementado** em 2026-09-19, sem receptor para testar: a máquina inteira em `src/svc/gnss/gnss_power.c` (pura, com `test_gnss_power`, 21 casos, dos quais 5 são do receptor sem LEAP) e as ações no driver próprio ([05](05-arquitetura-zephyr.md#receptor-gnss)). Falta a assistência: o AssistNow ainda não entrou.
+- **Implementado** em 2026-09-19, sem receptor para testar: a máquina inteira em `src/svc/gnss/gnss_power.c` (pura, com `test_gnss_power`, 21 casos, dos quais 5 são do receptor sem LEAP) e as ações no driver próprio ([05](05-arquitetura-zephyr.md#receptor-gnss)). Do AssistNow, o Autonomous entrou em 2026-12-10, também sem receptor.
 - **Ajuda do celular:** o legacy manda a posição do LNS ao GPS depois de 5 posições seguidas (`legacy/source/model/Locator.cpp:217`); no u-blox é o `UBX-MGA-INI-POS_LLH`.
 
 ### Sensor externo

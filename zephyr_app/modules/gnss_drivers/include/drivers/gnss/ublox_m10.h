@@ -69,6 +69,21 @@ uint8_t ublox_m10_psm_state(const struct device *dev);
 int ublox_m10_standby(const struct device *dev);
 
 /**
+ * @brief Whether AssistNow Autonomous is working (UBX-NAV-AOPSTATUS)
+ *
+ * The host should power the receiver off only when the subsystem shows a
+ * steady idle: a standby in the middle of a calculation loses it (MAX-F10S
+ * integration manual UBXDOC-963802114-12892, 3.12.4.2).
+ *
+ * @param busy set when the subsystem generates data or orbits
+ * @retval 0 the receiver answered
+ * @retval -ENOTSUP AssistNow Autonomous is off on this receiver
+ * @retval -EAGAIN the receiver is in standby
+ * @retval other the receiver did not answer
+ */
+int ublox_m10_aop_busy(const struct device *dev, bool *busy);
+
+/**
  * Wake the receiver from the software standby: sends two bytes whose start
  * bits are the wake-up edge on its RX, and waits for it to boot. The caller
  * configures it again.

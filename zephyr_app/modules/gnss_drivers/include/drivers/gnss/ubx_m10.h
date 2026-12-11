@@ -50,6 +50,7 @@ extern "C" {
 #define UBX_M10_CLASS_NAV       0x01U
 #define UBX_M10_NAV_PVT         0x07U
 #define UBX_M10_NAV_SAT         0x35U
+#define UBX_M10_NAV_AOPSTATUS   0x60U
 #define UBX_M10_CLASS_RXM       0x02U
 #define UBX_M10_RXM_PMREQ       0x41U
 #define UBX_M10_CLASS_ACK       0x05U
@@ -67,6 +68,7 @@ extern "C" {
 #define UBX_M10_NAV_PVT_LEN     92U
 #define UBX_M10_NAV_SAT_HDR     8U
 #define UBX_M10_NAV_SAT_ITEM    12U
+#define UBX_M10_NAV_AOPSTATUS_LEN   16U
 #define UBX_M10_PMREQ_LEN       16U
 #define UBX_M10_VALSET_HDR      4U
 #define UBX_M10_VALSET_MAX      (UBX_M10_VALSET_HDR + 4U + 8U)
@@ -88,6 +90,8 @@ extern "C" {
 #define UBX_M10_KEY_PM_OPERATEMODE          0x20D00001U /**< E1: 0 full, 1 PSMOO, 2 LEAP */
 #define UBX_M10_KEY_PM_UPDATEEPH            0x10D0000AU /**< L */
 #define UBX_M10_KEY_TP_TP1_ENA              0x10050007U /**< L, time pulse 1 */
+/** L, AssistNow Autonomous; off by default (F10 SPG 6.00 interface description, tables 5 and 64) */
+#define UBX_M10_KEY_ANA_USE_ANA             0x10230001U
 #define UBX_M10_KEY_MSGOUT_NAV_PVT_UART1    0x20910007U /**< U1, epochs between messages */
 #define UBX_M10_KEY_MSGOUT_NAV_SAT_UART1    0x20910016U /**< U1 */
 #define UBX_M10_KEY_MSGOUT_NMEA_DTM_UART1   0x209100A7U /**< U1 */
@@ -330,6 +334,18 @@ size_t ubx_m10_cfg_rst(uint8_t *buf, size_t cap, uint16_t nav_bbr_mask, uint8_t 
  * @return true if the payload has the 92 bytes of the message
  */
 bool ubx_m10_parse_pvt(const uint8_t *payload, size_t len, struct ubx_m10_pvt *out);
+
+/**
+ * @brief UBX-NAV-AOPSTATUS: whether AssistNow Autonomous is working
+ *
+ * F10 SPG 6.00 interface description UBX-23002975 R02, section 3.14.1: the
+ * status byte is 0 while the subsystem is idle and anything else while it
+ * generates data or orbits.
+ *
+ * @param busy set when the subsystem is working
+ * @return false when the payload is too short
+ */
+bool ubx_m10_parse_aopstatus(const uint8_t *payload, size_t len, bool *busy);
 
 /**
  * Parse a UBX-NAV-SAT payload.

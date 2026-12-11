@@ -242,6 +242,18 @@ size_t ubx_m10_cfg_rst(uint8_t *buf, size_t cap, uint16_t nav_bbr_mask, uint8_t 
     return ubx_m10_frame(buf, cap, UBX_M10_CLASS_CFG, UBX_M10_CFG_RST, payload, sizeof(payload));
 }
 
+bool ubx_m10_parse_aopstatus(const uint8_t *payload, size_t len, bool *busy)
+{
+    if ((payload == NULL) || (busy == NULL) || (len < UBX_M10_NAV_AOPSTATUS_LEN)) {
+        return false;
+    }
+
+    /* iTOW U4, aopCfg X1, then the status */
+    *busy = (payload[5] != 0U);
+
+    return true;
+}
+
 bool ubx_m10_parse_pvt(const uint8_t *payload, size_t len, struct ubx_m10_pvt *out)
 {
     if ((payload == NULL) || (out == NULL) || (len < UBX_M10_NAV_PVT_LEN)) {

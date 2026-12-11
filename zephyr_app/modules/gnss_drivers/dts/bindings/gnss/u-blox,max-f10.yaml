@@ -93,6 +93,20 @@ properties:
     description: |
       Keep the time pulse of the receiver on (CFG-TP-TP1_ENA).
 
+  assistnow-autonomous:
+    type: boolean
+    description: |
+      Turn AssistNow Autonomous on (CFG-ANA-USE_ANA, key 0x10230001, off by
+      default: F10 SPG 6.00 interface description UBX-23002975 R02, tables 5
+      and 64). From the broadcast ephemerides it receives, the receiver
+      computes orbits that stay usable for about three to six days, so a
+      start within that time needs no new ephemeris and no internet
+      (MAX-F10S integration manual UBXDOC-963802114-12892, 3.12.4). The data
+      lives in the backup memory, kept through power-off only with V_BCKP
+      supplied. The driver writes the key at every configuration, on or
+      off, and before a standby the service waits for the subsystem to be
+      idle (UBX-NAV-AOPSTATUS), as the integration manual asks.
+
   reset-gpios:
     type: phandle-array
     description: |

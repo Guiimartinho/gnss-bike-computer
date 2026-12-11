@@ -239,7 +239,7 @@ Pinos de configuração e ligações que a validação ([19](19-lista-de-compras
 | MAX-F10S | VIO_SEL | **aberto** | V_IO de 2,7 a 3,6 V (opção 1 da tabela 35 do manual de integração); no GND o máximo absoluto do V_IO cai para 1,98 V e o 3V0 queima o módulo |
 | MAX-F10S | TIMEPULSE (SAFEBOOT_N) | sem pull-down | nível baixo na partida põe o módulo em safeboot |
 | MAX-F10S | RESET_N | pino do MCU em dreno aberto | pull-up interno do módulo |
-| MAX-F10S | V_BCKP | saída do TPS7A02 | efemérides e relógio em ship mode; sem flash no módulo, é o que segura a partida a quente |
+| MAX-F10S | V_BCKP | saída do TPS7A02 | efemérides, relógio e as órbitas do AssistNow Autonomous em ship mode; sem flash no módulo, é o que segura a partida a quente |
 | TPS7A02 | EN | IN | sempre ligado |
 | BMI270 ou LSM6DSV16X | 1 (SDO ou SA0) | GND | 0x68 no BMI270, 0x6A no LSM6DSV16X |
 | BMI270 ou LSM6DSV16X | 2 e 3 | VDDIO | a Bosch proíbe GND |

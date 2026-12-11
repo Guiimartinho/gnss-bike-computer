@@ -311,6 +311,12 @@ temp_sensor: &temp {
 		dynamic-model = "portable";
 		satellites-rate = <1>;
 		/*
+		 * The orbits it computes stay in the backup memory, which the
+		 * TPS7A02 keeps on V_BCKP with the device off: a start within
+		 * three to six days needs no new ephemeris.
+		 */
+		assistnow-autonomous;
+		/*
 		 * RESET_N, open drain and active low. A reset clears the
 		 * backup memory of the receiver, so the driver only holds
 		 * the line and never pulses it on its own.

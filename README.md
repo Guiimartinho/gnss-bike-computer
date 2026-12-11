@@ -9,7 +9,7 @@
 ![RTOS](https://img.shields.io/badge/Zephyr-4.3.99-7929D2)
 ![Rádio](https://img.shields.io/badge/r%C3%A1dio-BLE%20%2B%20ANT%2B-0082FC)
 ![Linguagem](https://img.shields.io/badge/C-C11-A8B9CC?logo=c&logoColor=white)
-![Testes](https://img.shields.io/badge/testes%20de%20host-923%20casos-2E7D32)
+![Testes](https://img.shields.io/badge/testes%20de%20host-927%20casos-2E7D32)
 ![CI](https://img.shields.io/badge/CI-desligado-lightgrey)
 ![Estado](https://img.shields.io/badge/estado-port%20em%20andamento-EF6C00)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-CC%20BY--NC%204.0-2E7D32)
@@ -143,7 +143,7 @@ bash tools/fw/fw.sh build          # compila o zephyr_app (sysbuild) para o nRF5
 bash tools/fw/fw.sh flash          # grava no DK pelo J-Link
 BOARD=gnssbike/nrf54lm20a/cpuapp BUILD_DIR=zephyr_app/build_custom bash tools/fw/fw.sh build   # a placa do projeto
 ANT=1 bash tools/fw/fw.sh build pristine   # com a pilha ANT do sdk-ant
-bash tools/fw/host_tests.sh        # 59 conjuntos, 923 casos
+bash tools/fw/host_tests.sh        # 59 conjuntos, 927 casos
 python tools/ui/render_screens.py  # desenha os 44 quadros no PC (docs/telas)
 python tools/docs/mermaid_check.py # valida os diagramas da documentação
 ```

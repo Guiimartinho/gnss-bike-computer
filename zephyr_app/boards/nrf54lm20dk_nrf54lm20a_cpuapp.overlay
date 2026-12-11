@@ -112,6 +112,8 @@
         fix-rate-ms = <1000>;
         dynamic-model = "portable";
         satellites-rate = <1>;
+        /* as on the project board; without V_BCKP it lasts one power cycle */
+        assistnow-autonomous;
     };
 };
 

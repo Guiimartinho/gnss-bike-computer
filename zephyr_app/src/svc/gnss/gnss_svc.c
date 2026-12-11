@@ -52,6 +52,22 @@ LOG_MODULE_REGISTER(gnss_svc, CONFIG_LOG_DEFAULT_LEVEL);
 /** Time between two tries to configure a receiver that did not answer */
 #define GNSS_RETRY_MS       5000U
 
+/**
+ * Before a standby, how long the service waits for AssistNow Autonomous to
+ * be idle, and how often it asks. A calculation lasts "several seconds,
+ * rarely more than 60" (MAX-F10S integration manual, 3.12.4.3): the wait
+ * covers the short ones and keeps the shutdown inside the 5 s the system
+ * gives the services (SYS_SHUTDOWN_TIMEOUT_MS). A UBX request ends within
+ * the 1 s of the driver, retries included (`modem_ubx_run_script()` splits
+ * the timeout between the tries), and a poll starts only if it can end
+ * inside the wait: 3 s at most, and the standby request 1 s more.
+ */
+#define GNSS_AOP_WAIT_MS    3000U
+#define GNSS_AOP_POLL_MS    500U
+#define GNSS_UBX_MAX_MS     1000U   /**< M10_SCRIPT_TIMEOUT of the driver */
+/** Idle answers in a row taken as the steady zero the integration manual asks for */
+#define GNSS_AOP_IDLE_N     2U
+
 struct gnss_msg {
     const struct zbus_channel *chan; /**< NULL: an epoch from the driver */
     union {
@@ -67,6 +83,9 @@ K_MSGQ_DEFINE(gnss_inbox, sizeof(struct gnss_msg), GNSS_INBOX_LEN, 4);
 static atomic_t gnss_mode = ATOMIC_INIT(APP_GNSS_MODE_BACKUP);
 
 static struct gnss_power power;
+
+/** Watchdog channel of the thread, for the waits outside the inbox */
+static int gnss_wdt = -1;
 
 static void gnss_listener(const struct zbus_channel *chan)
 {
@@ -175,6 +194,41 @@ GNSS_SATELLITES_CALLBACK_DEFINE(DEVICE_DT_GET(GNSS_NODE), gnss_sat_cb);
 static const struct device *const m10 = DEVICE_DT_GET(GNSS_NODE);
 static bool m10_configured;
 
+/**
+ * Let AssistNow Autonomous finish before the receiver sleeps: the host
+ * should power it off only on a steady idle (MAX-F10S integration manual
+ * UBXDOC-963802114-12892, 3.12.4.2). Bounded, so the shutdown keeps its
+ * time: past the wait the standby cuts the calculation. A receiver without
+ * the feature, or not answering, is not waited for.
+ */
+static void wait_aop_idle(void)
+{
+    uint32_t start = k_uptime_get_32();
+    uint8_t idle = 0U;
+
+    for (;;) {
+        bool busy = false;
+
+        app_wdt_feed(gnss_wdt);
+        if (ublox_m10_aop_busy(m10, &busy) != 0) {
+            return;
+        }
+        idle = busy ? 0U : (uint8_t)(idle + 1U);
+        if (idle >= GNSS_AOP_IDLE_N) {
+            return;
+        }
+        if (((k_uptime_get_32() - start) + GNSS_AOP_POLL_MS + GNSS_UBX_MAX_MS) >
+            GNSS_AOP_WAIT_MS) {
+            /* the next poll could not end inside the wait */
+            if (busy) {
+                LOG_WRN("AssistNow Autonomous still busy: standby anyway");
+            }
+            return;
+        }
+        k_msleep(GNSS_AOP_POLL_MS);
+    }
+}
+
 /** Apply what the power machine asked; false when the receiver did not answer */
 static bool apply(enum gnss_power_action action)
 {
@@ -194,6 +248,9 @@ static bool apply(enum gnss_power_action action)
         m10_configured = (err == 0);
         break;
     case GNSS_POWER_ACTION_STANDBY:
+        if (m10_configured) {
+            wait_aop_idle();
+        }
         err = ublox_m10_standby(m10);
         m10_configured = false;
         break;
@@ -292,6 +349,8 @@ static void gnss_thread(void *p1, void *p2, void *p3)
     gnss_power_init(&power, GNSS_HAS_LEAP);
 
     int wdt = app_wdt_add("gnss");
+
+    gnss_wdt = wdt;
 
     for (;;) {
         if (app_inbox_get(&gnss_inbox, &msg, wdt, APP_SVC_TICK_MS) != 0) {

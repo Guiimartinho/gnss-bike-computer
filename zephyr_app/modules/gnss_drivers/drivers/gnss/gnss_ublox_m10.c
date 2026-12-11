@@ -81,6 +81,13 @@ struct m10_config {
     bool timepulse;
     bool dual_band;             /**< F10: L1 and L5 together, and no CFG-PM */
     bool navic;
+    /**
+     * Whether the driver writes CFG-ANA-USE_ANA, checked in the F10
+     * interface description; the M10 keeps its own setting until its
+     * document is checked too.
+     */
+    bool ana_cfg;
+    bool ana;                   /**< AssistNow Autonomous on */
 };
 
 struct m10_data {
@@ -684,6 +691,13 @@ int ublox_m10_configure(const struct device *dev)
 #else
     err = err ? err : valset(dev, UBX_M10_KEY_MSGOUT_NAV_SAT_UART1, 0U);
 #endif
+    if (cfg->ana_cfg) {
+        /*
+         * Written both ways: the BBR layer keeps what an earlier start
+         * wrote, and a board that turns it off has to see it off.
+         */
+        err = err ? err : valset(dev, UBX_M10_KEY_ANA_USE_ANA, cfg->ana ? 1U : 0U);
+    }
     if (err != 0) {
         return err;
     }
@@ -700,6 +714,41 @@ int ublox_m10_configure(const struct device *dev)
     }
 
     return err;
+}
+
+int ublox_m10_aop_busy(const struct device *dev, bool *busy)
+{
+    const struct m10_config *cfg = dev->config;
+    struct m10_data *data = dev->data;
+
+    if (!cfg->ana) {
+        return -ENOTSUP;
+    }
+
+    /* a poll is the message with no payload */
+    size_t len = ubx_m10_frame(data->script.request_buf, sizeof(data->script.request_buf),
+                               UBX_M10_CLASS_NAV, UBX_M10_NAV_AOPSTATUS, NULL, 0U);
+
+    if (len == 0U) {
+        return -EINVAL;
+    }
+
+    /* one retry: the caller polls again, and holds a watchdog meanwhile */
+    int err = run_script(dev, len, UBX_M10_CLASS_NAV, UBX_M10_NAV_AOPSTATUS, 1U);
+
+    if (err != 0) {
+        return err;
+    }
+
+    const struct ubx_frame *rsp = (const struct ubx_frame *)data->script.response_buf;
+    size_t rsp_len = data->script.inst.response.received_len;
+
+    if ((rsp_len < UBX_M10_OVERHEAD) ||
+        !ubx_m10_parse_aopstatus(rsp->payload_and_checksum, rsp_len - UBX_M10_OVERHEAD, busy)) {
+        return -EIO;
+    }
+
+    return 0;
 }
 
 int ublox_m10_standby(const struct device *dev)
@@ -927,6 +976,8 @@ static int m10_init(const struct device *dev)
         .power_mode = _CONCAT(UBLOX_M10_POWER_, M10_POWER_MODE(inst)),                             \
         .dual_band = false,                                                                        \
         .navic = false,                                                                            \
+        .ana_cfg = false,                                                                          \
+        .ana = false,                                                                              \
     })
 
 DT_INST_FOREACH_STATUS_OKAY(UBLOX_M10)
@@ -946,6 +997,8 @@ DT_INST_FOREACH_STATUS_OKAY(UBLOX_M10)
         .power_mode = UBLOX_M10_POWER_FULL,                                                        \
         .dual_band = true,                                                                         \
         .navic = DT_INST_PROP(inst, navic),                                                        \
+        .ana_cfg = true,                                                                           \
+        .ana = DT_INST_PROP(inst, assistnow_autonomous),                                           \
     })
 
 DT_INST_FOREACH_STATUS_OKAY(UBLOX_F10)
