@@ -82,12 +82,12 @@ Registro que saiu do [`CLAUDE.md`](../../CLAUDE.md) em 2026-10-16 (era a seção
 
 ```mermaid
 flowchart LR
-    A["1 · base de execução<br/>feito: serviços, zbus, SMF, watchdog, auto-off, GNSS por UBX<br/>feito: board própria<br/>falta: esquemático e placa física"] --> B["2 · fidelidade<br/>Kalman, potência,<br/>distância, FDIR"]
-    B --> C["3 · armazenamento<br/>SD, formatos, segmentos"]
-    C --> D["4 · rádio<br/>BLE central, ANT+"]
+    A["1 · base de execução<br/>feito: serviços, zbus, SMF, watchdog,<br/>auto-off por movimento, GNSS por UBX,<br/>board própria, placa fabricada<br/>falta: montar e testar"] --> B["2 · fidelidade<br/>feito: Kalman, potência,<br/>distância, FDIR<br/>falta: diferencial contra o legacy"]
+    B --> C["3 · armazenamento<br/>feito: formatos, segmentos,<br/>percursos, FIT<br/>falta: memória de verdade"]
+    C --> D["4 · rádio<br/>feito: BLE<br/>falta: ANT+ (dono), pareamento"]
     D --> E["5 · interface<br/>feito: telas LVGL, driver da tela,<br/>thread, teclas, luz, mapa e segmentos,<br/>buzzer e LED RGB<br/>falta: painel"]
-    E --> F["6 · comandos e USB"]
-    F --> G["7 · extras<br/>Komoot, LNS, EPO"]
+    E --> F["6 · comandos e USB<br/>feito: NUS, CDC, MSC, $LOC, $QRY<br/>falta: teste com cabo"]
+    F --> G["7 · extras<br/>feito: Komoot, LNS, AssistNow Autonomous<br/>falta: AssistNow Offline (dono)"]
 ```
 
 - **Decidido em 2026-09-26:** o receptor GNSS roda a **3,0 V no trilho do MCU** (`VCC` e `V_IO` juntos, `VIO_SEL` aberto: opção 1 da tabela 35 do manual de integração), sem tradutor de nível. O BUCK1 é de ±5 % e o projeto de 1,8 V pede ±2 %; o LDO de ±1 % custava 35 mW na bateria, a opção 1 custa 11 (57 mW no receptor em vez de 46,8; autonomia sem sol de cerca de 115 h para cerca de 97 h). O receptor deixa de ter trilho que se desliga: só dorme por `UBX-RXM-PMREQ`. Detalhes em [`hardware_gnssbike/02`](../../hardware_gnssbike/02-calculos.md#o-receptor-no-3v0-e-o-1v8-sem-carga).
