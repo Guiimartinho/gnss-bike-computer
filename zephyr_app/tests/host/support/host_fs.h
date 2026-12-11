@@ -47,4 +47,30 @@ unsigned int host_fs_file_count(void);
  */
 void host_fs_fail_writes_after(int n);
 
+/**
+ * The power goes after @p n more changes of the card: every fs_* call after
+ * them fails with -EIO and changes nothing, as the device is off. A change
+ * is an open that creates or truncates a file, a write, the close of a file
+ * written to, an unlink and a rename. A negative @p n: the power stays.
+ */
+void host_fs_cut_after(int n);
+
+/** Whether the power of host_fs_cut_after() went */
+bool host_fs_was_cut(void);
+
+/**
+ * The boot after the cut, on a file system that writes the size of a file
+ * at its close, as FatFs does: a file open for writing keeps the size of
+ * its last close (none when it was created or truncated since), the files
+ * are no longer open, and the calls work again.
+ */
+void host_fs_power_cycle(void);
+
+/**
+ * The file at @p path cannot be reached, as behind a sector that does not
+ * read: its fs_open() and fs_stat() fail with -EIO. NULL reaches it again,
+ * and so does host_fs_reset().
+ */
+void host_fs_fail_path(const char *path);
+
 #endif /* HOST_FS_H */

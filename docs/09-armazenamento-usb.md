@@ -75,7 +75,7 @@ flowchart TB
 |---|---|---|
 | Sistema de arquivos | FatFs do Zephyr, montado em `/SD:` pelo serviço de armazenamento (`src/svc/storage/storage_svc.c`), com a trava do volume, porque cinco threads usam o disco, e nomes longos de até 32 caracteres na pilha de quem chama (desde 2026-12-10; até então o buffer era estático e não havia trava) | o legacy usa o FatFs do nRF5 SDK; não testado com cartão |
 | Nó do SD | `spi2` + `sdhc0` (`zephyr,sdhc-spi-slot`, disco "SD") no overlay, 8 MHz | legacy usava 4 MHz e pinos com alta corrente |
-| Segmentos | os arquivos do legacy, na raiz do cartão: a varredura só lê os nomes (posição em base 36) e o alocador abre o arquivo quando o ciclista chega a menos de 300 m, como no legacy; desde 2026-12-10 o esforço que bate a referência é gravado no lugar dela, no mesmo arquivo e formato, sob um nome temporário com `~` no lugar do `#` e depois renomeado ([06](06-algoritmos.md#o-recorde-só-no-port)) | igual ao legacy na leitura; o legacy não grava segmentos |
+| Segmentos | os arquivos do legacy, na raiz do cartão: a varredura só lê os nomes (posição em base 36) e o alocador abre o arquivo quando o ciclista chega a menos de 300 m, como no legacy; desde 2026-12-10 o esforço que bate a referência é gravado no lugar dela, no mesmo arquivo e formato, primeiro inteiro num diário com `~` no lugar do `#` e depois de novo no próprio arquivo, sem rename desde 2026-12-11 ([06](06-algoritmos.md#o-recorde-só-no-port)) | igual ao legacy na leitura; o legacy não grava segmentos |
 | Percursos | texto `lat lon [alt]` do legacy, `.PAR` e `.CRS`, até 500 pontos | desde 2026-09-20 é o formato do legacy, com CRLF, linhas `<meta>` e ponto sem altitude; um percurso maior que 500 pontos é dividido pela metade enquanto carrega (os dois reais, de 848 e 950 pontos, ficam em 424 e 475), o que o legacy não fazia por usar o heap |
 | Log | `@<data>.txt` na raiz, 19 campos com `;` e CRLF, como o legacy | igual desde 2026-09-19; o ponto leva os ângulos do filtro, a correção do barômetro, a velocidade vertical e as rugosidades do acelerômetro e do barômetro |
 | EPO | `/SD:/MTK14.EPO` | offset de cabeçalho e comandos errados (ver [10](10-status-do-port.md#defeitos-abertos)) |
@@ -95,7 +95,7 @@ sequenceDiagram
     Note over M: grava o recorde, um bloco de 512 B por vez
     S->>S: o cartão vai sair: liga o aviso
     M->>M: no bloco seguinte, storage_card_leaving()
-    Note over M: fecha e apaga o temporário
+    Note over M: fecha e apaga o diário, ou termina o arquivo já começado
     M->>S: storage_card_give()
     S->>S: fecha o log e desmonta
 ```

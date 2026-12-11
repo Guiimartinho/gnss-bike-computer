@@ -40,6 +40,14 @@ LOG_MODULE_REGISTER(segment, CONFIG_LOG_DEFAULT_LEVEL);
 #define SEG_RECOVER_MAX     4U
 
 /**
+ * The last line of the journal of a record (write_record()): a journal that
+ * ends with it was closed whole. No line of a segment ends so: a point ends
+ * with a digit, the name line with `</Name>`.
+ */
+#define SEG_RECORD_END      "~END\r\n"
+#define SEG_RECORD_END_LEN  (sizeof(SEG_RECORD_END) - 1U)
+
+/**
  * A record goes to the card a sector at a time. FatFs writes a whole sector
  * straight to the disk and keeps the FAT in its one window until the file
  * closes (FF_FS_TINY); line by line, the window would swap the FAT and the
@@ -545,17 +553,121 @@ app_err_t segment_init(void)
 /**
  * Finish or drop the records a cut left behind (segment_save_records()).
  *
- * A record is written whole under its temporary name and then takes the
- * name of the segment, which the FatFs of Zephyr does by deleting the old
- * file and renaming the new one (`fatfs_rename()`). A temporary file whose
- * segment is still there was cut before that, maybe half written: it goes,
- * and the old reference stays. One whose segment is gone was cut between
- * the two steps, after it was whole: it takes the name.
+ * A record is written whole to its journal, under the temporary name, with
+ * SEG_RECORD_END last, and only then over the file of the segment
+ * (write_record()). A journal without the end was cut before it was whole:
+ * it goes, and the file of the segment, not touched yet, keeps the old
+ * reference. A whole one was cut while the file was written again, or just
+ * after: the file is written from it once more, and then it goes. A whole
+ * one whose segment is gone was deleted meanwhile, from the phone or the
+ * PC: it goes too, and the segment does not come back.
  */
 /** Feed the caller's watchdog, and hear whether the card stays */
 static bool keep_going(void)
 {
     return (progress_fn == NULL) || progress_fn();
+}
+
+/**
+ * Whether the journal at @p path ends with SEG_RECORD_END.
+ *
+ * @return 1 and the bytes before the end in @p body when it does, 0 when
+ *         it does not, a negative error when it could not be read: a whole
+ *         journal is the only copy of the record while the file of the
+ *         segment is written again, so a read that fails drops nothing
+ */
+static int journal_is_whole(const char *path, size_t *body)
+{
+    struct fs_dirent st;
+    struct fs_file_t f;
+
+    int rc = fs_stat(path, &st);
+
+    if (rc < 0) {
+        return rc;
+    }
+    if (st.size < SEG_RECORD_END_LEN) {
+        return 0;
+    }
+    fs_file_t_init(&f);
+    rc = fs_open(&f, path, FS_O_READ);
+    if (rc < 0) {
+        return rc;
+    }
+    rc = fs_seek(&f, (off_t)(st.size - SEG_RECORD_END_LEN), FS_SEEK_SET);
+    if (rc == 0) {
+        char tail[SEG_RECORD_END_LEN];
+        ssize_t got = fs_read(&f, tail, sizeof(tail));
+
+        if (got < 0) {
+            rc = (int)got;
+        } else if ((got == (ssize_t)sizeof(tail)) &&
+                   (memcmp(tail, SEG_RECORD_END, sizeof(tail)) == 0)) {
+            *body = st.size - SEG_RECORD_END_LEN;
+            rc = 1;
+        } else {
+            rc = 0;
+        }
+    }
+    (void)fs_close(&f);
+
+    return rc;
+}
+
+/** Write all of @p len bytes, or say why not */
+static int write_all(struct fs_file_t *f, const char *buf, size_t len)
+{
+    ssize_t n = fs_write(f, buf, len);
+
+    if (n < 0) {
+        return (int)n;
+    }
+
+    return ((size_t)n == len) ? 0 : -ENOSPC;
+}
+
+/**
+ * The file of a segment written again from a whole journal, its @p body
+ * bytes before the end, a block at a time. Begun, it is finished even when
+ * the card is leaving: a file half written beside its journal is what the
+ * PC would get.
+ */
+static int finish_record(const char *journal, const char *path, size_t body)
+{
+    struct fs_file_t in;
+    struct fs_file_t out;
+
+    fs_file_t_init(&in);
+    fs_file_t_init(&out);
+
+    int rc = fs_open(&in, journal, FS_O_READ);
+
+    if (rc < 0) {
+        return rc;
+    }
+    rc = fs_open(&out, path, FS_O_CREATE | FS_O_WRITE | FS_O_TRUNC);
+    if (rc < 0) {
+        (void)fs_close(&in);
+        return rc;
+    }
+    for (size_t done = 0U; (rc == 0) && (done < body);) {
+        size_t n = ((body - done) < sizeof(write_block)) ? (body - done) : sizeof(write_block);
+        ssize_t got = fs_read(&in, write_block, n);
+
+        if (got != (ssize_t)n) {
+            rc = (got < 0) ? (int)got : -EIO;
+        } else {
+            rc = write_all(&out, write_block, n);
+            done += n;
+            (void)keep_going();     /* the watchdog; the answer waits for the end */
+        }
+    }
+
+    int rc_close = fs_close(&out);
+
+    (void)fs_close(&in);
+
+    return (rc == 0) ? rc_close : rc;
 }
 
 static void recover_records(void)
@@ -580,20 +692,29 @@ static void recover_records(void)
     }
     (void)fs_closedir(&dir);
 
-    /* each file a delete or a rename, each one or two pages of the flash */
+    /* each journal a delete, or a file written again and a delete */
     for (uint8_t i = 0U; (i < n) && keep_going(); i++) {
         char from[32];
         char to[32];
+        size_t body = 0U;
 
         (void)segment_file_temp_target(temps[i], target, sizeof(target));
         /* the length bound tells the compiler the name fits */
         (void)snprintf(from, sizeof(from), "%s/%.*s", SEG_DIR, (int)SEGMENT_FILE_NAME_LEN,
                        temps[i]);
         (void)snprintf(to, sizeof(to), "%s/%s", SEG_DIR, target);
-        if (fs_stat(to, &entry) == 0) {
+
+        int whole = journal_is_whole(from, &body);
+        int there = (whole > 0) ? fs_stat(to, &entry) : 0;
+
+        if (whole == 0) {
             (void)fs_unlink(from);
             LOG_WRN("Unfinished record of %s dropped", target);
-        } else if (fs_rename(from, to) == 0) {
+        } else if (there == -ENOENT) {
+            (void)fs_unlink(from);
+            LOG_WRN("Record of %s dropped: the segment is gone", target);
+        } else if ((whole > 0) && (there == 0) && (finish_record(from, to, body) == 0)) {
+            (void)fs_unlink(from);
             LOG_INF("Record of %s finished after a cut", target);
         } else {
             LOG_WRN("Record of %s left as %s", target, temps[i]);
@@ -649,23 +770,12 @@ static int read_name_line(const char *path, char *out, size_t size)
     return (int)len;    /* under SEG_NAME_LINE_MAX */
 }
 
-/** Write all of @p len bytes, or say why not */
-static int write_all(struct fs_file_t *f, const char *buf, size_t len)
-{
-    ssize_t n = fs_write(f, buf, len);
-
-    if (n < 0) {
-        return (int)n;
-    }
-
-    return ((size_t)n == len) ? 0 : -ENOSPC;
-}
-
 /** A record on its way to the card, a block at a time */
 struct block_writer {
     struct fs_file_t *f;
     size_t used;            /**< bytes waiting in write_block[] */
     int rc;                 /**< the first error; nothing goes out after it */
+    bool finish;            /**< the card leaving does not stop it */
 };
 
 /** Send what waits in the block, then hear whether to go on */
@@ -674,7 +784,7 @@ static void block_flush(struct block_writer *w)
     if ((w->rc == 0) && (w->used > 0U)) {
         w->rc = write_all(w->f, write_block, w->used);
         w->used = 0U;
-        if ((w->rc == 0) && !keep_going()) {
+        if ((w->rc == 0) && !keep_going() && !w->finish) {
             w->rc = -ECANCELED;
         }
     }
@@ -697,31 +807,20 @@ static void block_put(struct block_writer *w, const char *s, size_t len)
 }
 
 /**
- * Write the record of a slot in place of its segment's file.
- *
- * Under the temporary name first (segment_file_temp_name()), closed whole,
- * then renamed over the segment, so a cut leaves the old file or the new
- * one and recover_records() sorts out the rest at the next reading of the
- * card. The points are the slot's, the ones the device rides on (up to
- * SEG_SLOT_POINTS of the file), with the rider's times. A segment whose
- * file went while it was ridden, deleted from the phone, gets no record:
- * the record would bring it back.
+ * The record of a slot to @p path: the `<Name>` line of the segment's file
+ * at @p seg_path (read_name_line()), then the points, the ones the device
+ * rides on (up to SEG_SLOT_POINTS of the file), with the rider's times, and
+ * SEG_RECORD_END last when @p journal. A journal stops at its next block
+ * when the card is leaving; the file of the segment, once begun, is
+ * finished (finish_record() says why).
  */
-static int write_record(const segment_t *seg, const seg_runtime_t *rt)
+static int write_points(const char *seg_path, const char *path, const seg_runtime_t *rt,
+                        bool journal)
 {
-    char temp_name[SEGMENT_FILE_NAME_LEN + 1U];
-    char path[32];
-    char temp[32];
     char line[SEG_NAME_LINE_MAX];
     struct fs_file_t f;
 
-    if (!segment_file_temp_name(seg->name, temp_name, sizeof(temp_name))) {
-        return -EINVAL;
-    }
-    (void)snprintf(path, sizeof(path), "%s/%s", SEG_DIR, seg->name);
-    (void)snprintf(temp, sizeof(temp), "%s/%s", SEG_DIR, temp_name);
-
-    int head = read_name_line(path, line, sizeof(line));
+    int head = read_name_line(seg_path, line, sizeof(line));
 
     if (head < 0) {
         return head;
@@ -729,13 +828,13 @@ static int write_record(const segment_t *seg, const seg_runtime_t *rt)
 
     fs_file_t_init(&f);
 
-    int rc = fs_open(&f, temp, FS_O_CREATE | FS_O_WRITE | FS_O_TRUNC);
+    int rc = fs_open(&f, path, FS_O_CREATE | FS_O_WRITE | FS_O_TRUNC);
 
     if (rc < 0) {
         return rc;
     }
 
-    struct block_writer w = {.f = &f, .used = 0U, .rc = 0};
+    struct block_writer w = {.f = &f, .used = 0U, .rc = 0, .finish = !journal};
 
     if (head > 0) {
         block_put(&w, line, (size_t)head);
@@ -763,16 +862,48 @@ static int write_record(const segment_t *seg, const seg_runtime_t *rt)
             block_put(&w, line, len);
         }
     }
+    if (journal) {
+        block_put(&w, SEG_RECORD_END, SEG_RECORD_END_LEN);
+    }
     block_flush(&w);
     rc = w.rc;
 
     int rc_close = fs_close(&f);
 
-    if (rc == 0) {
-        rc = rc_close;
+    return (rc == 0) ? rc_close : rc;
+}
+
+/**
+ * Write the record of a slot in place of its segment's file.
+ *
+ * First whole to its journal, under the temporary name
+ * (segment_file_temp_name()), with SEG_RECORD_END last, then over the file
+ * of the segment, and then the journal goes. A cut leaves the old reference
+ * or a whole journal, and recover_records() writes the file from the
+ * journal at the next reading of the card. The record is written twice: a
+ * rename of the journal over the file would cost one, but FatFs registers
+ * the new name before it removes the old one (`f_rename()`, R0.16), and a
+ * cut between the two pages of the flash leaves two names on one chain of
+ * clusters; deleting either one frees the other's (until 2026-12-11).
+ * A segment whose file went while it was ridden, deleted from the phone,
+ * gets no record: the record would bring it back.
+ */
+static int write_record(const segment_t *seg, const seg_runtime_t *rt)
+{
+    char temp_name[SEGMENT_FILE_NAME_LEN + 1U];
+    char path[32];
+    char temp[32];
+
+    if (!segment_file_temp_name(seg->name, temp_name, sizeof(temp_name))) {
+        return -EINVAL;
     }
+    (void)snprintf(path, sizeof(path), "%s/%s", SEG_DIR, seg->name);
+    (void)snprintf(temp, sizeof(temp), "%s/%s", SEG_DIR, temp_name);
+
+    int rc = write_points(path, temp, rt, true);
+
     if ((rc == 0) && !keep_going()) {
-        rc = -ECANCELED;    /* whole, but the card is leaving: no rename now */
+        rc = -ECANCELED;    /* whole, but the card is leaving: the file stays as it was */
     }
     if (rc != 0) {
         /* half written, or the card leaving: the old reference stays */
@@ -780,8 +911,14 @@ static int write_record(const segment_t *seg, const seg_runtime_t *rt)
         return rc;
     }
 
-    /* cut halfway, it is finished by recover_records() at the next reading */
-    return fs_rename(temp, path);
+    /* cut from here on, the journal is whole: recover_records() writes the file again */
+    rc = write_points(path, path, rt, false);
+    if (rc == 0) {
+        /* left behind, the next reading writes the same file again from it, and drops it */
+        (void)fs_unlink(temp);
+    }
+
+    return rc;
 }
 
 /** The record becomes the reference in memory too, for a repeat of the climb */

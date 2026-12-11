@@ -190,7 +190,7 @@ static bool count_feed(void)
     return true;
 }
 
-/** The card leaves once the record is closed, just before the rename */
+/** The card leaves once the journal is closed, before the file of the segment */
 static bool leave_when_closed(void)
 {
     feeds++;
@@ -580,7 +580,7 @@ static void test_a_write_cut_short_keeps_the_old_reference(void)
     TEST_ASSERT_FLOAT_WITHIN(0.01f, 145.0f, seg.total_time);
 }
 
-static void test_a_record_cut_before_the_rename_is_dropped(void)
+static void test_a_journal_cut_before_its_end_is_dropped(void)
 {
     base_segment(30U);
     keep_the_file();
@@ -592,16 +592,171 @@ static void test_a_record_cut_before_the_rename_is_dropped(void)
     TEST_ASSERT_EQUAL_STRING(file_before, host_fs_file_content(base_path));
 }
 
-static void test_a_record_cut_after_the_old_file_went_takes_its_name(void)
+/** The file after a record written whole: what a cut may leave besides the old one */
+static char file_after[32768];
+
+/** The base segment beaten once, without a cut: file_before and file_after */
+static void record_once(void)
 {
     base_segment(30U);
     keep_the_file();
-    /* a cut between the two steps of the rename: only the record is there */
-    TEST_ASSERT_EQUAL(0, fs_rename(base_path, temp_path));
+    TEST_ASSERT_EQUAL_UINT(1U, ride_east(-60.0f, 700.0f, 6.0f, true));
 
-    TEST_ASSERT_EQUAL(1, segment_load_all());
+    const char *c = host_fs_file_content(base_path);
+
+    TEST_ASSERT_NOT_NULL(c);
+    TEST_ASSERT_LESS_THAN_size_t(sizeof(file_after), strlen(c));
+    (void)memcpy(file_after, c, strlen(c) + 1U);
+    TEST_ASSERT_TRUE(strcmp(file_before, file_after) != 0);
+}
+
+/** A whole journal of @p body, as a cut while the file was written again leaves it */
+static void put_journal(const char *body)
+{
+    static char journal[sizeof(file_after) + 8U];
+    size_t len = strlen(body);
+
+    TEST_ASSERT_LESS_THAN_size_t(sizeof(journal) - 7U, len);
+    (void)memcpy(journal, body, len);
+    (void)memcpy(&journal[len], "~END\r\n", 7U);
+    TEST_ASSERT_TRUE(host_fs_add_file(temp_path, journal));
+}
+
+static void test_a_whole_journal_is_written_over_the_segment(void)
+{
+    record_once();
+
+    /* the file cut while it was written again, empty or still the old one */
+    for (unsigned int i = 0U; i < 2U; i++) {
+        setUp();
+        base_segment(30U);
+        put_journal(file_after);
+        TEST_ASSERT_TRUE(host_fs_add_file(base_path, (i == 0U) ? "" : file_before));
+
+        TEST_ASSERT_EQUAL(1, segment_load_all());
+        TEST_ASSERT_EQUAL_STRING(file_after, host_fs_file_content(base_path));
+        TEST_ASSERT_NULL(host_fs_file_content(temp_path));
+    }
+}
+
+static void test_a_whole_journal_of_a_segment_deleted_since_is_dropped(void)
+{
+    record_once();
+    setUp();
+    base_segment(30U);
+    put_journal(file_after);
+    /* the phone, or the PC, takes the segment away before the next reading */
+    TEST_ASSERT_EQUAL(0, fs_unlink(base_path));
+
+    TEST_ASSERT_EQUAL(0, segment_load_all());
+    TEST_ASSERT_NULL(host_fs_file_content(base_path));
     TEST_ASSERT_NULL(host_fs_file_content(temp_path));
-    TEST_ASSERT_EQUAL_STRING(file_before, host_fs_file_content(base_path));
+}
+
+static void test_a_record_cut_anywhere_leaves_the_old_reference_or_the_new_one(void)
+{
+    bool survived = false;
+    bool whole = false;
+    unsigned int cuts = 0U;
+
+    record_once();
+    for (int k = 0; (k < 400) && !whole; k++) {
+        setUp();
+        base_segment(30U);
+        host_fs_cut_after(k);
+        (void)ride_east(-60.0f, 700.0f, 6.0f, true);
+        whole = !host_fs_was_cut();
+        host_fs_power_cycle();
+
+        /* the boot after the cut, and its reading of the card */
+        TEST_ASSERT_EQUAL(1, segment_load_all());
+
+        const char *now = host_fs_file_content(base_path);
+
+        TEST_ASSERT_NOT_NULL(now);
+        TEST_ASSERT_NULL(host_fs_file_content(temp_path));
+        if (strcmp(now, file_after) == 0) {
+            survived = true;
+        } else {
+            /* the old reference whole, and never once a cut kept the record */
+            TEST_ASSERT_EQUAL_STRING(file_before, now);
+            TEST_ASSERT_FALSE(survived);
+        }
+        cuts += whole ? 0U : 1U;
+    }
+    /* every change of the card was cut once, and then the record went through */
+    TEST_ASSERT_TRUE(whole);
+    TEST_ASSERT_TRUE(survived);
+    TEST_ASSERT_GREATER_THAN_UINT(6U, cuts);
+}
+
+static void test_the_repair_cut_anywhere_finishes_the_record_at_the_next_reading(void)
+{
+    bool whole = false;
+    unsigned int cuts = 0U;
+
+    record_once();
+    for (int k = 0; (k < 400) && !whole; k++) {
+        setUp();
+        base_segment(30U);
+        put_journal(file_after);
+        TEST_ASSERT_TRUE(host_fs_add_file(base_path, ""));
+        host_fs_cut_after(k);
+        (void)segment_load_all();
+        whole = !host_fs_was_cut();
+        host_fs_power_cycle();
+
+        TEST_ASSERT_EQUAL(1, segment_load_all());
+        TEST_ASSERT_EQUAL_STRING(file_after, host_fs_file_content(base_path));
+        TEST_ASSERT_NULL(host_fs_file_content(temp_path));
+        cuts += whole ? 0U : 1U;
+    }
+    TEST_ASSERT_TRUE(whole);
+    TEST_ASSERT_GREATER_THAN_UINT(3U, cuts);
+}
+
+static void test_a_journal_that_cannot_be_read_is_kept_for_the_next_reading(void)
+{
+    record_once();
+    setUp();
+    base_segment(30U);
+    put_journal(file_after);
+    TEST_ASSERT_TRUE(host_fs_add_file(base_path, ""));
+
+    /* the journal does not read: it may be the only copy of the record */
+    host_fs_fail_path(temp_path);
+    (void)segment_load_all();
+    host_fs_fail_path(NULL);
+    TEST_ASSERT_NOT_NULL(host_fs_file_content(temp_path));
+    TEST_ASSERT_EQUAL_STRING("", host_fs_file_content(base_path));
+
+    /* the file of the segment does not read: that is no segment deleted */
+    host_fs_fail_path(base_path);
+    (void)segment_load_all();
+    host_fs_fail_path(NULL);
+    TEST_ASSERT_NOT_NULL(host_fs_file_content(temp_path));
+
+    /* both read again: the record is finished */
+    TEST_ASSERT_EQUAL(1, segment_load_all());
+    TEST_ASSERT_EQUAL_STRING(file_after, host_fs_file_content(base_path));
+    TEST_ASSERT_NULL(host_fs_file_content(temp_path));
+}
+
+static void test_a_file_begun_is_finished_when_the_card_is_leaving(void)
+{
+    record_once();
+    setUp();
+    base_segment(30U);
+
+    /* the card stays for the blocks of the journal and the look after it, and then leaves */
+    size_t len = strlen(file_after);
+
+    stay_for = (int)(((len + 6U + 511U) / 512U) + 1U);
+    segment_set_progress(count_feed);
+
+    TEST_ASSERT_EQUAL_UINT(1U, ride_east(-60.0f, 700.0f, 6.0f, true));
+    TEST_ASSERT_EQUAL_STRING(file_after, host_fs_file_content(base_path));
+    TEST_ASSERT_NULL(host_fs_file_content(temp_path));
 }
 
 static void test_a_record_keeps_the_points_the_device_rides_on(void)
@@ -764,9 +919,9 @@ static void test_a_record_feeds_the_watchdog_while_it_is_written(void)
 
     size_t len = strlen(host_fs_file_content(base_path));
 
-    /* after each block of 512 B, and once more before the rename */
+    /* after each block of the journal, once before the file, and after each block of it */
     TEST_ASSERT_GREATER_THAN_size_t(1024U, len);
-    TEST_ASSERT_EQUAL_UINT(((len + 511U) / 512U) + 1U, feeds);
+    TEST_ASSERT_EQUAL_UINT(((len + 6U + 511U) / 512U) + 1U + ((len + 511U) / 512U), feeds);
 }
 
 static void test_a_record_stops_at_its_next_block_when_the_card_is_leaving(void)
@@ -788,7 +943,7 @@ static void test_a_record_stops_at_its_next_block_when_the_card_is_leaving(void)
     TEST_ASSERT_FLOAT_WITHIN(0.01f, 145.0f, seg.total_time);
 }
 
-static void test_a_whole_record_is_not_renamed_when_the_card_is_leaving(void)
+static void test_a_whole_journal_leaves_the_file_as_it_was_when_the_card_is_leaving(void)
 {
     base_segment(30U);
     keep_the_file();
@@ -807,6 +962,16 @@ static void test_the_repair_after_a_cut_feeds_the_watchdog(void)
 
     TEST_ASSERT_EQUAL(1, segment_load_all());
     TEST_ASSERT_EQUAL_UINT(1U, feeds);
+
+    /* a whole journal: once for it, and after each block of the file written again */
+    record_once();
+    setUp();
+    base_segment(30U);
+    put_journal(file_after);
+    segment_set_progress(count_feed);
+
+    TEST_ASSERT_EQUAL(1, segment_load_all());
+    TEST_ASSERT_EQUAL_UINT(1U + ((strlen(file_after) + 511U) / 512U), feeds);
 }
 
 static void test_the_repair_waits_for_the_next_reading_when_the_card_is_leaving(void)
@@ -899,8 +1064,13 @@ int main(void)
     RUN_TEST(test_a_repeat_of_the_climb_races_the_new_record);
     RUN_TEST(test_a_ride_while_the_card_is_away_writes_nothing);
     RUN_TEST(test_a_write_cut_short_keeps_the_old_reference);
-    RUN_TEST(test_a_record_cut_before_the_rename_is_dropped);
-    RUN_TEST(test_a_record_cut_after_the_old_file_went_takes_its_name);
+    RUN_TEST(test_a_journal_cut_before_its_end_is_dropped);
+    RUN_TEST(test_a_whole_journal_is_written_over_the_segment);
+    RUN_TEST(test_a_whole_journal_of_a_segment_deleted_since_is_dropped);
+    RUN_TEST(test_a_record_cut_anywhere_leaves_the_old_reference_or_the_new_one);
+    RUN_TEST(test_the_repair_cut_anywhere_finishes_the_record_at_the_next_reading);
+    RUN_TEST(test_a_journal_that_cannot_be_read_is_kept_for_the_next_reading);
+    RUN_TEST(test_a_file_begun_is_finished_when_the_card_is_leaving);
     RUN_TEST(test_a_record_keeps_the_points_the_device_rides_on);
     RUN_TEST(test_each_point_keeps_the_time_the_rider_passed_it);
     RUN_TEST(test_a_temporary_file_left_from_before_is_written_over);
@@ -911,7 +1081,7 @@ int main(void)
     RUN_TEST(test_a_record_feeds_the_watchdog_while_it_is_written);
     RUN_TEST(test_the_repair_after_a_cut_feeds_the_watchdog);
     RUN_TEST(test_a_record_stops_at_its_next_block_when_the_card_is_leaving);
-    RUN_TEST(test_a_whole_record_is_not_renamed_when_the_card_is_leaving);
+    RUN_TEST(test_a_whole_journal_leaves_the_file_as_it_was_when_the_card_is_leaving);
     RUN_TEST(test_the_repair_waits_for_the_next_reading_when_the_card_is_leaving);
     RUN_TEST(test_two_segments_finished_together_are_both_written);
     RUN_TEST(test_once_the_card_is_leaving_the_other_records_are_dropped);

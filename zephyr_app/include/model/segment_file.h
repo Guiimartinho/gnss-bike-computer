@@ -85,11 +85,12 @@ bool segment_file_name_of(char *out, size_t size, float lat, float lon);
 #define SEGMENT_FILE_TEMP_MARK  '~'
 
 /**
- * Name under which a segment is written before it takes its own.
+ * Name of the journal a record of a segment is written to, whole, before
+ * the segment's own file is written again (`segment.c`).
  *
  * The `#` of the name becomes SEGMENT_FILE_TEMP_MARK: the result is not the
- * name of a segment, so nothing loads it half written, and it still says
- * which segment it belongs to, for the reading of the card after a cut.
+ * name of a segment, so nothing loads it as one, and it still says which
+ * segment it belongs to, for the reading of the card after a cut.
  *
  * @return false when @p name is not the name of a segment or @p out holds
  *         fewer than `SEGMENT_FILE_NAME_LEN + 1` characters

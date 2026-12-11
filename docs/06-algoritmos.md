@@ -74,20 +74,24 @@ O legacy só lê o segmento: o arquivo, gerado no PC, traz a referência, e o ci
 - **O que vale como recorde:** mais rápido que a referência e não menos que a metade dela (`SEG_RECORD_MIN_RATIO`). Um salto do GPS que corta um trecho dá um tempo muito abaixo da referência, e um recorde errado ficaria como alvo de todos os pedais seguintes; um salto que corte menos que a metade passa, como passa no avanço que o legacy mostra.
 - **O arquivo:** a linha `<Name>` do arquivo antigo e os pontos que o aparelho usa (os da vaga, até `CONFIG_GNSS_SEGMENT_POINTS`, 768 nas duas placas), com o tempo do ciclista, em `lat ; lon ; rtime ; alt` e CRLF, como os arquivos de `tools/TDD/DB`. A referência na memória muda junto, para quem repete a subida. Um segmento apagado durante o pedal, pelo telefone por exemplo, não volta: sem o arquivo, o recorde não é gravado.
 - **A gravação:** na thread do modelo, logo depois da época da chegada, em blocos de 512 B. Um setor inteiro o FatFs escreve direto no disco e deixa a FAT na sua janela única até fechar o arquivo (`FF_FS_TINY`); linha a linha, a janela trocaria a FAT pelos dados a cada cluster novo, e o flash-disk apagaria as duas páginas de 4 KB a cada vez: pela conta, umas quatro vezes mais apagamentos. Entre dois blocos o modelo alimenta o watchdog e pergunta se o cartão fica (`segment_set_progress()`).
-- **O cartão segurado:** o modelo segura o cartão durante a gravação e a leitura que repara (`storage_card_take()`); quando o cartão vai para o PC ou o aparelho desliga, o armazenamento avisa, o recorde para no bloco seguinte, apaga o temporário e devolve o cartão, e só então o volume é desmontado ([09](09-armazenamento-usb.md#o-cartão-segurado)). O recorde que parou se perde; a referência antiga fica.
-- **A troca:** o arquivo novo é gravado inteiro sob um nome que não é de segmento (o `#` vira `~`, `segment_file_temp_name()`), fechado e só então renomeado por cima do antigo; o FatFs do Zephyr faz isso apagando o antigo e renomeando o novo. Na leitura seguinte do cartão, um arquivo com `~` cujo segmento ainda existe foi cortado antes da troca e é apagado; um cujo segmento sumiu foi cortado entre os dois passos, depois de inteiro, e toma o nome.
+- **O cartão segurado:** o modelo segura o cartão durante a gravação e a leitura que repara (`storage_card_take()`); quando o cartão vai para o PC ou o aparelho desliga, o armazenamento avisa, o diário para no bloco seguinte e é apagado, o modelo devolve o cartão, e só então o volume é desmontado ([09](09-armazenamento-usb.md#o-cartão-segurado)). O recorde que parou se perde; a referência antiga fica. O arquivo do segmento, se já começou a ser escrito de novo, é terminado antes de devolver o cartão: o PC não recebe um arquivo pela metade ao lado do diário.
+- **O diário:** o recorde é gravado duas vezes. Primeiro inteiro num diário, sob um nome que não é de segmento (o `#` vira `~`, `segment_file_temp_name()`), com a linha `~END` por último, e fechado; depois por cima do arquivo do segmento; e só então o diário é apagado. Na leitura seguinte do cartão, um diário sem o `~END` foi cortado antes de ficar inteiro e é apagado, e o arquivo, que ainda não tinha sido tocado, guarda a referência antiga. Um diário inteiro foi cortado enquanto o arquivo era escrito de novo, ou logo depois, e o arquivo é escrito outra vez a partir dele. Um diário inteiro cujo segmento sumiu foi apagado no meio tempo, pelo telefone ou pelo PC, e vai embora sem trazer o segmento de volta. Um diário que não se lê fica para a leitura seguinte, porque pode ser a única cópia do recorde.
+- **Sem rename (desde 2026-12-11):** até então o arquivo novo era renomeado por cima do antigo. O `fatfs_rename()` do Zephyr apaga o antigo, e o `f_rename()` do FatFs R0.16 registra o nome novo antes de apagar o temporário; o próprio `ff.c` chama esse trecho de seção crítica, em que um corte deixa uma ligação cruzada. Com mais de 128 entradas na raiz, o que os 138 segmentos de `tools/TDD/DB` já passam, as duas entradas caem em páginas de 4 KB diferentes da flash, e um corte entre as duas gravações deixava os dois nomes na mesma cadeia de clusters. A leitura seguinte apagava o temporário e, com ele, liberava os clusters do recorde, que outro arquivo podia ocupar; a referência antiga já tinha sido apagada. Gravar duas vezes custa o dobro do tempo e do desgaste de um recorde, e o firmware não tem mais nenhum rename.
 
 ```mermaid
 flowchart TD
     FIN["segmento terminado"] --> FAST{"mais rápido que a referência<br/>e não abaixo da metade?"}
     FAST -- não --> KEEP["a referência fica"]
-    FAST -- sim --> TMP["grava tudo em LLLLL~OO.OOO<br/>e fecha"]
-    TMP -- "falha" --> DROP["apaga o temporário:<br/>a referência antiga fica"]
-    TMP --> REN["renomeia por cima de LLLLL#OO.OOO"]
-    REN --> RAM["a referência da memória<br/>vira o recorde"]
-    CUT["leitura do cartão<br/>depois de um corte"] --> HAS{"LLLLL#OO.OOO existe?"}
-    HAS -- sim --> DEL["apaga o temporário"]
-    HAS -- não --> TAKE["o temporário toma o nome"]
+    FAST -- sim --> JRN["grava tudo no diário LLLLL~OO.OOO,<br/>com ~END por último, e fecha"]
+    JRN -- "falha ou cartão saindo" --> DROP["apaga o diário:<br/>a referência antiga fica"]
+    JRN --> FILE["grava tudo de novo<br/>em LLLLL#OO.OOO"]
+    FILE --> DEL["apaga o diário"]
+    DEL --> RAM["a referência da memória<br/>vira o recorde"]
+    CUT["leitura do cartão<br/>depois de um corte"] --> WHOLE{"o diário termina<br/>em ~END?"}
+    WHOLE -- não --> DROP2["apaga o diário:<br/>o arquivo não foi tocado"]
+    WHOLE -- sim --> HAS{"LLLLL#OO.OOO existe?"}
+    HAS -- sim --> AGAIN["grava o arquivo de novo<br/>a partir do diário e apaga o diário"]
+    HAS -- não --> GONE["apaga o diário:<br/>o segmento foi apagado"]
 ```
 
 ## Mapa e zoom
