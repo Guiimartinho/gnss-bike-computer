@@ -240,6 +240,21 @@ static power_key_t key;
 /** Watchdog channel of the thread, fed while power_off() waits for the key */
 static int power_wdt = -1;
 
+#if DT_NODE_HAS_STATUS_OKAY(POWER_KEY_NODE)
+static const struct gpio_dt_spec wake_key = GPIO_DT_SPEC_GET(POWER_KEY_NODE, gpios);
+
+/** Whether the key that wakes the MCU from System OFF is down now */
+static bool wake_key_down(void)
+{
+    return gpio_is_ready_dt(&wake_key) && (gpio_pin_get_dt(&wake_key) > 0);
+}
+#else
+static bool wake_key_down(void)
+{
+    return false;
+}
+#endif
+
 #if POWER_HAS_PMIC
 /** Whether the key on SHPHLD is down now; a failed read counts as up */
 static bool key_down(void)
@@ -251,28 +266,6 @@ static bool key_down(void)
         return false;
     }
     return (st & NPM1300_SHPHLD_HIGH) == 0U;
-}
-
-/**
- * A low SHPHLD brings the nPM1300 out of ship mode after 96 ms (datasheet
- * 7.4.1, tshipToActive, the reset value the driver keeps): entered with the
- * key still down, the device would come back at once. Wait for the key to
- * come up, feeding the watchdog, no longer than the nPM1300 takes to
- * power-cycle by itself on a held key (tRESETBUT, long-press reset on by
- * default).
- */
-static void wait_key_up(void)
-{
-    uint32_t start = k_uptime_get_32();
-
-    if (!key_down()) {
-        return;
-    }
-    LOG_INF("waiting for the power key to come up");
-    while (key_down() && ((k_uptime_get_32() - start) < POWER_KEY_UP_WAIT_MS)) {
-        app_wdt_feed(power_wdt);
-        k_msleep(POWER_KEY_POLL_MS);
-    }
 }
 
 /** The cable now, from the nPM1300; without an answer, the value given */
@@ -287,14 +280,10 @@ static bool vbus_now(bool unknown)
     return (st & NPM1300_VBUS_PRESENT) != 0U;
 }
 #else
-/* no nPM1300: no key on SHPHLD, nothing to wait for, no cable to read */
+/* no nPM1300: no key on SHPHLD and no cable to read */
 static bool key_down(void)
 {
     return false;
-}
-
-static void wait_key_up(void)
-{
 }
 
 static bool vbus_now(bool unknown)
@@ -320,9 +309,41 @@ static int ship_mode(void)
     return -ENODEV;
 }
 
-#if DT_NODE_HAS_STATUS_OKAY(POWER_KEY_NODE)
-static const struct gpio_dt_spec wake_key = GPIO_DT_SPEC_GET(POWER_KEY_NODE, gpios);
+/**
+ * A low SHPHLD brings the nPM1300 out of ship mode after 96 ms (datasheet
+ * 7.4.1, tshipToActive, the reset value the driver keeps), and a pin with
+ * its SENSE armed at the active level wakes the MCU from System OFF at
+ * once: entered with either key down, the device would come back at once.
+ * On the board they are the same key, the centre one; on the DK the key
+ * that wakes is a button of the DK and the SHPHLD one is on the nPM1300 EK,
+ * and until 2026-12-11 only the second was waited for. Wait for both to
+ * come up, feeding the watchdog, no longer than the nPM1300 takes to
+ * power-cycle by itself on a held key (tRESETBUT, long-press reset on by
+ * default).
+ */
+static void wait_key_up(void)
+{
+    uint32_t start = k_uptime_get_32();
+    bool told = false;
 
+    while ((k_uptime_get_32() - start) < POWER_KEY_UP_WAIT_MS) {
+        /* either view of the key: its SHPHLD, or the pin that wakes the MCU */
+        bool down = key_down();
+
+        down = down || wake_key_down();
+        if (!down) {
+            return;
+        }
+        if (!told) {
+            LOG_INF("waiting for the power key to come up");
+            told = true;
+        }
+        app_wdt_feed(power_wdt);
+        k_msleep(POWER_KEY_POLL_MS);
+    }
+}
+
+#if DT_NODE_HAS_STATUS_OKAY(POWER_KEY_NODE)
 /**
  * In System OFF only a pin with SENSE wakes the MCU (nRF54LM20A datasheet
  * 5.2), and the edge interrupt of gpio-keys runs on GPIOTE, which is off
