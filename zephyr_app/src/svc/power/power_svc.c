@@ -48,6 +48,7 @@
 
 #include "app/app_channels.h"
 #include "app/app_svc.h"
+#include "model/power_scheduler.h"
 #include "svc/battery.h"
 #include "svc/charge.h"
 #include "svc/power_key.h"
@@ -185,7 +186,8 @@ static void power_listener(const struct zbus_channel *chan)
     } else if (chan == &chan_gnss_fix) {
         const struct app_gnss_fix *fix = zbus_chan_const_msg(chan);
 
-        if (!fix->fix) {
+        /* only a bike that moves keeps the device on (model/power_scheduler.h) */
+        if (!fix->fix || !power_scheduler_fix_moves(fix->speed_mms)) {
             return;
         }
         msg.kind = PM_FIX;
@@ -193,7 +195,8 @@ static void power_listener(const struct zbus_channel *chan)
     } else if (chan == &chan_ext_sensor) {
         const struct app_ext_sensor *ext = zbus_chan_const_msg(chan);
 
-        if (ext->kind != APP_EXT_FEC) {
+        if ((ext->kind != APP_EXT_FEC) ||
+            !power_scheduler_trainer_moves(ext->speed_kmh100, ext->cadence_rpm, ext->power_w)) {
             return;
         }
         msg.kind = PM_TRAINER;
@@ -643,9 +646,12 @@ static void power_thread(void *p1, void *p2, void *p3)
 
     power_wdt = app_wdt_add("power");
 
+    uint32_t last_tick_ms = k_uptime_get_32();
+
     for (;;) {
-        /* a key held down shortens the wait to the moment it is due */
-        uint32_t wait_ms = MIN(APP_SVC_TICK_MS, power_key_wait_ms(&key, k_uptime_get_32()));
+        /* the next tick, or a key held down when it is due sooner */
+        uint32_t wait_ms = MIN(sys_fsm_tick_wait_ms(k_uptime_get_32(), last_tick_ms),
+                               power_key_wait_ms(&key, k_uptime_get_32()));
 
         if (app_inbox_get(&power_inbox, &msg, power_wdt, wait_ms) == 0) {
             switch (msg.kind) {
@@ -673,7 +679,14 @@ static void power_thread(void *p1, void *p2, void *p3)
             default:
                 break;
             }
-        } else {
+        }
+        /*
+         * The tick goes by the clock: until 2026-12-11 it came only when
+         * the inbox stayed quiet for a whole wait, and a source that wrote
+         * more often than that held off the check of the power-off.
+         */
+        if (sys_fsm_tick_wait_ms(k_uptime_get_32(), last_tick_ms) == 0U) {
+            last_tick_ms = k_uptime_get_32();
             sys_fsm_event(&fsm, SYS_EV_TICK, 0);
         }
         if (power_key_wait_ms(&key, k_uptime_get_32()) == 0U) {

@@ -14,12 +14,14 @@
  *   Ligado -> MSC: $DWN,16 or the menu; a reset or a shutdown leaves it
  *   Desligando -> Desligado: every service acknowledged, or 5 s passed
  *
- * The ping of the automatic power-off follows the legacy: each location in
- * CRS and PRC (BoucleCRS.cpp:197), each location of the PC in ZWIFT, whose
- * loop is the same (BoucleZwift.h:38-40), and each trainer update in FEC
- * (BoucleFEC.cpp:83). The loop drops a position of the PC outside ZWIFT
- * and one of the receiver inside it before the ping (BoucleCRS.cpp:80-98),
- * so neither keeps the device on.
+ * The ping of the automatic power-off follows the legacy in its sources:
+ * each location in CRS and PRC (BoucleCRS.cpp:197), each location of the PC
+ * in ZWIFT, whose loop is the same (BoucleZwift.h:38-40), and each trainer
+ * update in FEC (BoucleFEC.cpp:83). The loop drops a position of the PC
+ * outside ZWIFT and one of the receiver inside it before the ping
+ * (BoucleCRS.cpp:80-98), so neither keeps the device on. Since 2026-12-11
+ * the service only passes the ones that move (model/power_scheduler.h),
+ * and its tick goes by the clock (sys_fsm_tick_wait_ms()).
  */
 
 #ifndef SYS_FSM_H
@@ -39,14 +41,17 @@ extern "C" {
 /** Longest wait for the services to finish their part of the shutdown */
 #define SYS_SHUTDOWN_TIMEOUT_MS     5000U
 
+/** Period of SYS_EV_TICK */
+#define SYS_FSM_TICK_MS             1000U
+
 /** Events of the machine */
 enum sys_ev {
-    SYS_EV_TICK = 0,            /**< periodic, about once a second */
+    SYS_EV_TICK = 0,            /**< every SYS_FSM_TICK_MS, by the clock */
     SYS_EV_READY,               /**< the services started */
     SYS_EV_CMD,                 /**< arg: enum app_cmd_id */
     SYS_EV_ACK,                 /**< arg: enum app_svc_id */
-    SYS_EV_FIX,                 /**< a location with a fix; arg: 1 from the PC ($LOC) */
-    SYS_EV_TRAINER,             /**< trainer data */
+    SYS_EV_FIX,                 /**< a location with a fix, the bike moving; arg: 1 from the PC ($LOC) */
+    SYS_EV_TRAINER,             /**< trainer data, the rider riding */
     SYS_EV_MODE,                /**< arg: enum app_mode */
     SYS_EV_VBUS,                /**< arg: 1 present, 0 absent */
     SYS_EV_BATT_CRITICAL,       /**< the gauge flags the end of the battery */
@@ -86,6 +91,18 @@ void sys_fsm_event(struct sys_fsm *f, enum sys_ev ev, int32_t arg);
 
 /** State now */
 enum app_sys_state sys_fsm_state(const struct sys_fsm *f);
+
+/**
+ * @brief Time left to the next SYS_EV_TICK
+ *
+ * The tick goes by the clock and not by a quiet inbox: a source that
+ * writes more often than once a second must not hold it off.
+ *
+ * @param now_ms uptime now
+ * @param last_tick_ms uptime of the last tick
+ * @return milliseconds to wait, 0 when it is due
+ */
+uint32_t sys_fsm_tick_wait_ms(uint32_t now_ms, uint32_t last_tick_ms);
 
 #ifdef __cplusplus
 }

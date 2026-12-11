@@ -121,7 +121,7 @@ flowchart LR
 - **Produtores:** hardfault e "last void" no boot, FDIR "Attitude restored", carga de PRC, pareamento ANT+, FE-C, calibração do magnetômetro, reset do GPS, EPO e host aiding.
 - **LED (NeoPixel):** pulso vermelho no boot; durante um segmento, pisca vermelho quando atrás do recorde e azul quando à frente, mais rápido perto do empate (`legacy/source/display/SegmentManager.cpp:43-100`).
 - **Splash:** silhueta de um quadro de bicicleta (`legacy/drivers/lcd/ls027_splash.h`) até o primeiro refresh.
-- Não há tela de bateria fraca; o desligamento automático após 15 min sem atividade não avisa.
+- Não há tela de bateria fraca; o desligamento automático após 15 min sem movimento não avisa.
 
 ## Imagens
 

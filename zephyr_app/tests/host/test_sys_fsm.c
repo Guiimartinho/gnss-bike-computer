@@ -405,6 +405,18 @@ static void test_the_power_key_during_the_shutdown_does_not_restart_its_clock(vo
     TEST_ASSERT_EQUAL_UINT(1U, power_off_calls);
 }
 
+static void test_the_tick_goes_by_the_clock(void)
+{
+    /* a tick a second, whatever comes through the inbox in between */
+    TEST_ASSERT_EQUAL_UINT32(SYS_FSM_TICK_MS, sys_fsm_tick_wait_ms(5000U, 5000U));
+    TEST_ASSERT_EQUAL_UINT32(1U, sys_fsm_tick_wait_ms(5999U, 5000U));
+    TEST_ASSERT_EQUAL_UINT32(0U, sys_fsm_tick_wait_ms(6000U, 5000U));
+    /* late: due at once, not a second later */
+    TEST_ASSERT_EQUAL_UINT32(0U, sys_fsm_tick_wait_ms(9000U, 5000U));
+    /* across the wrap of the 32-bit uptime, after 49.7 days */
+    TEST_ASSERT_EQUAL_UINT32(500U, sys_fsm_tick_wait_ms(0x100U, 0xFFFFFF0CU));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -434,5 +446,6 @@ int main(void)
     RUN_TEST(test_the_power_key_shuts_down_and_waits_for_every_service);
     RUN_TEST(test_the_power_key_is_taken_during_the_boot_and_in_msc);
     RUN_TEST(test_the_power_key_during_the_shutdown_does_not_restart_its_clock);
+    RUN_TEST(test_the_tick_goes_by_the_clock);
     return UNITY_END();
 }

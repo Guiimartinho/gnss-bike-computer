@@ -2,11 +2,17 @@
  * @file power_scheduler.h
  * @brief Automatic power-off after a period without activity
  *
- * Port of legacy/source/scheduling/power_scheduler.cpp: each location in CRS
- * or PRC and each trainer update in FEC pings the scheduler; 15 minutes
- * without a ping turn the device off. The system state machine
- * (svc/sys_fsm.h) pings it and runs the shutdown when it expires; the
- * legacy called power_scheduler__shutdown() from here.
+ * Port of legacy/source/scheduling/power_scheduler.cpp: 15 minutes without
+ * a ping turn the device off. The system state machine (svc/sys_fsm.h)
+ * pings it and runs the shutdown when it expires; the legacy called
+ * power_scheduler__shutdown() from here.
+ *
+ * The legacy pings on each location in CRS or PRC and each trainer update
+ * in FEC (`legacy/source/model/BoucleCRS.cpp:197`, `BoucleFEC.cpp:83`), so a
+ * device parked with a fix, or beside a trainer that sends pages, never
+ * turns off. Since 2026-12-11 only motion pings (the owner's decision 15):
+ * a fix at the speed that takes the timer of the ride back, and a trainer
+ * whose wheel, cranks or watts move. The keys never pinged, here or there.
  */
 
 #ifndef POWER_SCHEDULER_H
@@ -34,6 +40,28 @@ void power_scheduler_init(void);
  * @param type Source of the activity
  */
 void power_scheduler_ping(power_ping_t type);
+
+/**
+ * @brief Whether a fix says the bike moves
+ *
+ * The speed that takes the timer of the ride back, ACTIVITY_RESUME_KMH
+ * (`model/activity.h`), worked out as the model does from the fix.
+ *
+ * @param speed_mms ground speed of the fix
+ */
+bool power_scheduler_fix_moves(uint32_t speed_mms);
+
+/**
+ * @brief Whether the trainer says the rider rides
+ *
+ * The wheel at the same speed as a fix, or any cadence, or any power: a
+ * trainer that only sends pages, with nobody on it, keeps nothing on.
+ *
+ * @param speed_kmh100 wheel speed, 0.01 km/h
+ * @param cadence_rpm cadence of the cranks
+ * @param power_w power
+ */
+bool power_scheduler_trainer_moves(uint16_t speed_kmh100, uint8_t cadence_rpm, uint16_t power_w);
 
 /**
  * @brief Check the idle time

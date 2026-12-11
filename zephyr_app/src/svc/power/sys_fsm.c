@@ -225,6 +225,14 @@ void sys_fsm_init(struct sys_fsm *f, const struct sys_fsm_ops *ops, uint32_t ack
     smf_set_initial(SMF_CTX(f), &sys_states[S_BOOT]);
 }
 
+uint32_t sys_fsm_tick_wait_ms(uint32_t now_ms, uint32_t last_tick_ms)
+{
+    /* unsigned: the 32-bit uptime wraps after 49.7 days */
+    uint32_t since = now_ms - last_tick_ms;
+
+    return (since >= SYS_FSM_TICK_MS) ? 0U : (SYS_FSM_TICK_MS - since);
+}
+
 void sys_fsm_event(struct sys_fsm *f, enum sys_ev ev, int32_t arg)
 {
     /* facts that every state keeps, before the state runs */
