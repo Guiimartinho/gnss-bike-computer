@@ -117,17 +117,24 @@ static bool usb_running;
 static bool msc_on;
 static bool want_msc;           /**< the system is in MSC */
 static bool card_out;           /**< the storage unmounted the card */
+static atomic_t cdc_wake;       /**< a wake of the serial is in the inbox */
 
 /* ---- the serial of the commands ------------------------------------------ */
 
 /**
- * The interrupt only moves the bytes out of the controller, as every other
- * interrupt of this firmware does: reading the sentences and publishing
- * what they ask for happens in the thread below.
+ * The interrupt only moves the bytes out of the controller and wakes the
+ * thread, as every other interrupt of this firmware does: reading the
+ * sentences and publishing what they ask for happens in the thread below.
+ * Until 2026-12-11 it did not wake it, and a command waited for the tick
+ * of the inbox, up to a second, with the ring filling meanwhile.
+ *
+ * One wake at a time: the thread clears the mark before it reads the ring,
+ * so bytes that come in while it reads wake it again.
  */
 static void cdc_irq(const struct device *dev, void *user_data)
 {
     uint8_t buf[32];
+    bool got = false;
 
     ARG_UNUSED(user_data);
 
@@ -142,6 +149,16 @@ static void cdc_irq(const struct device *dev, void *user_data)
             break;
         }
         (void)ring_buf_put(&cdc_rx, buf, (uint32_t)n);
+        got = true;
+    }
+
+    if (got && atomic_cas(&cdc_wake, 0, 1)) {
+        struct usb_msg wake = {.chan = NULL};
+
+        if (k_msgq_put(&usb_inbox, &wake, K_NO_WAIT) != 0) {
+            /* the inbox is full: the thread is awake for it and reads the ring too */
+            atomic_clear(&cdc_wake);
+        }
     }
 }
 
@@ -297,12 +314,15 @@ static void usb_thread(void *p1, void *p2, void *p3)
     int wdt = app_wdt_add("usb");
 
     for (;;) {
-        if (app_inbox_get(&usb_inbox, &msg, wdt, APP_SVC_TICK_MS) != 0) {
-            cdc_process();
-            continue;
-        }
+        int got = app_inbox_get(&usb_inbox, &msg, wdt, APP_SVC_TICK_MS);
+
+        /* bytes that come in after this wake the thread again */
+        atomic_clear(&cdc_wake);
         cdc_process();
 
+        if (got != 0) {
+            continue;
+        }
         if (done) {
             /*
              * The bus is down for the shutdown: a cable event of the charger
@@ -359,7 +379,7 @@ static void usb_thread(void *p1, void *p2, void *p3)
                 /* nothing to do in the other states */
             }
         } else {
-            /* nothing else reaches this inbox */
+            /* the wake of the serial (cdc_irq()), read above */
         }
     }
 }
