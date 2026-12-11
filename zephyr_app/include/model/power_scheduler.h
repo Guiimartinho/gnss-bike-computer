@@ -13,6 +13,12 @@
  * turns off. Since 2026-12-11 only motion pings (the owner's decision 15):
  * a fix at the speed that takes the timer of the ride back, and a trainer
  * whose wheel, cranks or watts move. The keys never pinged, here or there.
+ *
+ * What runs without motion and must not be cut holds the device on, also
+ * since 2026-12-11: the bike alarm armed or ringing and the countdown of a
+ * crash, an update or a file coming over Bluetooth, a question about the
+ * files (`power_svc_hold()`, `app/app_svc.h`). Before, the alarm died 15
+ * minutes after the rider walked away.
  */
 
 #ifndef POWER_SCHEDULER_H
@@ -28,6 +34,7 @@
 typedef enum {
     POWER_PING_CRS = 0,     /**< Location processed in CRS or PRC mode */
     POWER_PING_FEC,         /**< Trainer data processed in FEC mode */
+    POWER_PING_HOLD,        /**< Something runs that must not be cut (power_svc_hold()) */
 } power_ping_t;
 
 /**

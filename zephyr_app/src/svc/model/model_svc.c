@@ -866,7 +866,14 @@ static void on_incident(const struct app_imu *imu)
         .speed_kmh = (attitude_get(&att) == APP_OK) ? att.loc.speed : 0.0f,
     };
 
-    switch (incident_update(&ctx.inc, &s, MODEL_STATE_PERIOD_MS)) {
+    enum incident_event ev = incident_update(&ctx.inc, &s, MODEL_STATE_PERIOD_MS);
+
+    /* an alarm or a crash countdown must not die by the power-off (app/app_svc.h) */
+    if (incident_state(&ctx.inc) != (uint8_t)INCIDENT_OFF) {
+        power_svc_hold();
+    }
+
+    switch (ev) {
     case INCIDENT_EVENT_ALARM:
         app_notify("ALARME", "A bicicleta se moveu", NULL, true, 0U, APP_SIG_NONE);
         break;

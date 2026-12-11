@@ -64,6 +64,16 @@ static void test_a_trainer_update_restarts_the_idle_time(void)
     TEST_ASSERT_FALSE(run_at(LIMIT_MS + 1));
 }
 
+static void test_a_hold_restarts_the_idle_time(void)
+{
+    /* the alarm armed, a transfer: no motion, and the device stays on */
+    host_uptime_set(START_MS + (14 * 60 * 1000));
+    power_scheduler_ping(POWER_PING_HOLD);
+
+    TEST_ASSERT_FALSE(run_at(LIMIT_MS + 1));
+    TEST_ASSERT_TRUE(run_at((14 * 60 * 1000) + LIMIT_MS + 1));
+}
+
 static void test_an_unknown_ping_does_not_count_as_activity(void)
 {
     host_uptime_set(START_MS + (10 * 60 * 1000));
@@ -130,6 +140,7 @@ int main(void)
     RUN_TEST(test_past_15_minutes_idle_asks_to_turn_off);
     RUN_TEST(test_a_location_restarts_the_idle_time);
     RUN_TEST(test_a_trainer_update_restarts_the_idle_time);
+    RUN_TEST(test_a_hold_restarts_the_idle_time);
     RUN_TEST(test_an_unknown_ping_does_not_count_as_activity);
     RUN_TEST(test_still_running_it_asks_again_one_limit_later);
     RUN_TEST(test_the_32_bit_uptime_wrap_is_not_idle_time);

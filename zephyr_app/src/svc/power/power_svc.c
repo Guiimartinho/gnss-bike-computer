@@ -227,6 +227,14 @@ static void publish_state(enum app_sys_state state, void *user)
     (void)app_publish(&chan_system_state, &s);
 }
 
+/** Set by power_svc_hold() from any thread, taken by the loop of the power thread */
+static atomic_t hold_mark;
+
+void power_svc_hold(void)
+{
+    atomic_set(&hold_mark, 1);
+}
+
 /** The power key on SHPHLD (power_key.c) */
 static power_key_t key;
 /** Watchdog channel of the thread, fed while power_off() waits for the key */
@@ -685,6 +693,10 @@ static void power_thread(void *p1, void *p2, void *p3)
          * the inbox stayed quiet for a whole wait, and a source that wrote
          * more often than that held off the check of the power-off.
          */
+        /* before the tick: a hold that came in this pass counts for it */
+        if (atomic_clear(&hold_mark) != 0) {
+            sys_fsm_event(&fsm, SYS_EV_HOLD, 0);
+        }
         if (sys_fsm_tick_wait_ms(k_uptime_get_32(), last_tick_ms) == 0U) {
             last_tick_ms = k_uptime_get_32();
             sys_fsm_event(&fsm, SYS_EV_TICK, 0);

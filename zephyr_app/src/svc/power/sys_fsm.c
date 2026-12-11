@@ -118,6 +118,10 @@ static enum smf_state_result on_run(void *o)
             power_scheduler_ping(POWER_PING_FEC);
         }
         return SMF_EVENT_HANDLED;
+    case SYS_EV_HOLD:
+        /* in any mode: the alarm, a crash countdown, a transfer (power_scheduler.h) */
+        power_scheduler_ping(POWER_PING_HOLD);
+        return SMF_EVENT_HANDLED;
     case SYS_EV_CMD:
         if (f->arg == APP_CMD_MSC) {
             /*

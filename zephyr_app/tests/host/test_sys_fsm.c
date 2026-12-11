@@ -222,6 +222,38 @@ static void test_in_fec_only_the_trainer_keeps_it_on(void)
     TEST_ASSERT_EQUAL(APP_SYS_ON, sys_fsm_state(&fsm));
 }
 
+static void test_a_hold_keeps_it_on_in_every_mode(void)
+{
+    /* the alarm armed, a crash countdown, a transfer: no motion in any mode */
+    static const enum app_mode modes[] = {APP_MODE_ID_CRS, APP_MODE_ID_FEC, APP_MODE_ID_ZWIFT};
+
+    for (size_t i = 0U; i < (sizeof(modes) / sizeof(modes[0])); i++) {
+        setUp();
+        to_on();
+        sys_fsm_event(&fsm, SYS_EV_MODE, modes[i]);
+        host_uptime_set(1000 + (10 * 60 * 1000));
+        sys_fsm_event(&fsm, SYS_EV_HOLD, 0);
+
+        tick_at(1000 + LIMIT_MS + 1);
+        TEST_ASSERT_EQUAL(APP_SYS_ON, sys_fsm_state(&fsm));
+        /* the holds stop: 15 minutes from the last one */
+        tick_at(1000 + (10 * 60 * 1000) + LIMIT_MS + 1);
+        TEST_ASSERT_EQUAL(APP_SYS_SHUTDOWN, sys_fsm_state(&fsm));
+    }
+}
+
+static void test_a_hold_does_not_stop_a_shutdown_under_way(void)
+{
+    to_on();
+    sys_fsm_event(&fsm, SYS_EV_CMD, APP_CMD_SHUTDOWN);
+    TEST_ASSERT_EQUAL(APP_SYS_SHUTDOWN, sys_fsm_state(&fsm));
+
+    sys_fsm_event(&fsm, SYS_EV_HOLD, 0);
+    TEST_ASSERT_EQUAL(APP_SYS_SHUTDOWN, sys_fsm_state(&fsm));
+    ack_all();
+    TEST_ASSERT_EQUAL(APP_SYS_OFF, sys_fsm_state(&fsm));
+}
+
 static void test_the_trainer_does_not_count_in_crs(void)
 {
     to_on();
@@ -432,6 +464,8 @@ int main(void)
     RUN_TEST(test_in_zwift_the_location_of_the_pc_keeps_it_on);
     RUN_TEST(test_in_zwift_the_receiver_does_not_keep_it_on);
     RUN_TEST(test_outdoors_the_pc_does_not_keep_it_on);
+    RUN_TEST(test_a_hold_keeps_it_on_in_every_mode);
+    RUN_TEST(test_a_hold_does_not_stop_a_shutdown_under_way);
     RUN_TEST(test_the_trainer_does_not_count_in_crs);
     RUN_TEST(test_a_battery_at_its_end_shuts_down);
     RUN_TEST(test_msc_has_no_automatic_power_off_but_accepts_shutdown);

@@ -86,4 +86,19 @@ void app_inbox_put(struct k_msgq *q, const void *msg, const char *svc);
 /** @brief Start the USB service (serial of the commands and disk) */
 void usb_svc_start(void);
 
+/**
+ * @brief Keep the device on: something runs that the power-off must not cut
+ *
+ * The automatic power-off counts 15 minutes from the last motion
+ * (`model/power_scheduler.h`). What the rider started and runs without
+ * motion calls this while it runs: the bike alarm armed or ringing and the
+ * countdown of a crash (the model, once a second), each block of an update
+ * or of a file over Bluetooth (`rf/dfu.c`, `rf/file_xfer.c`), a question
+ * about the files (`$QRY`). The power thread takes it at its next pass as
+ * a ping, so the 15 minutes start again when the calls stop.
+ *
+ * Any thread may call it: it only sets an atomic mark.
+ */
+void power_svc_hold(void);
+
 #endif /* APP_SVC_H */

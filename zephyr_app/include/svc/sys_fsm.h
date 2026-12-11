@@ -55,7 +55,8 @@ enum sys_ev {
     SYS_EV_MODE,                /**< arg: enum app_mode */
     SYS_EV_VBUS,                /**< arg: 1 present, 0 absent */
     SYS_EV_BATT_CRITICAL,       /**< the gauge flags the end of the battery */
-    SYS_EV_POWER_KEY            /**< the power key held POWER_KEY_OFF_MS (power_key.h) */
+    SYS_EV_POWER_KEY,           /**< the power key held POWER_KEY_OFF_MS (power_key.h) */
+    SYS_EV_HOLD                 /**< something runs that the power-off must not cut (power_svc_hold()) */
 };
 
 /** What the machine asks of the energy service */

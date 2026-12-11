@@ -26,6 +26,7 @@ void power_scheduler_ping(power_ping_t type)
     switch (type) {
     case POWER_PING_CRS:
     case POWER_PING_FEC:
+    case POWER_PING_HOLD:
         last_ping_ms = k_uptime_get_32();
         break;
 

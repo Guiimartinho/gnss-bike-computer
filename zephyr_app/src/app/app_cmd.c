@@ -11,6 +11,7 @@
 
 #include "app/app_channels.h"
 #include "app/app_cmd.h"
+#include "app/app_svc.h"
 #include "model/file_policy.h"
 #include "model/qry.h"
 #include "rf/ble_nus.h"
@@ -190,6 +191,8 @@ void app_cmd_handle(const struct cmd_data *d)
     }
 
     case CMD_QRY:
+        /* a session with the files: the power-off waits (app/app_svc.h) */
+        power_svc_hold();
         handle_qry(d);
         break;
 
