@@ -67,6 +67,13 @@ extern "C" {
  */
 #define LOC_ARB_RX_FIX_MS       6000U
 
+/**
+ * Phone positions taken in a row, the last of which goes to the receiver
+ * as a position to start from: `if (5 == ++m_nb_nrf_pos)` in
+ * `legacy/source/model/Locator.cpp:215`.
+ */
+#define LOC_ARB_AID_RUN         5U
+
 /** Where a position came from */
 enum loc_arb_src {
     LOC_ARB_NONE = 0,
@@ -82,6 +89,8 @@ struct loc_arbiter {
     bool started[4];        /**< a first sample ever arrived */
     uint32_t rx_ms;         /**< uptime of the receiver's last epoch, fix or not */
     bool rx_fix;            /**< whether that epoch had a fix */
+    uint16_t lns_run;       /**< phone positions taken since the receiver's last */
+    bool aid;               /**< the last pick took the LOC_ARB_AID_RUN-th of them */
 };
 
 /** Start with nothing from anywhere */
@@ -136,6 +145,18 @@ bool loc_arbiter_rx_fix(const struct loc_arbiter *a, uint32_t now_ms);
  * way to the GNSS screen (`legacy/source/vue/VueCRS.cpp:28`).
  */
 uint32_t loc_arbiter_last_age(const struct loc_arbiter *a, uint32_t now_ms);
+
+/**
+ * Whether the last loc_arbiter_pick() took the LOC_ARB_AID_RUN-th phone
+ * position in a row, the one the legacy sends to its receiver
+ * (`legacy/source/model/Locator.cpp:215-217`).
+ *
+ * A position of the receiver starts the run again (`Locator.cpp:234`); one
+ * of the PC, or a pick of nothing, leaves it as it is. The run stops
+ * counting at UINT16_MAX: the uint16_t of the legacy wraps, and would send
+ * the phone's position again after 65 536 more.
+ */
+bool loc_arbiter_aid_due(const struct loc_arbiter *a);
 
 #ifdef __cplusplus
 }

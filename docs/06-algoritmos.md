@@ -254,7 +254,7 @@ O boot não calibra sozinho porque o começo em 0 do legacy erra: um eixo que fi
 
 ## Fontes de posição
 
-Legacy (`legacy/source/model/Locator.cpp:111-134`): a simulada (`$LOC`) vence e bloqueia as outras por 2 s; o GPS vence e bloqueia por 1,5 s; o LNS (celular via BLE) só é aceito sem fix no pino FIX (`legacy/source/sensors/GPSMGMT.cpp`, `isFix()`). Só uma posição válida do GPS conta: uma época sem fix não renova o `gps_loc` (`Locator.cpp:320-339`). Depois de 5 posições LNS seguidas, envia host aiding (`$PMTK741`) ao GPS.
+Legacy (`legacy/source/model/Locator.cpp:111-134`): a simulada (`$LOC`) vence e bloqueia as outras por 2 s; o GPS vence e bloqueia por 1,5 s; o LNS (celular via BLE) só é aceito sem fix no pino FIX (`legacy/source/sensors/GPSMGMT.cpp`, `isFix()`). Só uma posição válida do GPS conta: uma época sem fix não renova o `gps_loc` (`Locator.cpp:320-339`). Depois de 5 posições LNS seguidas, envia host aiding (`$PMTK741`) ao GPS (`Locator.cpp:215-217`, `GPSMGMT.cpp:441-479`).
 
 O port tem o árbitro em `src/model/loc_arbiter.c`, e ele **é chamado**: o serviço do modelo alimenta a fonte e escolhe a cada época (`on_fix()` em `src/svc/model/model_svc.c`, com `loc_arbiter_init()` na partida e em cada pedal novo). O `loc_source.c` que este documento citava foi apagado em 2026-09-21, junto com o `locator.c` ([05](05-arquitetura-zephyr.md#módulos)). A fonte do celular chega ao árbitro: `src/rf/ble_lns_client.c` recebe a notificação do LNS e `src/model/lns_parse.c` a interpreta. Não testado com celular nenhum.
 
@@ -269,6 +269,26 @@ Até 2026-12-10 o port alimentava o árbitro com toda época do receptor, com ou
 | Posição no mapa e gravação | a da fonte escolhida | a última posição tomada, de qualquer fonte, enquanto tem até 6 s; antes, o mapa perdia o ciclista na primeira época sem fix |
 
 **Diferença registrada:** a placa não tem o pino FIX. A última época do receptor faz o papel dele por 6 s, a mesma janela em que a barra de status mostra o fix: um receptor que se cala com fix recusa o celular por 6 s, e não até a máquina de energia agir (10 s para mandar a configuração de novo, 30 s para o RESET_N).
+
+### A posição do celular para o receptor
+
+O legacy manda ao receptor a posição do celular quando toma a quinta seguida, e o port faz o mesmo desde 2026-12-10:
+
+| O quê | Legacy | Port |
+|---|---|---|
+| Quando | `if (5 == ++m_nb_nrf_pos)` a cada posição do celular tomada (`Locator.cpp:215-217`); uma posição do receptor zera a conta (`Locator.cpp:234`), e uma do PC, ou nenhuma, a deixa como está | `loc_arbiter_pick()` conta e `loc_arbiter_aid_due()` diz se a última escolha foi a quinta (`src/model/loc_arbiter.c`); o modelo publica a posição no `chan_gnss_aid` |
+| Mensagem | `$PMTK741` com latitude, longitude, altitude, data e hora do celular (`GPSMGMT.cpp:441-479`) | `UBX-MGA-INI-POS_LLH` com latitude, longitude e altura do celular e 10 km de precisão (`ublox_m10_aid_position()`), só ao receptor acordado e configurado |
+| Aviso | "EPO: Host aiding sent" por 5 s, ao mandar (`GPSMGMT.cpp:478`) | "Posicao do celular enviada" por 5 s, quando o receptor responde `UBX-MGA-ACK-DATA0` dizendo que usou |
+
+**Diferenças registradas:**
+
+- A hora do celular não vai. O MediaTek pedia a posição e a hora na mesma sentença; o F10 guarda a hora no RTC, que o `V_BCKP` segura a partir da bateria ([14](14-hardware-placa-nova.md)), e a hora do host serve ao receptor sem RTC (manual de integração 3.10.2) e às órbitas do AssistNow Offline (3.12.3.2), que o port não tem. Só com a bateria a zero o receptor perde a hora, e com ela as efemérides; e com o relógio do celular errado, uma hora dada com precisão de segundos faria o receptor ir pior do que sem ela (ficha do F10, 3.12.8.3).
+- A precisão vai em 10 km. O celular dá uma posição bem melhor, mas a altura pode faltar e ir como 0 m, como no legacy, em estradas que passam de 5 km de altitude; e uma posição fora da precisão dada também faria o receptor ir pior (ficha, 3.12.8.2). Para achar os satélites, o receptor não perde nada: visto de 10 km ao lado, um satélite a 20 000 km de altura fica no mesmo lugar do céu a poucos centésimos de grau.
+- O aviso espera a resposta do receptor (`CFG-NAVSPG-ACKAIDING` ligado na configuração); o legacy avisava ao mandar, sem esperar resposta.
+- A conta para em 65 535. O `uint16_t` do legacy dá a volta e mandaria a posição de novo depois de mais 65 536 posições do celular, umas 18 h a uma por segundo.
+- Só o F10 recebe a posição. O M10N do mesmo encaixe espera a sua ficha ser conferida, como no AssistNow Autonomous.
+
+Não testado na placa nem com celular.
 
 ### A posição do PC no Zwift
 

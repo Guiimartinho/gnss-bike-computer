@@ -24,6 +24,14 @@ static uint32_t rd_u32(const uint8_t *p)
            ((uint32_t)p[3] << 24);
 }
 
+static void wr_u32(uint8_t *p, uint32_t v)
+{
+    p[0] = (uint8_t)(v & 0xFFU);
+    p[1] = (uint8_t)((v >> 8) & 0xFFU);
+    p[2] = (uint8_t)((v >> 16) & 0xFFU);
+    p[3] = (uint8_t)((v >> 24) & 0xFFU);
+}
+
 static int16_t rd_i16(const uint8_t *p)
 {
     return (int16_t)rd_u16(p);
@@ -250,6 +258,41 @@ bool ubx_m10_parse_aopstatus(const uint8_t *payload, size_t len, bool *busy)
 
     /* iTOW U4, aopCfg X1, then the status */
     *busy = (payload[5] != 0U);
+
+    return true;
+}
+
+size_t ubx_m10_mga_ini_pos_llh(uint8_t *buf, size_t cap, int32_t lat_e7, int32_t lon_e7,
+                               int32_t alt_cm, uint32_t acc_cm)
+{
+    uint8_t payload[UBX_M10_MGA_INI_POS_LLH_LEN];
+
+    if ((lat_e7 < -900000000) || (lat_e7 > 900000000) || (lon_e7 < -1800000000) ||
+        (lon_e7 > 1800000000)) {
+        return 0U;
+    }
+
+    (void)memset(payload, 0, sizeof(payload));
+    payload[0] = UBX_M10_MGA_INI_POS_LLH;   /* type; version 0 and the reserved bytes stay 0 */
+    wr_u32(&payload[4], (uint32_t)lat_e7);
+    wr_u32(&payload[8], (uint32_t)lon_e7);
+    wr_u32(&payload[12], (uint32_t)alt_cm);
+    wr_u32(&payload[16], acc_cm);
+
+    return ubx_m10_frame(buf, cap, UBX_M10_CLASS_MGA, UBX_M10_MGA_INI, payload, sizeof(payload));
+}
+
+bool ubx_m10_parse_mga_ack(const uint8_t *payload, size_t len, struct ubx_m10_mga_ack *out)
+{
+    if ((payload == NULL) || (out == NULL) || (len < UBX_M10_MGA_ACK_LEN) ||
+        (payload[1] != 0x00U)) {
+        return false;
+    }
+
+    out->used = (payload[0] == 0x01U);
+    out->info_code = payload[2];
+    out->msg_id = payload[3];
+    out->msg_type = payload[4];
 
     return true;
 }

@@ -25,7 +25,7 @@ Regras de código do port, o que a análise estática encontra hoje e o que foi 
 |---|---|
 | Flags do compilador | `-Wall -Wextra -Werror=implicit-function-declaration -Werror=return-type -Wno-unused-parameter` (`zephyr_app/CMakeLists.txt`); sem `-Werror` geral |
 | Avisos no build | 0 nos dois alvos (`nrf54lm20dk/nrf54lm20a/cpuapp` e `gnssbike/nrf54lm20a/cpuapp`); com `ANT=1`, só o do símbolo obsoleto do `sdk-ant` |
-| Testes de host | 59 conjuntos, 933 casos, com `-Werror` ([12](12-ferramentas-testes.md)) |
+| Testes de host | 59 conjuntos, 944 casos, com `-Werror` ([12](12-ferramentas-testes.md)) |
 | cppcheck 2.20 | achados reais abaixo; os `syntaxError` dos `ble_*.c` são falsos positivos das macros do Zephyr |
 | MISRA formal | não verificado: não há ferramenta MISRA configurada |
 | Formatação | `.editorconfig` na raiz (4 espaços, LF, 100 colunas no C); sem `.clang-format` ainda |
@@ -64,7 +64,7 @@ A revisão de novembro de 2025 contou no legacy 12 violações críticas, 28 alt
 | variáveis `static` de função guardando estado (`Attitude.cpp`) | parcialmente: o port concentra estado em `static` de arquivo, escrito só pela thread `model`; as outras recebem cópias pelo zbus |
 | conversões com perda sem saturação | continuam: `attitude.c:238` (a rampa em `int8_t`) e `attitude.c:544` (os segundos em movimento em `uint16_t`) |
 | funções longas (`computeFusion`, `run_internal`, `majPerformance`) | continuam longas em partes do modelo (`segment.c`, `attitude.c`) |
-| sem testes | 933 casos em 59 conjuntos de host, cobrindo vetores, listas e segmentos, distância, Kalman e inclinação, zonas de potência e de FC, suffer score, log e recuperação de falha, desligamento automático, as máquinas de sistema e de modo, os quadros UBX e a energia do GNSS, o arquivo FIT, percursos e perfil, mapa, subidas, voltas, radar, queda, treino, alertas, potência (estimativa e métricas de Coggan), LNS, Komoot, `$QRY` e o resto dos comandos, a tela e a luz, os medidores de carga e a formatação dos números da interface; mais o renderizador das telas no PC |
+| sem testes | 944 casos em 59 conjuntos de host, cobrindo vetores, listas e segmentos, distância, Kalman e inclinação, zonas de potência e de FC, suffer score, log e recuperação de falha, desligamento automático, as máquinas de sistema e de modo, os quadros UBX e a energia do GNSS, o arquivo FIT, percursos e perfil, mapa, subidas, voltas, radar, queda, treino, alertas, potência (estimativa e métricas de Coggan), LNS, Komoot, `$QRY` e o resto dos comandos, a tela e a luz, os medidores de carga e a formatação dos números da interface; mais o renderizador das telas no PC |
 
 ## Próximos passos
 

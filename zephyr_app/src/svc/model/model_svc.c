@@ -627,6 +627,18 @@ static void on_fix(const struct app_gnss_fix *f)
     ctx.pos = *f;
     ctx.have_pos = true;
 
+    if (loc_arbiter_aid_due(&ctx.arb)) {
+        /*
+         * The fifth phone position in a row goes to the receiver as a place
+         * to start from, as the host aiding of the legacy
+         * (`legacy/source/model/Locator.cpp:215-217`); the GNSS service
+         * passes it on only to a receiver awake.
+         */
+        struct app_gnss_aid aid = {.lat_e7 = f->lat_e7, .lon_e7 = f->lon_e7, .alt_mm = f->alt_mm};
+
+        (void)app_publish(&chan_gnss_aid, &aid);
+    }
+
     if (zwift) {
         /*
          * The time of a point of the PC is the last time of the receiver

@@ -84,6 +84,29 @@ int ublox_m10_standby(const struct device *dev);
 int ublox_m10_aop_busy(const struct device *dev, bool *busy);
 
 /**
+ * @brief Give the receiver a position to start from (UBX-MGA-INI-POS_LLH)
+ *
+ * The host aiding of the legacy, which sent the phone's position to its
+ * receiver (`legacy/source/sensors/GPSMGMT.cpp:441-479`). A position helps
+ * the receiver find its satellites when it wakes far from its last fix
+ * (MAX-F10S integration manual UBXDOC-963802114-12892, 3.12.3.2). The
+ * receiver answers with UBX-MGA-ACK-DATA0, which ublox_m10_configure()
+ * turns on.
+ *
+ * @param alt_cm WGS84 altitude
+ * @param acc_cm accuracy, standard deviation: a position off by more makes
+ * the receiver do worse than without it
+ * @retval 0 the receiver took the position
+ * @retval -ENOTSUP this receiver gets no aiding from the driver
+ * @retval -EINVAL the position is not on the Earth
+ * @retval -EAGAIN the receiver is in standby
+ * @retval -EIO the receiver did not use it, or answered something else
+ * @retval other the receiver did not answer
+ */
+int ublox_m10_aid_position(const struct device *dev, int32_t lat_e7, int32_t lon_e7,
+                           int32_t alt_cm, uint32_t acc_cm);
+
+/**
  * Wake the receiver from the software standby: sends two bytes whose start
  * bits are the wake-up edge on its RX, and waits for it to boot. The caller
  * configures it again.

@@ -273,8 +273,109 @@ static void test_the_last_update_age_is_the_youngest_source(void)
     TEST_ASSERT_EQUAL_UINT32(100U, loc_arbiter_last_age(&a, 5000U));
 }
 
+/** One phone position at @p t, fed and picked with the receiver searching */
+static bool phone_taken(uint32_t t)
+{
+    loc_arbiter_feed(&a, LOC_ARB_LNS, t);
+
+    return loc_arbiter_pick(&a, t, false) == LOC_ARB_LNS;
+}
+
+static void test_the_fifth_phone_position_in_a_row_aids_the_receiver_once(void)
+{
+    for (uint32_t n = 1U; n <= 12U; n++) {
+        uint32_t t = n * 1000U;
+
+        TEST_ASSERT_TRUE(phone_taken(t));
+        /* five written out, not the constant: `5 == ++m_nb_nrf_pos` (Locator.cpp:215) */
+        TEST_ASSERT_EQUAL_INT_MESSAGE((n == 5U) ? 1 : 0, loc_arbiter_aid_due(&a) ? 1 : 0,
+                                      "phone position of the run");
+        /* and said once: the next pick, of nothing, no longer says it */
+        TEST_ASSERT_EQUAL_INT(LOC_ARB_NONE, loc_arbiter_pick(&a, t + 500U, false));
+        TEST_ASSERT_FALSE(loc_arbiter_aid_due(&a));
+    }
+}
+
+static void test_a_receiver_position_starts_the_run_again(void)
+{
+    uint32_t t = 1000U;
+
+    for (int i = 0; i < 3; i++, t += 1000U) {
+        TEST_ASSERT_TRUE(phone_taken(t));
+    }
+    /* a fix: the receiver's position is taken, and the run is over (Locator.cpp:234) */
+    loc_arbiter_receiver(&a, true, t);
+    TEST_ASSERT_EQUAL_INT(LOC_ARB_GPS, loc_arbiter_pick(&a, t, true));
+    TEST_ASSERT_FALSE(loc_arbiter_aid_due(&a));
+
+    /* the fix lost and its block over, the phone needs five again */
+    t += 10000U;
+    for (uint32_t n = 1U; n <= 5U; n++, t += 1000U) {
+        TEST_ASSERT_TRUE(phone_taken(t));
+        TEST_ASSERT_EQUAL_INT_MESSAGE((n == 5U) ? 1 : 0, loc_arbiter_aid_due(&a) ? 1 : 0,
+                                      "phone position after the fix");
+    }
+}
+
+static void test_the_pc_or_a_pick_of_nothing_leaves_the_run_as_it_is(void)
+{
+    uint32_t t = 1000U;
+
+    for (int i = 0; i < 4; i++, t += 1000U) {
+        TEST_ASSERT_TRUE(phone_taken(t));
+    }
+    TEST_ASSERT_EQUAL_INT(LOC_ARB_NONE, loc_arbiter_pick(&a, t, false));
+    TEST_ASSERT_FALSE(loc_arbiter_aid_due(&a));
+
+    /* a frame of the PC, and its two seconds of floor */
+    loc_arbiter_feed(&a, LOC_ARB_SIM, t);
+    TEST_ASSERT_EQUAL_INT(LOC_ARB_SIM, loc_arbiter_pick(&a, t, false));
+    TEST_ASSERT_FALSE(loc_arbiter_aid_due(&a));
+
+    /* the next phone position is still the fifth */
+    t += 5000U;
+    TEST_ASSERT_TRUE(phone_taken(t));
+    TEST_ASSERT_TRUE(loc_arbiter_aid_due(&a));
+}
+
+static void test_a_refused_phone_position_does_not_count(void)
+{
+    uint32_t t = 1000U;
+
+    for (int i = 0; i < 4; i++, t += 1000U) {
+        TEST_ASSERT_TRUE(phone_taken(t));
+    }
+    /* the receiver has its fix: the phone is refused, and not counted */
+    loc_arbiter_feed(&a, LOC_ARB_LNS, t);
+    TEST_ASSERT_EQUAL_INT(LOC_ARB_NONE, loc_arbiter_pick(&a, t, true));
+    TEST_ASSERT_FALSE(loc_arbiter_aid_due(&a));
+
+    t += 1000U;
+    TEST_ASSERT_TRUE(phone_taken(t));
+    TEST_ASSERT_TRUE(loc_arbiter_aid_due(&a));
+}
+
+static void test_the_run_stops_counting_where_the_legacy_would_wrap(void)
+{
+    uint32_t aids = 0U;
+    uint32_t taken = 0U;
+
+    /* 70 000 phone positions in a row, past the 65 536 of a uint16_t */
+    for (uint32_t n = 1U; n <= 70000U; n++) {
+        if (phone_taken(n * 1000U)) {
+            taken++;
+        }
+        if (loc_arbiter_aid_due(&a)) {
+            aids++;
+        }
+    }
+    TEST_ASSERT_EQUAL_UINT32(70000U, taken);
+    TEST_ASSERT_EQUAL_UINT32(1U, aids);
+}
+
 static void test_nothing_blows_up_without_an_arbiter(void)
 {
+    TEST_ASSERT_FALSE(loc_arbiter_aid_due(NULL));
     loc_arbiter_init(NULL);
     loc_arbiter_feed(NULL, LOC_ARB_GPS, 0U);
     loc_arbiter_feed(&a, LOC_ARB_NONE, 0U);
@@ -309,6 +410,11 @@ int main(void)
     RUN_TEST(test_a_silent_receiver_with_a_fix_refuses_the_phone_for_six_seconds);
     RUN_TEST(test_losing_the_fix_lets_the_phone_in_after_the_block);
     RUN_TEST(test_the_last_update_age_is_the_youngest_source);
+    RUN_TEST(test_the_fifth_phone_position_in_a_row_aids_the_receiver_once);
+    RUN_TEST(test_a_receiver_position_starts_the_run_again);
+    RUN_TEST(test_the_pc_or_a_pick_of_nothing_leaves_the_run_as_it_is);
+    RUN_TEST(test_a_refused_phone_position_does_not_count);
+    RUN_TEST(test_the_run_stops_counting_where_the_legacy_would_wrap);
     RUN_TEST(test_nothing_blows_up_without_an_arbiter);
 
     return UNITY_END();

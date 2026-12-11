@@ -88,6 +88,12 @@ struct m10_config {
      */
     bool ana_cfg;
     bool ana;                   /**< AssistNow Autonomous on */
+    /**
+     * Whether the receiver gets a position from the host, with
+     * CFG-NAVSPG-ACKAIDING on so that it answers: checked in the F10
+     * interface description, and the M10 waits for its own, as for ANA.
+     */
+    bool aid;
 };
 
 struct m10_data {
@@ -698,6 +704,10 @@ int ublox_m10_configure(const struct device *dev)
          */
         err = err ? err : valset(dev, UBX_M10_KEY_ANA_USE_ANA, cfg->ana ? 1U : 0U);
     }
+    if (cfg->aid) {
+        /* without it the receiver says nothing of a position it was given */
+        err = err ? err : valset(dev, UBX_M10_KEY_NAVSPG_ACKAIDING, 1U);
+    }
     if (err != 0) {
         return err;
     }
@@ -745,6 +755,48 @@ int ublox_m10_aop_busy(const struct device *dev, bool *busy)
 
     if ((rsp_len < UBX_M10_OVERHEAD) ||
         !ubx_m10_parse_aopstatus(rsp->payload_and_checksum, rsp_len - UBX_M10_OVERHEAD, busy)) {
+        return -EIO;
+    }
+
+    return 0;
+}
+
+int ublox_m10_aid_position(const struct device *dev, int32_t lat_e7, int32_t lon_e7,
+                           int32_t alt_cm, uint32_t acc_cm)
+{
+    const struct m10_config *cfg = dev->config;
+    struct m10_data *data = dev->data;
+
+    if (!cfg->aid) {
+        return -ENOTSUP;
+    }
+
+    size_t len = ubx_m10_mga_ini_pos_llh(data->script.request_buf,
+                                         sizeof(data->script.request_buf), lat_e7, lon_e7,
+                                         alt_cm, acc_cm);
+
+    if (len == 0U) {
+        return -EINVAL;
+    }
+
+    /* the answer is UBX-MGA-ACK-DATA0; a second send of the same position does no harm */
+    int err = run_script(dev, len, UBX_M10_CLASS_MGA, UBX_M10_MGA_ACK, 1U);
+
+    if (err != 0) {
+        return err;
+    }
+
+    const struct ubx_frame *rsp = (const struct ubx_frame *)data->script.response_buf;
+    size_t rsp_len = data->script.inst.response.received_len;
+    struct ubx_m10_mga_ack ack;
+
+    if ((rsp_len < UBX_M10_OVERHEAD) ||
+        !ubx_m10_parse_mga_ack(rsp->payload_and_checksum, rsp_len - UBX_M10_OVERHEAD, &ack) ||
+        (ack.msg_id != UBX_M10_MGA_INI) || (ack.msg_type != UBX_M10_MGA_INI_POS_LLH)) {
+        return -EIO;
+    }
+    if (!ack.used) {
+        LOG_WRN("position not used by the receiver (info %u)", ack.info_code);
         return -EIO;
     }
 
@@ -978,6 +1030,7 @@ static int m10_init(const struct device *dev)
         .navic = false,                                                                            \
         .ana_cfg = false,                                                                          \
         .ana = false,                                                                              \
+        .aid = false,                                                                              \
     })
 
 DT_INST_FOREACH_STATUS_OKAY(UBLOX_M10)
@@ -999,6 +1052,7 @@ DT_INST_FOREACH_STATUS_OKAY(UBLOX_M10)
         .navic = DT_INST_PROP(inst, navic),                                                        \
         .ana_cfg = true,                                                                           \
         .ana = DT_INST_PROP(inst, assistnow_autonomous),                                           \
+        .aid = true,                                                                               \
     })
 
 DT_INST_FOREACH_STATUS_OKAY(UBLOX_F10)

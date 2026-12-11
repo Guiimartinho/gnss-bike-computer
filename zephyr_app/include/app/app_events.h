@@ -65,6 +65,17 @@ struct app_gnss_fix {
     uint8_t year2;              /**< year modulo 100 */
 };
 
+/**
+ * A position for the receiver to start from: the phone's, when the model
+ * took LOC_ARB_AID_RUN of them in a row, as the host aiding of the legacy
+ * (`legacy/source/model/Locator.cpp:215-217`)
+ */
+struct app_gnss_aid {
+    int32_t lat_e7;             /**< latitude, 1e-7 degree */
+    int32_t lon_e7;             /**< longitude, 1e-7 degree */
+    int32_t alt_mm;             /**< the phone's height, 0 when it gave none */
+};
+
 /** Satellites of the sky plot */
 #define APP_SAT_MAX     32U
 
