@@ -22,7 +22,7 @@
 #include "model/fit_encode.h"
 #include "model/fit_session.h"
 
-#define FILE_MAX    (16U * 1024U)
+#define FILE_MAX    (64U * 1024U)
 
 /** 21/09/2026, 09:00 UTC in FIT time */
 static uint32_t t0;
@@ -31,6 +31,8 @@ static size_t len;
 static int appends_left;        /**< appends before the card fails; -1 never */
 static bool head_fails;
 static unsigned int head_writes;
+static unsigned int syncs;      /**< syncs the session asked for */
+static bool sync_fails;
 static int ctx_marker;
 static struct fit_session s;
 
@@ -63,9 +65,18 @@ static bool ram_overwrite_head(void *ctx, const uint8_t *buf, size_t n)
     return true;
 }
 
+static bool ram_sync(void *ctx)
+{
+    TEST_ASSERT_EQUAL_PTR(&ctx_marker, ctx);
+    syncs++;
+
+    return !sync_fails;
+}
+
 static const struct fit_sink sink = {
     .append = ram_append,
     .overwrite_head = ram_overwrite_head,
+    .sync = ram_sync,
 };
 
 void setUp(void)
@@ -76,6 +87,8 @@ void setUp(void)
     appends_left = -1;
     head_fails = false;
     head_writes = 0U;
+    syncs = 0U;
+    sync_fails = false;
     fit_session_init(&s, &sink, &ctx_marker);
 }
 
@@ -538,6 +551,135 @@ static void test_tying_the_session_again_leaves_no_file_open(void)
     TEST_ASSERT_FALSE(s.running);
 }
 
+/** Points at t0 + from ... t0 + to, one a second; each must go in */
+static void points(uint32_t from, uint32_t to)
+{
+    for (uint32_t t = from; t <= to; t++) {
+        struct fit_record rec = {.time = t0 + t};
+
+        TEST_ASSERT_TRUE(fit_session_point(&s, &rec));
+    }
+}
+
+static void test_the_file_is_synced_every_five_minutes(void)
+{
+    /* a power cut loses at most five minutes; the period is written as a
+     * number here, so a change of the constant shows */
+    TEST_ASSERT_TRUE(fit_session_begin(&s, t0, 0U));
+    points(1U, 299U);
+    TEST_ASSERT_EQUAL_UINT(0U, syncs);
+    points(300U, 300U);
+    TEST_ASSERT_EQUAL_UINT(1U, syncs);
+    points(301U, 599U);
+    TEST_ASSERT_EQUAL_UINT(1U, syncs);
+    points(600U, 600U);
+    TEST_ASSERT_EQUAL_UINT(2U, syncs);
+}
+
+static void test_a_lap_syncs_the_file_and_starts_the_period_again(void)
+{
+    struct fit_session_ride r = ride(1U, true, 1000.0f, 100U);
+
+    TEST_ASSERT_TRUE(fit_session_begin(&s, t0, 0U));
+    points(1U, 100U);
+    TEST_ASSERT_TRUE(fit_session_update(&s, &r));
+    TEST_ASSERT_EQUAL_UINT(1U, syncs);
+    /* the same count again writes no lap and asks for nothing */
+    TEST_ASSERT_TRUE(fit_session_update(&s, &r));
+    TEST_ASSERT_EQUAL_UINT(1U, syncs);
+    points(101U, 399U);
+    TEST_ASSERT_EQUAL_UINT(1U, syncs);
+    points(400U, 400U);
+    TEST_ASSERT_EQUAL_UINT(2U, syncs);
+}
+
+static void test_a_pause_and_the_end_ask_for_no_sync(void)
+{
+    /* a pause is one event; the end closes the file, and the close syncs */
+    struct fit_session_ride paused = ride(0U, false, 0.0f, 10U);
+    struct fit_session_ride last = ride(1U, false, 1000.0f, 20U);
+
+    TEST_ASSERT_TRUE(fit_session_begin(&s, t0, 0U));
+    points(1U, 10U);
+    TEST_ASSERT_TRUE(fit_session_update(&s, &paused));
+    TEST_ASSERT_TRUE(fit_session_end(&s, &last));   /* with the lap the end closed */
+    TEST_ASSERT_EQUAL_UINT(0U, syncs);
+
+    struct fit_walk w;
+
+    fit_walk(file, len, &w);
+    TEST_ASSERT_EQUAL_UINT(1U, w.laps);
+}
+
+static void test_a_failed_sync_keeps_the_file_and_waits_a_period(void)
+{
+    sync_fails = true;
+    TEST_ASSERT_TRUE(fit_session_begin(&s, t0, 0U));
+    points(1U, 300U);
+    TEST_ASSERT_EQUAL_UINT(1U, syncs);
+    TEST_ASSERT_TRUE(fit_session_is_open(&s));
+    points(301U, 599U);
+    TEST_ASSERT_EQUAL_UINT(1U, syncs);      /* not at every point */
+    points(600U, 600U);
+    TEST_ASSERT_EQUAL_UINT(2U, syncs);
+}
+
+static void test_a_clock_that_goes_back_starts_the_period_again(void)
+{
+    TEST_ASSERT_TRUE(fit_session_begin(&s, t0, 0U));
+    points(1U, 300U);                       /* the first sync, at 300 */
+    TEST_ASSERT_EQUAL_UINT(1U, syncs);
+    points(250U, 549U);                     /* back 50 s: the period starts at 250 */
+    TEST_ASSERT_EQUAL_UINT(1U, syncs);
+    points(550U, 550U);
+    TEST_ASSERT_EQUAL_UINT(2U, syncs);
+}
+
+static void test_a_point_without_a_date_leaves_the_period_alone(void)
+{
+    struct fit_record no_date = {.time = 0U};
+
+    TEST_ASSERT_TRUE(fit_session_begin(&s, t0, 0U));
+    points(1U, 200U);
+    TEST_ASSERT_TRUE(fit_session_point(&s, &no_date));
+    points(201U, 299U);
+    TEST_ASSERT_EQUAL_UINT(0U, syncs);
+    points(300U, 300U);
+    TEST_ASSERT_EQUAL_UINT(1U, syncs);
+}
+
+static void test_a_point_that_failed_asks_for_no_sync(void)
+{
+    struct fit_record late = {.time = 0U};
+
+    TEST_ASSERT_TRUE(fit_session_begin(&s, t0, 0U));
+    points(1U, 299U);
+    late.time = t0 + 300U;
+    appends_left = 0;
+    TEST_ASSERT_FALSE(fit_session_point(&s, &late));
+    TEST_ASSERT_EQUAL_UINT(0U, syncs);
+}
+
+static void test_a_sink_without_sync_still_writes_the_file(void)
+{
+    static const struct fit_sink no_sync = {
+        .append = ram_append, .overwrite_head = ram_overwrite_head, .sync = NULL};
+    struct fit_session_ride r = ride(1U, true, 1000.0f, 600U);
+
+    fit_session_init(&s, &no_sync, &ctx_marker);
+    TEST_ASSERT_TRUE(fit_session_begin(&s, t0, 0U));
+    points(1U, 600U);
+    TEST_ASSERT_TRUE(fit_session_update(&s, &r));
+    TEST_ASSERT_TRUE(fit_session_end(&s, &r));
+    TEST_ASSERT_EQUAL_UINT(0U, syncs);
+
+    struct fit_walk w;
+
+    fit_walk(file, len, &w);
+    TEST_ASSERT_EQUAL_UINT(600U, w.records);
+    TEST_ASSERT_EQUAL_UINT(1U, w.laps);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -563,6 +705,14 @@ int main(void)
     RUN_TEST(test_an_end_that_fails_still_closes_the_file);
     RUN_TEST(test_a_new_file_starts_clean_after_the_last_one);
     RUN_TEST(test_tying_the_session_again_leaves_no_file_open);
+    RUN_TEST(test_the_file_is_synced_every_five_minutes);
+    RUN_TEST(test_a_lap_syncs_the_file_and_starts_the_period_again);
+    RUN_TEST(test_a_pause_and_the_end_ask_for_no_sync);
+    RUN_TEST(test_a_failed_sync_keeps_the_file_and_waits_a_period);
+    RUN_TEST(test_a_clock_that_goes_back_starts_the_period_again);
+    RUN_TEST(test_a_point_without_a_date_leaves_the_period_alone);
+    RUN_TEST(test_a_point_that_failed_asks_for_no_sync);
+    RUN_TEST(test_a_sink_without_sync_still_writes_the_file);
 
     return UNITY_END();
 }

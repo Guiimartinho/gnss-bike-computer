@@ -31,6 +31,17 @@
  * file: the message carries the totals of one lap. The model sends a message
  * every epoch and a lap takes at least one, so it does not happen in the
  * firmware.
+ *
+ * **What was written survives a power cut.** The file system writes the size
+ * of a file into its directory entry only when the file is synced or
+ * closed, so a file that is never synced comes back empty after a reset. The
+ * session asks the sink for a sync every FIT_SYNC_PERIOD_S of ride time and
+ * after each lap, which starts the period again; a power cut loses at most
+ * the last five minutes. The end asks for none: closing the file syncs it.
+ * Each sync costs one erase of the 4 KB page that holds the directory entry
+ * on the soldered NOR flash, which has no wear levelling under FatFs: about
+ * 15 an hour, where the text log of the legacy costs 13 a kilometre
+ * (`docs/09-armazenamento-usb.md`).
  */
 
 #ifndef MODEL_FIT_SESSION_H_
@@ -42,12 +53,21 @@
 
 #include "model/fit_encode.h"
 
+/** Ride time between two syncs of the file, in seconds */
+#define FIT_SYNC_PERIOD_S       300U
+
 /** Where the bytes go: the file on the card, or a buffer in a test */
 struct fit_sink {
     /** Add n bytes at the end; false means the file stops there */
     bool (*append)(void *ctx, const uint8_t *buf, size_t n);
     /** Write n bytes over the first ones of the file: the header, at the end */
     bool (*overwrite_head)(void *ctx, const uint8_t *buf, size_t n);
+    /**
+     * Make what was written survive a power cut; NULL when the medium needs
+     * nothing. A failed sync is the sink's to report: the file goes on, since
+     * nothing is missing from it, and the next period tries again.
+     */
+    bool (*sync)(void *ctx);
 };
 
 /** What the model says of the ride, in the shape the session needs */
@@ -64,6 +84,7 @@ struct fit_session {
     uint8_t block[FIT_BLOCK_MAX];   /**< one message at a time */
     const struct fit_sink *sink;
     void *ctx;
+    uint32_t synced_at;         /**< FIT time of the last sync, or of the start */
     uint16_t laps_out;          /**< the model's count when the file last took a lap */
     bool open;                  /**< bytes still go to the sink */
     bool running;               /**< the timer as the file last said it */
@@ -88,7 +109,9 @@ void fit_session_init(struct fit_session *s, const struct fit_sink *sink, void *
 bool fit_session_begin(struct fit_session *s, uint32_t created, uint16_t laps);
 
 /**
- * One point of the ride.
+ * One point of the ride, and a sync of the file when FIT_SYNC_PERIOD_S went
+ * by since the last one. A point without a date leaves the period alone; a
+ * clock that went back starts it again from that point.
  *
  * @return false if no file is open or the write failed (the file stops)
  */
@@ -96,7 +119,8 @@ bool fit_session_point(struct fit_session *s, const struct fit_record *r);
 
 /**
  * Follow the ride: a timer event when the timer stopped or started again,
- * then the lap that closed since the last call, if one did.
+ * then the lap that closed since the last call, if one did, and a sync after
+ * that lap.
  *
  * @return false if no file is open or a write failed (the file stops)
  */

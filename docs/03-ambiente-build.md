@@ -152,7 +152,7 @@ bash tools/fw/host_tests.sh             # configura, compila e roda todos
 bash tools/fw/host_tests.sh -R segment  # filtra pelo nome
 ```
 
-Os testes compilam os módulos de lógica de `zephyr_app/src` com o GCC do PC e shims mínimos do Zephyr: 60 conjuntos, 971 casos, todos verdes em 2026-12-10. Detalhes em [12-ferramentas-testes.md](12-ferramentas-testes.md) e na skill `fw-testes`.
+Os testes compilam os módulos de lógica de `zephyr_app/src` com o GCC do PC e shims mínimos do Zephyr: 60 conjuntos, 979 casos, todos verdes em 2026-12-10. Detalhes em [12-ferramentas-testes.md](12-ferramentas-testes.md) e na skill `fw-testes`.
 
 ```sh
 cppcheck --enable=warning,style,performance,portability --std=c11 --inline-suppr --quiet \

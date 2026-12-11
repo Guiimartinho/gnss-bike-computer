@@ -32,11 +32,14 @@ Desde 2026-09-21 o aparelho grava **um arquivo FIT por passeio**, ao lado do `@D
 | Pausa | uma mensagem `event` de cronômetro em cada pausa e cada retomada | o leitor sabe que o buraco nos pontos é parada, e não receptor mudo |
 | Voltas | uma `lap` a cada volta fechada, automática ou pela tecla | cada uma com distância, tempo, subida, descida e médias próprias |
 | Fim | `timer stop`, a `lap` que o fim fechou (se fechou uma), a `session`, a `activity` e o CRC do arquivo | é o que faz do arquivo uma atividade e não uma lista de pontos |
+| Gravação no caminho | um sync a cada 5 min de passeio e a cada volta, que recomeça o período; o fim não pede, porque fechar o arquivo já sincroniza | o FatFs só escreve o tamanho do arquivo no diretório no sync ou no fechamento, e um arquivo nunca sincronizado volta vazio depois de um reset. Um corte de energia perde no máximo os últimos 5 min, a um apagamento da página do diretório por sync ([desgaste](#desgaste-da-flash)) |
 | Cabeçalho | escrito de novo no fim, com o tamanho que o arquivo ficou | o tamanho só se sabe no fim, e reescrever o cabeçalho **não** estraga o CRC: ver abaixo |
 
 **O cabeçalho no fim não estraga o CRC.** Os dois últimos bytes de um cabeçalho FIT são o CRC dos doze anteriores, e alimentar uma mensagem seguida do próprio CRC deixa esse CRC em zero. Então o estado depois de **qualquer** cabeçalho válido é zero, diga ele o tamanho que disser, e o CRC do arquivo nunca depende do tamanho escrito ali. É isso que deixa o aparelho fechar um arquivo de centenas de quilobytes sem reler um byte do que gravou. `test_fit_encode` confere a propriedade em separado e o CRC final contra o cálculo direto em 33 tamanhos de arquivo.
 
 **Cada volta entra uma vez.** Em toda mensagem, o modelo manda os totais da última volta que fechou e quantas voltas fechou até ali (`app_activity`). A sessão guarda essa conta da última vez que gravou uma volta e só grava outra quando a conta passa dela. Até 2026-12-10 o fim do arquivo gravava sempre a última volta fechada, e um passeio que terminava logo depois de uma volta fechar, a automática ou a da tecla, tinha essa volta duas vezes: o `activity_finish()` não fecha uma volta vazia (`src/model/activity.c:201-204`). A mesma conta cobre os outros dois começos e fins: o arquivo que abre no meio do passeio, com o cartão de volta do PC, parte da conta daquele momento e não recebe volta de antes dele; e o fechamento forçado, quando o modelo não fecha o passeio a tempo ([o cartão segurado](#o-cartão-segurado)), vem com a conta das voltas já gravadas e não grava volta nenhuma. `test_fit_session` confere cada caso, e `test_e2e_activity` o passeio que termina no segundo em que a terceira volta automática fecha.
+
+**O arquivo que ficou aberto.** Depois de um corte de energia, o arquivo tem os pontos até o último sync, mas o tamanho no cabeçalho ainda é zero e falta o CRC do fim: ainda não é um FIT válido, e o boot seguinte não o fecha ([10](10-status-do-port.md#defeitos-abertos)).
 
 **Tamanho.** Uma mensagem `record` tem 26 bytes: hora, posição, altitude, frequência, cadência, distância, velocidade, potência e temperatura. A 1 Hz isso dá cerca de 94 KB por hora, ou **380 KB num passeio de quatro horas**. Os 8 MB da placa nova ([19](19-lista-de-compras.md#armazenamento)) guardam perto de vinte passeios desses ao lado dos segmentos; quando encher, o ciclista apaga pelo USB ou pelo telefone.
 
@@ -144,6 +147,24 @@ O limite prático não é a flash e sim a memória do aparelho: um percurso é l
 Desde 2026-09-20 o alvo nRF54LM20 não usa cartão: a placa nova leva **flash NOR soldada** (decisão do dono, [15](15-avaliacao-componentes.md#armazenamento)), e o firmware monta o FatFs sobre um `zephyr,flash-disk` na partição dela, com o mesmo ponto de montagem `/SD:`, o mesmo código de arquivos e o mesmo disco indo ao PC quando o USB chegar. O build usa o MX25R6435F de 8 MB que o nRF54LM20 DK traz no `spi00`; uma parte em branco é formatada na primeira montagem (`CONFIG_FS_FATFS_MKFS`). O alvo nRF52840 DK, que representa a placa V3, continua com o cartão pelo `zephyr,sdhc-spi-slot`.
 
 Desde 2026-09-19 o cartão é do serviço de armazenamento: ele monta o FatFs, lista os percursos (`*.PAR` do legacy e `*.CRS` do port, na raiz) e grava o log com os pontos que o modelo publica, fora das outras threads. Cinco threads chegam ao volume: o armazenamento, o modelo (segmentos e percursos), as threads `usb` e `radio` (o `$QRY`) e o workqueue do mcumgr (arquivos pelo Bluetooth); desde 2026-12-10 o FatFs toma a trava do volume em cada chamada (`CONFIG_FS_FATFS_REENTRANT`), e antes disso duas delas ao mesmo tempo podiam estragar a FAT. A cada leitura do cartão a thread do modelo lê de novo a lista de segmentos, desde 2026-12-10, e antes dela termina ou apaga o recorde que um corte deixou no nome temporário; o recorde é gravado na mesma thread, dona dos arquivos de segmento. Os formatos do legacy estão lidos e escritos (segmentos em texto, `.PAR`, `@DDMMYY.txt`), e o modelo abre o percurso que a tela escolhe. O modo USB (MSC) entra pelo `$DWN,16` só com o cabo e sai quando o cabo sai, e o cartão só vai ao PC depois do FIT inteiro e da desmontagem ([16](16-arquitetura-firmware.md#armazenamento)). Falta a formatação do cartão: o item do menu ainda não faz nada. Nada disso foi testado com cartão nem com cabo.
+
+### Desgaste da flash
+
+A flash NOR soldada não tem nivelamento de desgaste por baixo do FatFs. O disco de flash do Zephyr guarda uma página de 4 KB em RAM e, a cada sync ou troca de página, apaga e grava a página inteira (`zephyr/drivers/disk/flashdisk.c:253-273` e `:473-476`, no NCS v3.3.0); e o FatFs reescreve a entrada do arquivo no diretório, com o tamanho e a hora, em cada sync e cada fechamento. Quem fecha ou sincroniza um arquivo com frequência apaga sempre a mesma página, a do diretório raiz; a da FAT também é apagada, a cada cluster novo, bem menos. A MX25R6435F garante 100.000 apagamentos por setor ("Minimum 100,000 erase/program cycles", ficha da Macronix).
+
+| Quem escreve | Ritmo | Apagamentos da página do diretório |
+|---|---|---|
+| Log de texto, como o legacy (`src/model/sd_logger.c`) | um ponto a cada 15 m e o arquivo fechado a cada 5 pontos (`include/model/sd_logger.h:35` e `:38`) | **13,3 por km**: os 100.000 chegam em cerca de **7.500 km** |
+| FIT (`src/model/fit_session.c`) | um sync a cada 5 min e a cada volta, e o fechamento no fim | cerca de 15 por hora, 0,6 por km a 25 km/h |
+
+O log de texto domina: quem pedala 10.000 km por ano passa da garantia da página do diretório em menos de um ano. No cartão do legacy isso não pesava, porque o controlador do cartão espalha as gravações. **Decisão do dono, em aberto desde 2026-12-10:**
+
+1. o log de texto fica aberto e sincroniza no relógio do FIT, a cada 5 min: o desgaste cai 28 vezes a 25 km/h, e um corte de energia perde até 5 min do log, em vez de 75 m;
+2. uma camada de nivelamento de desgaste sob o FatFs, que o disco de flash do Zephyr não tem;
+3. LittleFS, que nivela o desgaste e aguenta corte de energia, para os arquivos do aparelho, com o FAT só para o disco do USB;
+4. deixar como está.
+
+A recomendação é a primeira: é a mais barata, e o FIT já guarda o passeio inteiro, um ponto por segundo.
 
 ## RAM
 

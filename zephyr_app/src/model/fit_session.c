@@ -23,8 +23,25 @@ static bool push(struct fit_session *s, size_t n)
     return true;
 }
 
-/** The lap the model closed since the file last took one, if it closed one */
-static bool take_lap(struct fit_session *s, const struct fit_session_ride *r)
+/**
+ * Ask the sink to make the file survive a power cut. A failed sync is the
+ * sink's to report; the period starts again either way, so a sink that keeps
+ * failing is asked once a period and not at every point.
+ */
+static void sync_now(struct fit_session *s, uint32_t time)
+{
+    s->synced_at = time;
+    if (s->sink->sync != NULL) {
+        (void)s->sink->sync(s->ctx);
+    }
+}
+
+/**
+ * The lap the model closed since the file last took one, if it closed one.
+ *
+ * @param wrote set when a lap went into the file
+ */
+static bool take_lap(struct fit_session *s, const struct fit_session_ride *r, bool *wrote)
 {
     if (r->laps < s->laps_out) {
         /* the model started a ride over while the file was open */
@@ -35,6 +52,7 @@ static bool take_lap(struct fit_session *s, const struct fit_session_ride *r)
         return true;
     }
     s->laps_out = r->laps;
+    *wrote = true;
 
     return push(s, fit_enc_lap(&s->enc, s->block, sizeof(s->block), &r->lap));
 }
@@ -59,6 +77,7 @@ bool fit_session_begin(struct fit_session *s, uint32_t created, uint16_t laps)
     s->open = true;
     s->running = true;
     s->laps_out = laps;
+    s->synced_at = created;
 
     return push(s, fit_enc_begin(&s->enc, s->block, sizeof(s->block))) &&
            push(s, fit_enc_file_id(&s->enc, s->block, sizeof(s->block), 0U, created)) &&
@@ -70,8 +89,22 @@ bool fit_session_point(struct fit_session *s, const struct fit_record *r)
     if ((s == NULL) || (r == NULL)) {
         return false;
     }
+    if (!push(s, fit_enc_record(&s->enc, s->block, sizeof(s->block), r))) {
+        return false;
+    }
 
-    return push(s, fit_enc_record(&s->enc, s->block, sizeof(s->block), r));
+    if (r->time == 0U) {
+        /* no date: nothing to measure the period with */
+    } else if (r->time < s->synced_at) {
+        /* the clock went back: the period starts again from here */
+        s->synced_at = r->time;
+    } else if ((r->time - s->synced_at) >= FIT_SYNC_PERIOD_S) {
+        sync_now(s, r->time);
+    } else {
+        /* not yet */
+    }
+
+    return true;
 }
 
 bool fit_session_update(struct fit_session *s, const struct fit_session_ride *r)
@@ -92,7 +125,17 @@ bool fit_session_update(struct fit_session *s, const struct fit_session_ride *r)
         }
     }
 
-    return take_lap(s, r);
+    bool wrote = false;
+
+    if (!take_lap(s, r, &wrote)) {
+        return false;
+    }
+    if (wrote) {
+        /* a lap is a natural point to make the file safe */
+        sync_now(s, r->ride.end_time);
+    }
+
+    return true;
 }
 
 bool fit_session_end(struct fit_session *s, const struct fit_session_ride *r)
@@ -103,8 +146,11 @@ bool fit_session_end(struct fit_session *s, const struct fit_session_ride *r)
 
     bool ok = push(s, fit_enc_timer(&s->enc, s->block, sizeof(s->block), r->ride.end_time, false));
 
+    /* no sync for the lap of the end: closing the file syncs it */
+    bool wrote = false;
+
     s->running = false;
-    ok = ok && take_lap(s, r);
+    ok = ok && take_lap(s, r, &wrote);
     ok = ok && push(s, fit_enc_session(&s->enc, s->block, sizeof(s->block), &r->ride));
     ok = ok && push(s, fit_enc_end(&s->enc, s->block, sizeof(s->block), &r->ride));
 

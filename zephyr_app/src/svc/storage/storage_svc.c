@@ -274,9 +274,29 @@ static bool fit_file_overwrite_head(void *ctx, const uint8_t *buf, size_t n)
     return true;
 }
 
+/**
+ * The size into the directory entry, so what was written survives a power
+ * cut; a failure leaves the file open, and the session asks again a period
+ * later
+ */
+static bool fit_file_sync(void *ctx)
+{
+    ARG_UNUSED(ctx);
+
+    int rc = fs_sync(&fit_file);
+
+    if (rc < 0) {
+        LOG_WRN("FIT: sync failed (%d), the next period tries again", rc);
+        return false;
+    }
+
+    return true;
+}
+
 static const struct fit_sink fit_sink = {
     .append = fit_file_append,
     .overwrite_head = fit_file_overwrite_head,
+    .sync = fit_file_sync,
 };
 
 /**
