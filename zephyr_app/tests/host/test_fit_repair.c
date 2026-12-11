@@ -380,6 +380,113 @@ static void test_a_ride_cut_at_a_sync_keeps_every_point_before_it(void)
     TEST_ASSERT_EQUAL_UINT32(239200U, w.lap_cm[0]);
 }
 
+/**
+ * A ride of `secs` points, 8 m a second, with the point at `odd_at` given the
+ * time and distance of another ride, as the old content of a sector would
+ * have them; the points around it are this ride's.
+ */
+static void ride_with_odd_point(uint32_t secs, uint32_t odd_at, uint32_t odd_t, float odd_dist)
+{
+    TEST_ASSERT_TRUE(fit_session_begin(&s, t0, 0U));
+    for (uint32_t t = 1U; t <= secs; t++) {
+        if (t == odd_at) {
+            point(odd_t, odd_dist, 212.0f, 28.8f, 140U, 85U, 180);
+        } else {
+            point(t, (float)t * 8.0f, 212.0f, 28.8f, 140U, 85U, 180);
+        }
+    }
+}
+
+/** The repair at the last sync keeps the ride up to the point before `odd_at`, and closes it there */
+static void assert_cut_before(uint32_t odd_at)
+{
+    TEST_ASSERT_TRUE(syncs > 0U);
+    TEST_ASSERT_TRUE(sync_len[syncs - 1U] >= point_end[odd_at - 1U]);
+    TEST_ASSERT_EQUAL(FIT_REPAIR_CLOSE, repair(sync_len[syncs - 1U]));
+    TEST_ASSERT_EQUAL_UINT32(point_end[odd_at - 2U], fit_repair_keep(&rep));
+    assert_finished(fixed, fixed_len);
+
+    struct fit_walk w;
+
+    fit_walk(fixed, fixed_len, &w);
+    TEST_ASSERT_EQUAL_UINT(odd_at - 1U, w.records);
+    /* from the first point, 8 m, to the last one of the ride */
+    TEST_ASSERT_EQUAL_UINT32(((odd_at - 1U) * 800U) - 800U,
+                             fit_walk_rd32(fixed, w.session_at + 1U + SES_DIST));
+}
+
+/** The repair at the last sync keeps every point the sync holds */
+static void assert_kept_whole(void)
+{
+    TEST_ASSERT_TRUE(syncs > 0U);
+    TEST_ASSERT_EQUAL(FIT_REPAIR_CLOSE, repair(sync_len[syncs - 1U]));
+    TEST_ASSERT_EQUAL_UINT32(sync_len[syncs - 1U], fit_repair_keep(&rep));
+    assert_finished(fixed, fixed_len);
+
+    struct fit_walk w;
+
+    fit_walk(fixed, fixed_len, &w);
+    TEST_ASSERT_EQUAL_UINT(records_before(sync_len[syncs - 1U]), w.records);
+}
+
+static void test_a_point_whose_distance_goes_down_ends_the_ride(void)
+{
+    /* at 450 s, a point at 100 m: the ride is at 3592 m and never goes back */
+    ride_with_odd_point(700U, 450U, 450U, 100.0f);
+    assert_cut_before(450U);
+}
+
+static void test_a_point_more_than_an_hour_back_ends_the_ride(void)
+{
+    ride_with_odd_point(700U, 450U, 449U - 3601U, 450.0f * 8.0f);
+    assert_cut_before(450U);
+}
+
+static void test_a_point_more_than_a_day_ahead_ends_the_ride(void)
+{
+    ride_with_odd_point(700U, 450U, 449U + 86401U, 450.0f * 8.0f);
+    assert_cut_before(450U);
+}
+
+static void test_a_rider_standing_still_is_kept(void)
+{
+    TEST_ASSERT_TRUE(fit_session_begin(&s, t0, 0U));
+    for (uint32_t t = 1U; t <= 700U; t++) {
+        /* stopped at 1600 m from 200 s on: the same distance, point after point */
+        float dist = (t <= 200U) ? ((float)t * 8.0f) : 1600.0f;
+
+        point(t, dist, 212.0f, 0.0f, 140U, 0U, 0);
+    }
+    assert_kept_whole();
+    TEST_ASSERT_EQUAL_UINT(600U, records_before(fit_repair_keep(&rep)));
+}
+
+static void test_a_clock_that_steps_an_hour_back_is_kept(void)
+{
+    TEST_ASSERT_TRUE(fit_session_begin(&s, t0, 0U));
+    for (uint32_t t = 1U; t <= 800U; t++) {
+        /* from 450 s on, the clock of another source, an hour behind the first */
+        uint32_t when = (t < 450U) ? t : (t - 3600U - 1U);
+
+        point(when, (float)t * 8.0f, 212.0f, 28.8f, 140U, 85U, 180);
+    }
+    assert_kept_whole();
+    TEST_ASSERT_TRUE(records_before(fit_repair_keep(&rep)) > 450U);
+}
+
+static void test_a_stop_of_a_day_is_kept(void)
+{
+    TEST_ASSERT_TRUE(fit_session_begin(&s, t0, 0U));
+    for (uint32_t t = 1U; t <= 800U; t++) {
+        /* a day between the point of 450 s and the next */
+        uint32_t when = (t <= 450U) ? t : (t + 86400U - 1U);
+
+        point(when, (float)t * 8.0f, 212.0f, 28.8f, 140U, 85U, 180);
+    }
+    assert_kept_whole();
+    TEST_ASSERT_TRUE(records_before(fit_repair_keep(&rep)) > 450U);
+}
+
 static void test_a_cut_inside_a_message_keeps_the_whole_ones(void)
 {
     steady(400U, 0U);
@@ -853,6 +960,12 @@ int main(void)
     RUN_TEST(test_a_file_without_a_point_is_deleted);
     RUN_TEST(test_a_ride_cut_at_a_sync_keeps_every_point_before_it);
     RUN_TEST(test_a_cut_inside_a_message_keeps_the_whole_ones);
+    RUN_TEST(test_a_point_whose_distance_goes_down_ends_the_ride);
+    RUN_TEST(test_a_point_more_than_an_hour_back_ends_the_ride);
+    RUN_TEST(test_a_point_more_than_a_day_ahead_ends_the_ride);
+    RUN_TEST(test_a_rider_standing_still_is_kept);
+    RUN_TEST(test_a_clock_that_steps_an_hour_back_is_kept);
+    RUN_TEST(test_a_stop_of_a_day_is_kept);
     RUN_TEST(test_the_totals_are_counted_from_the_points);
     RUN_TEST(test_noise_under_the_dead_band_climbs_nothing);
     RUN_TEST(test_a_lap_in_the_file_starts_the_open_lap);

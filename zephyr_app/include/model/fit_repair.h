@@ -12,7 +12,12 @@
  *
  * The module reads the file as a reader does, from the first byte, and keeps
  * what it can prove: the header, then every whole message, and stops at the
- * first byte that is not one of this device's messages. The verdict:
+ * first byte that is not one of this device's messages, or at the first
+ * message that cannot follow the ones before in one ride: a point whose
+ * distance goes down, or a time more than an hour before the last or a day
+ * after it. A card that loses a write at a power cut can hand back the old
+ * content of a sector, a deleted ride of this device made of the same
+ * messages; until 2026-12-11 it went into the totals. The verdict:
  *
  * | The file | Verdict |
  * |---|---|
@@ -125,6 +130,7 @@ struct fit_repair {
     bool dist_valid;
     float first_dist_m;
     float dist_m;
+    uint32_t dist_raw;      /**< the distance of the last point as the file has it, in cm */
     bool alt_valid;
     float up_ref_m;
     float down_ref_m;

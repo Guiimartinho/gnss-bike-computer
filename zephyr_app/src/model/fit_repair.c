@@ -35,6 +35,10 @@
 
 /** The dead band of the climb in `attitude.c` and of the descent in `activity.c` */
 #define REPAIR_HYST_M       2.0f
+/** The most a clock of the ride steps back: GNSS, phone and PC give the time in turn */
+#define REPAIR_BACK_S       3600U
+/** The most a ride stays silent: a longer gap is no stop of the same ride */
+#define REPAIR_GAP_S        86400U
 
 /* Bits of a record header byte */
 #define HDR_COMPRESSED      0x80U
@@ -238,6 +242,7 @@ static void take_record(struct fit_repair *r, const struct fit_repair_def *d, co
             r->first_dist_m = m;
         }
         r->dist_m = m;
+        r->dist_raw = v;
     }
     if (field(d, data, F_ALTITUDE, &v)) {
         climb(r, ((float)v / 5.0f) - 500.0f);
@@ -270,6 +275,37 @@ static void take_event(struct fit_repair *r, const struct fit_repair_def *d, con
     }
 }
 
+/**
+ * Whether a message can follow the ones kept, in one ride. A card that loses
+ * a write at a power cut can hand back the old content of a sector, and the
+ * old content of a deleted ride of this device is made of the same messages:
+ * it passes every check of the form. It fails these. The distance of a point
+ * is the ride's, which never goes down (`storage_svc.c` writes
+ * `ride_dist_m`, and every ride has a file of its own); the clock steps back
+ * a little when its source changes (`fit_session.c` allows for it), but not
+ * an hour, and a ride does not stop for a day.
+ */
+static bool fits_the_ride(const struct fit_repair *r, const struct fit_repair_def *d,
+                          const uint8_t *data)
+{
+    uint32_t v;
+
+    if (r->timed && field(d, data, F_TIMESTAMP, &v) && (v != 0U)) {
+        if ((v < r->last_time) && ((r->last_time - v) > REPAIR_BACK_S)) {
+            return false;
+        }
+        if ((v > r->last_time) && ((v - r->last_time) > REPAIR_GAP_S)) {
+            return false;
+        }
+    }
+    if ((d->global == MSG_RECORD) && r->dist_valid && field(d, data, F_DISTANCE, &v) &&
+        (v < r->dist_raw)) {
+        return false;
+    }
+
+    return true;
+}
+
 /** A data message went by whole; false if it shows the file is not this device's */
 static bool take_data(struct fit_repair *r, const struct fit_repair_def *d, const uint8_t *data)
 {
@@ -284,6 +320,10 @@ static bool take_data(struct fit_repair *r, const struct fit_repair_def *d, cons
         }
         r->ours = true;
         return true;
+    }
+    if (!fits_the_ride(r, d, data)) {
+        /* not this ride's: what is kept ends before it */
+        return false;
     }
 
     switch (d->global) {
