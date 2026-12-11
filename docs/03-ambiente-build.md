@@ -51,9 +51,10 @@ flowchart LR
 |---|---|---|
 | `NCS_ROOT`, `NCS_VERSION`, `NCS_TOOLCHAIN` | `ncs_env.*` | trocam o SDK (padrão `C:\ncs`, `v3.3.0`, `936afb6332`; o `.sh` descobre o toolchain pelo `toolchains.json`) |
 | `BUILD_DIR` | `build.bat`, `flash.bat`, `fw.sh` | outra pasta de build (padrão `zephyr_app/build`); relativa, vale a partir da pasta atual |
-| `BOARD` | `build.bat`, `flash.bat`, `recover.bat`, `fw.sh` | outro alvo. Os padrões **não são os mesmos**: no `fw.sh` é `nrf54lm20dk/nrf54lm20a/cpuapp` (`tools/fw/fw.sh:33`), nos `.bat` ainda é `nrf52840dk/nrf52840` (`build.bat:27`, `flash.bat:32`, `recover.bat:16`). A placa do projeto é `gnssbike/nrf54lm20a/cpuapp`; o overlay `zephyr_app/boards/<placa>.overlay` entra pelo nome |
+| `BOARD` | `build.bat`, `flash.bat`, `recover.bat`, `fw.sh` | outro alvo. Os padrões **não são os mesmos**: no `fw.sh` é `nrf54lm20dk/nrf54lm20a/cpuapp` (`tools/fw/fw.sh:40`), nos `.bat` ainda é `nrf52840dk/nrf52840` (`build.bat:31`, `flash.bat:32`, `recover.bat:16`). A placa do projeto é `gnssbike/nrf54lm20a/cpuapp`; o overlay `zephyr_app/boards/<placa>.overlay` entra pelo nome |
 | `ANT` | `build.bat`, `fw.sh` | `1` compila com o ANT: o add-on `sdk-ant` em `SDK_ANT_DIR`, `zephyr_app/modules/ant_ncs33_compat` e `zephyr_app/ant.conf`; ao trocar, use `pristine` ou outra `BUILD_DIR` |
 | `SDK_ANT_DIR` | `build.bat`, `fw.sh` | pasta do add-on (padrão `C:\ncs\sdk-ant`) |
+| `MCUBOOT_KEY` | `build.bat`, `fw.sh` | a chave ED25519 que assina a imagem e vai no MCUboot, só nos alvos do nRF54LM20A (padrão `~/.gnssbike/mcuboot-ed25519.pem`, fora do repositório; relativa, vale a partir da pasta atual); sem ela, o build avisa e usa a chave de desenvolvimento do NCS |
 | `FAMILY` | `flash.bat`, `recover.bat`, `fw.sh` | família do `nrfutil`; sem ela, vem da `BOARD` (`nrf54l` para as placas nRF54L, `nrf52` no resto) |
 | `NRF_SERIAL` | `flash.bat`, `recover.bat`, `fw.sh` | escolhe o J-Link pelo número de série |
 | `SERIAL_PORT` | `serial.bat` | porta padrão do console (padrão `COM11`) |
@@ -68,13 +69,15 @@ bash tools/fw/fw.sh build            # incremental
 bash tools/fw/fw.sh build pristine   # do zero
 ```
 
-Ou `build.bat` / `build.bat pristine` no cmd. Por baixo (`tools/fw/fw.sh:97-100`):
+Ou `build.bat` / `build.bat pristine` no cmd. Por baixo (`tools/fw/fw.sh:85-130`):
 
 ```sh
 source tools/fw/ncs_env.sh
 cd zephyr_app
+# a última linha só nos alvos do nRF54LM20A, e só se a chave existir
 python -m west build -p auto -b nrf54lm20dk/nrf54lm20a/cpuapp -d build --sysbuild . \
-  -- -DBOARD_ROOT=<caminho do zephyr_app> -Dmcuboot_BOARD_ROOT=<caminho do zephyr_app>
+  -- -DBOARD_ROOT=<caminho do zephyr_app> -Dmcuboot_BOARD_ROOT=<caminho do zephyr_app> \
+  "-DSB_CONFIG_BOOT_SIGNATURE_KEY_FILE=\"<caminho da chave>\""
 ```
 
 - **Alvo padrão:** `nrf54lm20dk/nrf54lm20a/cpuapp`, com `boards/nrf54lm20dk_nrf54lm20a_cpuapp.overlay` (pinos no conector de expansão do DK) e `boards/nrf54lm20dk_nrf54lm20a_cpuapp.conf` (configurações no ZMS), que o Zephyr aplica pelo nome da placa. Detalhes em [05](05-arquitetura-zephyr.md#devicetree-e-alvos).
@@ -82,6 +85,7 @@ python -m west build -p auto -b nrf54lm20dk/nrf54lm20a/cpuapp -d build --sysbuil
 - **nRF52840 DK:** `BOARD=nrf52840dk/nrf52840 bash tools/fw/fw.sh build` ainda compila, com os pinos da myStravaB em `zephyr_app/boards/nrf52840dk_nrf52840.overlay`, mas o alvo **saiu de uso**. Nos `.bat` ele continua sendo o padrão, então ali o alvo do projeto pede `set BOARD=nrf54lm20dk/nrf54lm20a/cpuapp`.
 - **Tela Sharp:** a placa do projeto aceita a JDI LPM027M128C (o padrão) ou a Sharp LS027B7DH01A, nua ou como o módulo Azumo 11103-06, no mesmo conector ([hardware_gnssbike/11](../hardware_gnssbike/11-revisao-do-esquematico.md#as-duas-telas-na-mesma-placa)). Para a Sharp: `TELA=sharp BOARD=gnssbike/nrf54lm20a/cpuapp BUILD_DIR=zephyr_app/build_custom bash tools/fw/fw.sh build pristine`, que acrescenta o overlay `zephyr_app/boards/gnssbike_sharp.overlay` (o driver da Sharp e o `power-gpios` que liga o boost de 5 V); na placa, o `JP401` vai para o lado do `5V0`. Com o firmware da JDI o boost nunca liga, e um `JP401` esquecido em 5 V dá 0 V na tela.
 - **ANT:** `ANT=1 bash tools/fw/fw.sh build pristine` (ou `set ANT=1` antes do `build.bat`). Precisa do add-on em `C:\ncs\sdk-ant` ([07](07-radio-ant-ble.md#ant-no-ncs-v330)); mostra um aviso esperado a mais, `Deprecated symbol SOC_SERIES_NRF54LX is enabled` (ou `SOC_SERIES_NRF52X`).
+- **Chave do MCUboot:** nos alvos com o nRF54LM20A, o `fw.sh` e o `build.bat` assinam a imagem e montam o MCUboot com a chave ED25519 do projeto, que mora fora do repositório: `~/.gnssbike/mcuboot-ed25519.pem` (`%USERPROFILE%\.gnssbike\` no `cmd`) ou onde `MCUBOOT_KEY` disser; o `.gitignore` recusa qualquer `*.pem`. Sem ela, o build avisa e usa a chave de desenvolvimento do NCS, e o CMake mostra um terceiro aviso, `Using default MCUboot signing key file`. Cópia de segurança e PC novo: [07](07-radio-ant-ble.md#atualização-por-ble-dfu).
 - **Sysbuild** é o fluxo padrão do NCS. O `zephyr_app/sysbuild.conf` desliga o Partition Manager (`SB_CONFIG_PARTITION_MANAGER=n`), depreciado no NCS 3.3; o layout vem do devicetree. O MCUboot entra só nos alvos com o nRF54LM20A (`zephyr_app/Kconfig.sysbuild`): no nRF52840 não cabem dois slots.
 - **Saída:** `zephyr_app/build/zephyr_app/zephyr/zephyr.hex` (e `.elf`, `.map`, `.config`, `zephyr.dts`). Nos alvos com o nRF54LM20A o sysbuild gera também `mcuboot/zephyr/zephyr.hex`, a imagem assinada `zephyr_app/zephyr/zephyr.signed.hex` e o `dfu_application.zip` da atualização por BLE. Não há `merged.hex` em nenhum alvo.
 

@@ -51,7 +51,7 @@ Referência completa: `docs/02-hardware.md`. Fonte de verdade da pinagem: `hardw
 - Ao portar para o nRF54L: UARTE, SPIM e TWIM têm outras instâncias (`uart20`, `uart21`, `spi00`, `i2c22`...), o tempo vem do GRTC, a NVM é RRAM (settings no ZMS, não no NVS), o WDT é `wdt30`/`wdt31`, a causa do reset fica no periférico RESET e não há QSPI.
 - A board segue o modelo de hardware v2 do Zephyr, sem nós que não existem nela. O console é o `uart20` (TX P1.00, RX P1.31, 115200), levado a dois pads de teste: não há conector na caixa e o ciclista nunca o vê (`gnssbike_nrf54lm20a_cpuapp.dts:44-46,216-222`).
 - O armazenamento é flash NOR MX25R6435F no `spi00`, exposta por `zephyr,flash-disk` com `disk-name = "SD"` e montada em `/SD:` — **não há cartão**, e o nome `/SD:` ficou para o firmware e o PC não terem de aprender outro (`boards/gnssbike_nrf54lm20a_cpuapp.overlay`).
-- A placa vem do `-b` e o overlay de cada alvo tem o nome automático (`boards/<placa>.overlay`, com `/` trocado por `_`). Como a board mora fora da árvore do Zephyr, o `tools/fw/fw.sh:95-100` passa `-DBOARD_ROOT` e `-Dmcuboot_BOARD_ROOT` apontando para `zephyr_app`: é isso que a faz ser achada, inclusive pela imagem do MCUboot, que o sysbuild constrói à parte.
+- A placa vem do `-b` e o overlay de cada alvo tem o nome automático (`boards/<placa>.overlay`, com `/` trocado por `_`). Como a board mora fora da árvore do Zephyr, o `tools/fw/fw.sh:124-130` passa `-DBOARD_ROOT` e `-Dmcuboot_BOARD_ROOT` apontando para `zephyr_app`: é isso que a faz ser achada, inclusive pela imagem do MCUboot, que o sysbuild constrói à parte.
 - O MCU precisa estar na lista do `sdk-ant` (ANT+ é obrigatório).
 
 ## Cuidados com a placa real

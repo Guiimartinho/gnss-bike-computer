@@ -20,6 +20,9 @@
 # LS027B7DH01A (ou o módulo Azumo 11103-06) no lugar da JDI, pelo overlay
 # zephyr_app/boards/gnssbike_sharp.overlay; na placa, o JP401 vai para o
 # lado do 5V0. Ao trocar TELA, use pristine.
+# MCUBOOT_KEY: a chave ED25519 do projeto, que assina a imagem e vai no
+# MCUboot (padrão: ~/.gnssbike/mcuboot-ed25519.pem, fora do repositório, que
+# é público). Sem ela, o build usa a chave de desenvolvimento do NCS e avisa.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -41,6 +44,7 @@ case "$BOARD" in
 esac
 FAMILY="${FAMILY:-$DEFAULT_FAMILY}"
 SDK_ANT_DIR="${SDK_ANT_DIR:-$NCS_ROOT/sdk-ant}"
+MCUBOOT_KEY="${MCUBOOT_KEY:-$HOME/.gnssbike/mcuboot-ed25519.pem}"
 
 select_probe() {
     if [ -n "${NRF_SERIAL:-}" ]; then
@@ -103,6 +107,21 @@ case "$cmd" in
             esac
             extra+=(-Dzephyr_app_EXTRA_DTC_OVERLAY_FILE=boards/gnssbike_sharp.overlay)
         fi
+        # Só as placas com MCUboot, as do nRF54LM20A (zephyr_app/Kconfig.sysbuild),
+        # recebem a chave: nas outras, o Kconfig avisaria de um símbolo sem uso.
+        # As aspas fazem parte do valor, que o Kconfig lê como texto.
+        case "$BOARD" in
+            nrf54lm20dk*|gnssbike*)
+                if [ -f "$MCUBOOT_KEY" ]; then
+                    # -a: o símbolo pede caminho absoluto (zephyr/share/sysbuild/
+                    # images/bootloader/Kconfig); um relativo vale a partir da
+                    # pasta de quem chamou, como o BUILD_DIR.
+                    extra+=("-DSB_CONFIG_BOOT_SIGNATURE_KEY_FILE=\"$(cygpath -am "$MCUBOOT_KEY")\"")
+                else
+                    echo "fw.sh: sem a chave do projeto em $MCUBOOT_KEY: o MCUboot e a imagem saem com a chave de desenvolvimento do NCS, que é pública" >&2
+                fi
+                ;;
+        esac
         # A placa própria (gnssbike) mora em zephyr_app/boards/gnss/gnssbike;
         # o BOARD_ROOT é a pasta que contém "boards", e precisa chegar também
         # à imagem do MCUboot, que o sysbuild constrói à parte.

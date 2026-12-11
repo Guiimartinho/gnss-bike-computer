@@ -13,7 +13,7 @@ Tudo parte da raiz do repositório. O firmware ativo é o `zephyr_app/`; o `lega
 |---|---|
 | SDK | nRF Connect SDK v3.3.0 em `C:\ncs\v3.3.0` (Zephyr 4.3.99) |
 | Toolchain | `C:\ncs\toolchains\936afb6332` (Zephyr SDK 0.17.0, GCC 12.2.0, CMake 4.2.1, west 1.5.0, Python 3.12.4) |
-| Alvo padrão | `nrf54lm20dk/nrf54lm20a/cpuapp` (`tools/fw/fw.sh:33`), com `zephyr_app/boards/nrf54lm20dk_nrf54lm20a_cpuapp.overlay` e `.conf` |
+| Alvo padrão | `nrf54lm20dk/nrf54lm20a/cpuapp` (`tools/fw/fw.sh:40`), com `zephyr_app/boards/nrf54lm20dk_nrf54lm20a_cpuapp.overlay` e `.conf` |
 | Placa do projeto | `BOARD=gnssbike/nrf54lm20a/cpuapp`, em `zephyr_app/boards/gnss/gnssbike/` mais `boards/gnssbike_nrf54lm20a_cpuapp.overlay` e `.conf`; use outra `BUILD_DIR` (`zephyr_app/build_custom`). **Existe como alvo que compila: não há placa física nem esquemático** |
 | Alvo antigo | `BOARD=nrf52840dk/nrf52840` com os pinos da myStravaB (`zephyr_app/boards/nrf52840dk_nrf52840.overlay`) ainda compila, mas não é mais usado (`tools/fw/fw.sh:11-12`) |
 | Gravação | `nrfutil device` 2.17.5 do toolchain, pelo J-Link OB do DK |
@@ -36,7 +36,7 @@ O `tools/fw/ncs_env.sh` (Git Bash) e o `tools/fw/ncs_env.bat` (cmd) montam o amb
 | Memória e maiores símbolos | `bash tools/fw/fw.sh size` | — |
 | Console serial | — | `serial.bat COMx` (115200) |
 
-Variáveis úteis: `BUILD_DIR` (outra pasta de build), `BOARD` (outro alvo; a família do `nrfutil` vem dela, ou de `FAMILY`), `ANT=1` (build com o add-on `sdk-ant`; troque só com `pristine`), `NRF_SERIAL` (escolhe o J-Link quando há mais de um), `NOPAUSE=1` (os `.bat` não esperam tecla).
+Variáveis úteis: `BUILD_DIR` (outra pasta de build), `BOARD` (outro alvo; a família do `nrfutil` vem dela, ou de `FAMILY`), `ANT=1` (build com o add-on `sdk-ant`; troque só com `pristine`), `MCUBOOT_KEY` (a chave do MCUboot, fora do repositório; padrão `~/.gnssbike/mcuboot-ed25519.pem`), `NRF_SERIAL` (escolhe o J-Link quando há mais de um), `NOPAUSE=1` (os `.bat` não esperam tecla).
 
 ## Como o build funciona
 
@@ -53,9 +53,9 @@ flowchart LR
 
 - **Sysbuild** é o fluxo padrão do NCS; `--no-sysbuild` ainda funciona para imagem única, mas está depreciado.
 - **Partition Manager desligado** em `zephyr_app/sysbuild.conf`: ele está depreciado no NCS 3.3. O layout vem do devicetree. Nos alvos nRF54LM20A ele sai de `nrf54lm20a_cpuapp_partition.dtsi` do Zephyr (que inclui `nrf54lm20_a_b_cpuapp_partition.dtsi`): MCUboot com 64 KB em `0x0`, `slot0` e `slot1` com 920 KB cada (`0x10000` e `0xF6000`) e `storage_partition` de 36 KB em `0x1DC000`. No nRF52840 o layout é o antigo, com a aplicação em `0x0` e 32 KB de `storage_partition` em `0xF8000`.
-- A placa vem do `-b`: `BOARD` no `fw.sh` tem o padrão `nrf54lm20dk/nrf54lm20a/cpuapp` (`fw.sh:33`); o `build.bat:27` ainda tem `nrf52840dk/nrf52840`. O Zephyr aplica sozinho o `boards/<placa>.overlay` com o nome dela (`/` vira `_`), por exemplo `boards/nrf54lm20dk_nrf54lm20a_cpuapp.overlay`.
-- A placa do projeto mora fora da árvore do Zephyr, e é o `-DBOARD_ROOT` que a faz ser achada: o `fw.sh:95-100` passa `-DBOARD_ROOT` e `-Dmcuboot_BOARD_ROOT` apontando para `zephyr_app`, porque a imagem do MCUboot é construída à parte pelo sysbuild.
-- O MCUboot entra nos alvos com o nRF54LM20A (`zephyr_app/Kconfig.sysbuild`), não no nRF52840. O firmware do app sai em `build/zephyr_app/zephyr/zephyr.hex` e `zephyr.signed.hex`; o `fw.sh` grava o `merged.hex` quando existe e, senão, o `zephyr.hex`.
+- A placa vem do `-b`: `BOARD` no `fw.sh` tem o padrão `nrf54lm20dk/nrf54lm20a/cpuapp` (`fw.sh:40`); o `build.bat:31` ainda tem `nrf52840dk/nrf52840`. O Zephyr aplica sozinho o `boards/<placa>.overlay` com o nome dela (`/` vira `_`), por exemplo `boards/nrf54lm20dk_nrf54lm20a_cpuapp.overlay`.
+- A placa do projeto mora fora da árvore do Zephyr, e é o `-DBOARD_ROOT` que a faz ser achada: o `fw.sh:124-130` passa `-DBOARD_ROOT` e `-Dmcuboot_BOARD_ROOT` apontando para `zephyr_app`, porque a imagem do MCUboot é construída à parte pelo sysbuild.
+- O MCUboot entra nos alvos com o nRF54LM20A (`zephyr_app/Kconfig.sysbuild`), não no nRF52840. A chave que assina a imagem e vai no MCUboot é a do projeto, fora do repositório (`MCUBOOT_KEY`, padrão `~/.gnssbike/mcuboot-ed25519.pem`), e o `fw.sh` e o `build.bat` a passam só a esses alvos; nunca a mostre, nunca a copie para o projeto e nunca gere outra no lugar dela. O firmware do app sai em `build/zephyr_app/zephyr/zephyr.hex` e `zephyr.signed.hex`; o `fw.sh` grava o `merged.hex` quando existe e, senão, o `zephyr.hex`.
 
 ## Conferir o resultado
 

@@ -425,6 +425,10 @@ Revisão completa de 2026-09-18: análise do legacy e do port, migração para o
 
 - **O AEM10900 saiu do firmware**: o driver próprio (`modules/gnss_drivers/drivers/charger/`), o binding `e-peas,aem10900` com o prefixo da e-peas, os cabeçalhos, o `test_aem10900` (7 casos) e o nó do overlay do DK. A placa o trocou pelo ADP5091 em 2026-09-24, e a placa de avaliação dele já tinha saído da lista de compras: nenhum hardware do projeto o tem. Sem o `CONFIG_CHARGER` no DK, o CMake dá três avisos esperados, não quatro, e o DK fica com 2048 B a menos de flash. Saiu também o `settings.solar_limit_mv` do modelo da interface, que nenhuma tela lia.
 
+### Segurança
+
+- **A imagem sai assinada com a chave do projeto, e não mais com a de desenvolvimento do MCUboot** ([07](docs/07-radio-ant-ble.md#atualização-por-ble-dfu)). A de desenvolvimento é pública: com ela, qualquer um ao alcance do Bluetooth poderia gravar firmware no aparelho. Agora o `fw.sh` e o `build.bat` passam a chave ED25519 do projeto como `SB_CONFIG_BOOT_SIGNATURE_KEY_FILE`, só aos alvos com MCUboot (os do nRF54LM20A). A chave mora fora do repositório, em `~/.gnssbike/mcuboot-ed25519.pem` ou onde `MCUBOOT_KEY` disser (um caminho relativo vale a partir da pasta atual), e o `.gitignore` recusa qualquer `*.pem`; sem ela, o build avisa e volta à de desenvolvimento. Nos builds do DK e da placa, a imagem valida com a chave do projeto e não com a de desenvolvimento, o MCUboot leva a parte pública da chave do projeto e nenhuma cópia da outra, e os avisos do CMake caem de três para dois. Não testado na placa.
+
 ### Testado
 
 - O falso das configurações do `test_attitude` devolvia o peso como 79, e a configuração guarda hectogramas: o módulo via 7,9 kg. Nenhum caso dependia dele até a potência do ponto do PC; agora devolve 790.

@@ -2,11 +2,17 @@
 #
 # MCUboot goes in on the boards with room for two images, which are the
 # ones carrying the nRF54LM20A: the board of the project (`gnssbike`) and
-# the nRF54LM20 DK it is developed on. The
-# (zephyr/dts/vendor/nordic/nrf54lm20_a_b_cpuapp_partition.dtsi) against the
-# ~520 KB of this firmware, while the nRF52840 leaves 481 KB per slot
-# (nrf52840_partition.dtsi) against 479 KB plus the header, the trailer and
-# the SMP transport: no update would ever fit there.
+# the nRF54LM20 DK it is developed on. Their slot holds 920 KB
+# (zephyr/dts/vendor/nordic/nrf54lm20_a_b_cpuapp_partition.dtsi), and this
+# firmware took 631 KB of it on 2026-12-10. The slot of the nRF52840 holds
+# 472 KB (nrf52840_partition.dtsi), less than the 562 KB the firmware took
+# there on the same day, before the header, the trailer and the SMP
+# transport: no update would ever fit there.
+#
+# The application image is signed with the project's ED25519 key, whose
+# public half goes into MCUboot. The key lives out of this public
+# repository: tools/fw/fw.sh and build.bat pass it as
+# SB_CONFIG_BOOT_SIGNATURE_KEY_FILE (MCUBOOT_KEY, docs/07).
 #
 # The default below comes before the source line on purpose: in a choice the
 # first default that applies wins, and the one of Zephyr (BOOTLOADER_NONE)

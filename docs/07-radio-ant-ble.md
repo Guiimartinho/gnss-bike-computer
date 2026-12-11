@@ -270,10 +270,10 @@ sequenceDiagram
 | Setores por imagem | 256 fixos (a RRAM apaga em 4096 B; 920 KB dão 230 setores) | `zephyr_app/sysbuild/mcuboot.conf` |
 | Transporte | SMP sobre BLE com remontagem, MTU de 498 B e buffer de 2475 B, como o exemplo `smp_svr` | `boards/nrf54lm20dk_nrf54lm20a_cpuapp.conf` |
 | Confirmação | `boot_write_img_confirmed()` quando os serviços sobem: imagem que não inicia volta sozinha no reset seguinte | `src/rf/dfu.c` |
-| Assinatura | **ainda a chave de desenvolvimento do MCUboot** (decisão do dono em 2026-09-20: sem chave por enquanto) | ver o aviso abaixo |
+| Assinatura | ED25519 com a **chave do projeto**, desde 2026-12-10: fora deste repositório, em `~/.gnssbike/mcuboot-ed25519.pem` ou onde `MCUBOOT_KEY` disser, passada como `SB_CONFIG_BOOT_SIGNATURE_KEY_FILE` só aos alvos com MCUboot | `tools/fw/fw.sh`, `build.bat`; ver o aviso abaixo |
 
-> [!WARNING]
-> A imagem é assinada com a **chave de desenvolvimento pública do MCUboot**, que está no repositório do bootloader e é conhecida por qualquer pessoa. Enquanto for assim, qualquer um com acesso ao Bluetooth do aparelho pode gravar firmware nele. Antes de sair da bancada: gerar uma chave ED25519 própria (o padrão do nRF54L), guardá-la **fora** deste repositório (que é público) e apontá-la com `SB_CONFIG_BOOT_SIGNATURE_KEY_FILE`.
+> [!IMPORTANT]
+> A chave do projeto fica só no PC do dono, fora deste repositório, que é público. O MCUboot leva a parte pública dela e só aceita imagem assinada com ela. **Guarde uma cópia de segurança fora do PC:** sem a chave, nenhuma atualização por BLE entra mais, e o aparelho só volta a aceitar imagem nova com o MCUboot gravado de novo pelo J-Link, já com uma chave nova. Num PC novo, copie a mesma chave para `~/.gnssbike/`: gerar outra dá no mesmo que perder a antiga. Sem a chave no caminho, o build avisa e usa a chave de desenvolvimento do NCS, que é pública: um MCUboot montado assim aceita firmware de qualquer um ao alcance do Bluetooth, e uma imagem assinada assim não entra num aparelho com o MCUboot do projeto.
 
 **Regras do aparelho durante a atualização** (`src/model/dfu_state.c`, testadas em `test_dfu_state`):
 
