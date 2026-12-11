@@ -369,7 +369,7 @@ static void fit_point(const struct app_log_point *p)
         .lat_semi = fit_semicircles(p->loc.lat),
         .lon_semi = fit_semicircles(p->loc.lon),
         .alt_m = p->filt_alt,
-        .dist_m = p->dist_m,
+        .dist_m = p->ride_dist_m,       /* the ride's, which a crash restore does not move */
         .speed_kmh = p->loc.speed,
         .power_w = p->power_w,
         .hr_bpm = p->hr_bpm,

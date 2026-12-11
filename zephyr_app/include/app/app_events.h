@@ -386,10 +386,10 @@ struct app_signal_msg {
     uint8_t sig;                /**< enum app_signal */
 };
 
-/** Channel log_point: one model snapshot for the activity log, per epoch */
 /**
  * Channel log_point: one point per epoch, with the nineteen fields the
- * legacy writes in `@DDMMYY.txt` (`legacy/source/sd/sd_functions.cpp:605-644`).
+ * legacy writes in `@DDMMYY.txt` (`legacy/source/sd/sd_functions.cpp:605-644`),
+ * and the distance of the ride for the FIT.
  */
 struct app_log_point {
     loc_data_t loc;
@@ -407,8 +407,9 @@ struct app_log_point {
     float rough[3];             /**< roughness of the accelerometer, legacy counts */
     float b_rough;              /**< roughness of the barometer, Pa */
     int8_t slope_pct;
-    float dist_m;
+    float dist_m;               /**< of the model: the day, with a ride a crash brought back */
     float climb_m;
+    float ride_dist_m;          /**< of this ride (`model/activity.h`), what the FIT records */
 };
 
 /**

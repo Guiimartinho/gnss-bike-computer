@@ -157,6 +157,7 @@ O legacy não tem nada disso: grava do momento em que liga até desligar, sem in
 | Volta | não existe | por distância (`CONFIG_GNSS_AUTOLAP_M`, 5 km de fábrica) e pela tecla esquerda longa |
 | Descida | não existe | acumulada da altitude filtrada, com a mesma banda morta de 2 m da subida de `attitude.c`, para que as duas concordem sobre o que é ruído |
 | Energia | não existe | os watt-segundos em quilojoules: para um ciclista o número de kJ de trabalho é o de kcal de comida, dentro de um por cento |
+| Distância e subida do passeio | `att.dist` e `att.climb`, do boot ao desligamento | o que a distância e a subida do modelo crescem desde a primeira amostra do passeio: começam em zero, e o que um crash devolve ao modelo não entra ([FDIR](#recuperação-de-falha-fdir)) |
 
 Os dois limiares são separados de propósito. Os 7 km/h dizem se o ciclista está pedalando para valer, e uma subida a 6 km/h ainda é pedalar; a pausa só precisa distinguir bicicleta parada de bicicleta andando. Os três segundos de espera antes de parar o cronômetro contam como tempo em movimento, porque foram pedalados até onde o aparelho sabia.
 
@@ -336,6 +337,7 @@ Não testado com PC: o `LNS.js` depende do tráfego do Zwift, criptografado desd
 | Restaurar | ao inicializar a referência do nível do mar (depois de 15 pontos), se o CRC bate **e** a data é a mesma | igual |
 | Uma vez | zera o CRC depois de restaurar | zera o bloco e marca 0xFF no CRC (o CRC-8 de um bloco de zeros é zero) |
 | Avisar | notificação "FDIR / Attitude restored" | `app_notify("FDIR", "Atitude restaurada", ...)` pelo serviço do modelo |
+| O passeio novo | não existe: o log de texto do dia segue com os números restaurados | a tela e o log de texto seguem como no legacy; o passeio que começou no boot, com as voltas, o FIT, o treino e os alertas, não conta o que volta: no aviso do FDIR, o serviço do modelo chama `activity_rebase()` e a atividade passa a contar a partir da distância e da subida restauradas (`src/svc/model/model_svc.c`, `on_fix()`). O arquivo do passeio cortado foi fechado na montagem ([09](09-armazenamento-usb.md#arquivo-da-atividade-em-fit)). Até 2026-12-11 o salto entrava: um passeio retomado aos 25 km fechava uma volta automática de 25 km num segundo, e os pontos do FIT pulavam 25 km |
 | Causa do reset | não lê: nada em `legacy/` nem em `libraries/` toca o `RESETREAS` | `hwinfo` lido uma vez no boot, pelo `main()`, e guardado: a leitura limpa o registrador. Até 2026-12-10 o `attitude_init()` lia de novo, guardava um power-on no lugar da causa verdadeira e contava o boot duas vezes |
 
 ## Bateria

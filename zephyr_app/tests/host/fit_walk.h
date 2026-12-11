@@ -7,7 +7,8 @@
  * checks that every data message comes after its definition, that no header
  * asks for anything the encoder never writes, and that the walk ends right
  * on the file CRC. It also keeps the total_distance of each lap, in
- * centimetres, so a test can tell one lap from another.
+ * centimetres, so a test can tell one lap from another, and the distance of
+ * the records: the first, the last and the largest step between two.
  */
 
 #ifndef FIT_WALK_H_
@@ -28,6 +29,9 @@ struct fit_walk {
     unsigned int laps;
     unsigned int sessions;
     uint32_t lap_cm[FIT_WALK_LAPS_MAX];     /**< total_distance of each lap */
+    uint32_t record_cm_first;               /**< distance of the first record */
+    uint32_t record_cm_last;                /**< and of the last one */
+    uint32_t record_cm_step;                /**< the largest step from one record to the next */
     size_t session_at;                      /**< offset of the session, 0 if none */
 };
 
@@ -72,9 +76,20 @@ static inline void fit_walk(const uint8_t *file, size_t len, struct fit_walk *w)
         case 1U:
             w->events++;
             break;
-        case 2U:
+        case 2U: {
+            /* timestamp 4, position_lat 4, position_long 4, altitude 2,
+             * heart_rate 1, cadence 1, distance */
+            uint32_t cm = fit_walk_rd32(file, at + 1U + 16U);
+
+            if (w->records == 0U) {
+                w->record_cm_first = cm;
+            } else if ((cm > w->record_cm_last) && ((cm - w->record_cm_last) > w->record_cm_step)) {
+                w->record_cm_step = cm - w->record_cm_last;
+            }
+            w->record_cm_last = cm;
             w->records++;
             break;
+        }
         case 3U:
             /* message_index 2, timestamp 4, start 4, elapsed 4, timer 4, distance */
             if (w->laps < FIT_WALK_LAPS_MAX) {

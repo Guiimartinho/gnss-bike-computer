@@ -570,7 +570,7 @@ O que o legacy usa e o que o `sdk-ant` oferece estão em [07](07-radio-ant-ble.m
 ## Falhas
 
 - **Watchdog:** um canal de 4 s por thread no `task_wdt`, com o WDT do nRF por trás ([05](05-arquitetura-zephyr.md#watchdog)).
-- **FDIR:** o estado salvo da atividade volta depois de um reset, como o `crash_recovery` do port e o FDIR do legacy ([06](06-algoritmos.md#distância-acumulada-e-log)).
+- **FDIR:** depois de um reset, a distância, a subida, os segundos ativos e o recorde do passeio voltam à tela, como no FDIR do legacy ([06](06-algoritmos.md#recuperação-de-falha-fdir)); o passeio novo, com as voltas e o FIT, conta só dali em diante, e o arquivo do passeio cortado é fechado na montagem ([09](09-armazenamento-usb.md#arquivo-da-atividade-em-fit)).
 - **Queda de tensão:** o comparador de falha de energia (POF) do nPM1300 avisa quando o VSYS cai; o firmware usa o aviso para gravar o lote pendente.
 - **Falha anterior:** a causa do reset e o registro de falha aparecem numa notificação na partida, como no legacy ([04](04-arquitetura-legacy.md#boot)).
 
