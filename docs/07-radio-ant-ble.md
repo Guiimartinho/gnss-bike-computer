@@ -117,6 +117,7 @@ Sem autenticação: qualquer periférico chamado "stravaAP" pode formatar a mem�
 - `CONFIG_BT_MAX_CONN=4` dá 1 conexão periférica e 3 centrais no SoftDevice Controller: exatamente o que o código tenta (1 celular, HRS, CSC, FTMS), sem folga.
 - APIs conferidas no Zephyr 4.3: `bt_le_scan_start` (o `timeout = 30` vale 300 ms, não 30 s), `BT_LE_ADV_OPT_CONN` (o advertising para ao conectar), `BT_CONN_CB_DEFINE` sem `recycled`.
 - `CONFIG_BT_SMP` e `CONFIG_BT_BONDABLE` estão ligados desde 2026-09-22 (`prj.conf:204-205`), para o ANCS do iPhone, mas nenhum servidor pede enlace cifrado: o NUS e o LNS servem quem conectar, e o endereço é fixo.
+- Do lado central, um sensor que responde a uma requisição GATT com erro de autenticação ou de cifra é pareado pelo próprio stack (`CONFIG_BT_ATT_RETRY_ON_SEC_ERR`, ligado no `.config`) e fica enlaçado (`CONFIG_BT_BONDABLE`), e a inscrição de um par enlaçado sobrevive ao link. Os clientes se inscrevem de novo a cada link com os mesmos parâmetros, e até 2026-12-11 o `bt_gatt_subscribe()` voltava `-EALREADY` (NCS v3.3.0 `gatt.c:5536-5542`) depois de o cliente sobrescrever a inscrição viva. Agora todas as inscrições dos clientes levam `BT_GATT_SUBSCRIBE_FLAG_VOLATILE`: o stack as solta com o link, e cada link faz a sua. Não testado com sensor.
 - Nada disso foi testado com sensor nenhum, nem com celular: é build verificado e teste de host.
 
 > [!WARNING]
