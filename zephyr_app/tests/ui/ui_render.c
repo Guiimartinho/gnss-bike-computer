@@ -391,6 +391,22 @@ static void render_theme(ui_theme_t theme)
     ui_update(&m, tick_ms);
     expect_screen(UI_SCREEN_CRS1, "fix back");
 
+    /*
+     * The receiver still searching while the phone gives the position: the
+     * age of any source decides, as `getLastUpdateAge()` in the legacy, and
+     * the page gives way only past 6 s
+     */
+    ui_sample_searching(&m);
+    m.status.pos_age_ms = 6000U;
+    ui_update(&m, tick_ms);
+    expect_screen(UI_SCREEN_CRS1, "the phone gives the position");
+    m.status.pos_age_ms = 6001U;
+    ui_update(&m, tick_ms);
+    expect_screen(UI_SCREEN_GPS, "no source for more than 6 s");
+    ui_sample_ride(&m);
+    ui_update(&m, tick_ms);
+    expect_screen(UI_SCREEN_CRS1, "a position again");
+
     /* PRC with and without a route */
     ui_set_mode(UI_MODE_PRC);
     ui_update(&m, tick_ms);

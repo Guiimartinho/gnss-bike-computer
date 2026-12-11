@@ -297,6 +297,7 @@ void ui_sample_searching(ui_model_t *m)
 {
     m->status.gnss = UI_GNSS_SEARCH;
     m->status.recording = false;
+    m->status.pos_age_ms = 8000U;   /* no source for 8 s */
     m->gnss.mode = UI_GNSS_MODE_FULL;
     m->gnss.fix3d = false;
     m->gnss.nsat = 8U;

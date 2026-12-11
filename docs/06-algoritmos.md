@@ -254,9 +254,21 @@ O boot não calibra sozinho porque o começo em 0 do legacy erra: um eixo que fi
 
 ## Fontes de posição
 
-Legacy (`legacy/source/model/Locator.cpp:111-134`): a simulada (`$LOC`) vence e bloqueia as outras por 2 s; o GPS vence e bloqueia por 1,5 s; o LNS (celular via BLE) só é aceito sem fix no pino FIX. Depois de 5 posições LNS seguidas, envia host aiding (`$PMTK741`) ao GPS.
+Legacy (`legacy/source/model/Locator.cpp:111-134`): a simulada (`$LOC`) vence e bloqueia as outras por 2 s; o GPS vence e bloqueia por 1,5 s; o LNS (celular via BLE) só é aceito sem fix no pino FIX (`legacy/source/sensors/GPSMGMT.cpp`, `isFix()`). Só uma posição válida do GPS conta: uma época sem fix não renova o `gps_loc` (`Locator.cpp:320-339`). Depois de 5 posições LNS seguidas, envia host aiding (`$PMTK741`) ao GPS.
 
-O port tem o árbitro em `src/model/loc_arbiter.c`, e ele **é chamado**: o serviço do modelo alimenta a fonte e escolhe a cada época (`src/svc/model/model_svc.c:516-518`, com `loc_arbiter_init()` no começo do passeio, `:1175`). O `loc_source.c` que este documento citava foi apagado em 2026-09-21, junto com o `locator.c` ([05](05-arquitetura-zephyr.md#módulos)). A fonte do celular já chega ao árbitro: `src/rf/ble_lns_client.c` recebe a notificação do LNS e `src/model/lns_parse.c` a interpreta. Não testado com celular nenhum.
+O port tem o árbitro em `src/model/loc_arbiter.c`, e ele **é chamado**: o serviço do modelo alimenta a fonte e escolhe a cada época (`on_fix()` em `src/svc/model/model_svc.c`, com `loc_arbiter_init()` na partida e em cada pedal novo). O `loc_source.c` que este documento citava foi apagado em 2026-09-21, junto com o `locator.c` ([05](05-arquitetura-zephyr.md#módulos)). A fonte do celular chega ao árbitro: `src/rf/ble_lns_client.c` recebe a notificação do LNS e `src/model/lns_parse.c` a interpreta. Não testado com celular nenhum.
+
+Até 2026-12-10 o port alimentava o árbitro com toda época do receptor, com ou sem fix, e passava como fix do receptor o da última posição tomada. Com o receptor ligado e procurando, cada época bloqueava o celular por 1,5 s, e o celular nunca entrava; com o receptor calado, a primeira posição do celular entrava e, como ela tem fix, recusava as seguintes. Corrigido como o legacy:
+
+| O quê | Legacy | Port |
+|---|---|---|
+| Época do receptor | só a posição válida renova o `gps_loc` (`Locator.cpp:320-339`) | `loc_arbiter_receiver()`: só a época com fix entra como posição |
+| Fix do receptor | o pino FIX (`GPSMGMT.cpp`, `isFix()`) | a última época do receptor, por até 6 s (`LOC_ARB_RX_FIX_MS`, `loc_arbiter_rx_fix()`) |
+| Estado na barra e na tela do GNSS | o do receptor (`Locator::displayGPS2()`, `Locator.cpp:409-427`) | o da última época do receptor, ou do PC no Zwift; a posição do celular não entra ali |
+| Troca para a tela do GNSS | `getLastUpdateAge()` passa de 6 s: a posição mais nova das três fontes, mesmo a recusada (`Locator.cpp:157-163`, `legacy/source/vue/VueCRS.cpp:28`, `VuePRC.cpp:33-34`) | `loc_arbiter_last_age()` passa de 6 s (`src/ui/ui_core.c`); antes, a tela trocava na primeira época sem fix |
+| Posição no mapa e gravação | a da fonte escolhida | a última posição tomada, de qualquer fonte, enquanto tem até 6 s; antes, o mapa perdia o ciclista na primeira época sem fix |
+
+**Diferença registrada:** a placa não tem o pino FIX. A última época do receptor faz o papel dele por 6 s, a mesma janela em que a barra de status mostra o fix: um receptor que se cala com fix recusa o celular por 6 s, e não até a máquina de energia agir (10 s para mandar a configuração de novo, 30 s para o RESET_N).
 
 ### A posição do PC no Zwift
 

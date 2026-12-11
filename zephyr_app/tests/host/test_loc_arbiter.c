@@ -11,6 +11,12 @@
  *   two frames of a simulated ride the receiver cannot slip a position in
  *   and make the bike jump;
  * - the phone is refused while the receiver has a fix, however old.
+ *
+ * The receiver's half comes from `Locator::tasks()` (`Locator.cpp:320-339`):
+ * only an epoch with a valid location is a position, so a receiver still
+ * searching lets the phone in, and its last epoch stands for the FIX pin
+ * for LOC_ARB_RX_FIX_MS. The age that turns the ride screens into the GNSS
+ * screen is `Locator::getLastUpdateAge()` (`Locator.cpp:157-163`).
  */
 
 #include "unity.h"
@@ -175,6 +181,98 @@ static void test_the_clock_wrapping_does_not_unblock_a_source(void)
     TEST_ASSERT_EQUAL_UINT32(500U, loc_arbiter_age(&a, LOC_ARB_SIM, after));
 }
 
+static void test_an_epoch_without_a_fix_is_not_a_position(void)
+{
+    /* only a valid location marks gps_loc as new (`Locator.cpp:320-339`) */
+    loc_arbiter_receiver(&a, false, 1000U);
+
+    TEST_ASSERT_FALSE(loc_arbiter_rx_fix(&a, 1000U));
+    TEST_ASSERT_EQUAL_INT(LOC_ARB_NONE, loc_arbiter_pick(&a, 1000U, loc_arbiter_rx_fix(&a, 1000U)));
+    TEST_ASSERT_EQUAL_UINT32(UINT32_MAX, loc_arbiter_age(&a, LOC_ARB_GPS, 1000U));
+}
+
+static void test_an_epoch_with_a_fix_is_a_position(void)
+{
+    loc_arbiter_receiver(&a, true, 1000U);
+
+    TEST_ASSERT_TRUE(loc_arbiter_rx_fix(&a, 1000U));
+    TEST_ASSERT_EQUAL_INT(LOC_ARB_GPS, loc_arbiter_pick(&a, 1000U, loc_arbiter_rx_fix(&a, 1000U)));
+    TEST_ASSERT_EQUAL_UINT32(0U, loc_arbiter_age(&a, LOC_ARB_GPS, 1000U));
+}
+
+static void test_a_receiver_searching_lets_the_phone_in_every_second(void)
+{
+    /*
+     * The receiver awake without a fix, an epoch a second, and the phone
+     * between two of them: the legacy takes the phone every time, since
+     * the receiver never renews gps_loc.
+     */
+    for (uint32_t t = 1000U; t < 11000U; t += 1000U) {
+        loc_arbiter_receiver(&a, false, t);
+        TEST_ASSERT_EQUAL_INT(LOC_ARB_NONE, loc_arbiter_pick(&a, t, loc_arbiter_rx_fix(&a, t)));
+
+        uint32_t p = t + 500U;
+
+        loc_arbiter_feed(&a, LOC_ARB_LNS, p);
+        TEST_ASSERT_EQUAL_INT(LOC_ARB_LNS, loc_arbiter_pick(&a, p, loc_arbiter_rx_fix(&a, p)));
+    }
+}
+
+static void test_a_silent_receiver_with_a_fix_refuses_the_phone_for_six_seconds(void)
+{
+    loc_arbiter_receiver(&a, true, 1000U);
+    TEST_ASSERT_EQUAL_INT(LOC_ARB_GPS, loc_arbiter_pick(&a, 1000U, loc_arbiter_rx_fix(&a, 1000U)));
+
+    /* past the block of the position, the fix alone refuses the phone */
+    loc_arbiter_feed(&a, LOC_ARB_LNS, 3000U);
+    TEST_ASSERT_EQUAL_INT(LOC_ARB_NONE, loc_arbiter_pick(&a, 3000U, loc_arbiter_rx_fix(&a, 3000U)));
+
+    uint32_t edge = 1000U + 6000U;     /* six epochs, written out: not the constant */
+
+    loc_arbiter_feed(&a, LOC_ARB_LNS, edge);
+    TEST_ASSERT_EQUAL_INT(LOC_ARB_NONE, loc_arbiter_pick(&a, edge, loc_arbiter_rx_fix(&a, edge)));
+
+    /* a moment later the word of the receiver has run out */
+    loc_arbiter_feed(&a, LOC_ARB_LNS, edge + 1U);
+    TEST_ASSERT_EQUAL_INT(LOC_ARB_LNS, loc_arbiter_pick(&a, edge + 1U, loc_arbiter_rx_fix(&a, edge + 1U)));
+}
+
+static void test_losing_the_fix_lets_the_phone_in_after_the_block(void)
+{
+    loc_arbiter_receiver(&a, true, 1000U);
+    (void)loc_arbiter_pick(&a, 1000U, loc_arbiter_rx_fix(&a, 1000U));
+
+    /* the fix goes: the pin drops at once, the last position blocks 1.5 s */
+    loc_arbiter_receiver(&a, false, 2000U);
+    loc_arbiter_feed(&a, LOC_ARB_LNS, 2100U);
+    TEST_ASSERT_EQUAL_INT(LOC_ARB_NONE, loc_arbiter_pick(&a, 2100U, loc_arbiter_rx_fix(&a, 2100U)));
+
+    uint32_t open = 1000U + LOC_ARB_GPS_BLOCK_MS;
+
+    loc_arbiter_feed(&a, LOC_ARB_LNS, open);
+    TEST_ASSERT_EQUAL_INT(LOC_ARB_LNS, loc_arbiter_pick(&a, open, loc_arbiter_rx_fix(&a, open)));
+}
+
+static void test_the_last_update_age_is_the_youngest_source(void)
+{
+    /* `Locator::getLastUpdateAge()`: the minimum over the three sources */
+    TEST_ASSERT_EQUAL_UINT32(UINT32_MAX, loc_arbiter_last_age(&a, 1000U));
+
+    loc_arbiter_receiver(&a, true, 1000U);
+    TEST_ASSERT_EQUAL_UINT32(4000U, loc_arbiter_last_age(&a, 5000U));
+
+    /* an epoch without a fix gives no position, and no younger age */
+    loc_arbiter_receiver(&a, false, 4000U);
+    TEST_ASSERT_EQUAL_UINT32(4000U, loc_arbiter_last_age(&a, 5000U));
+
+    /* the phone counts when it arrives, taken or not */
+    loc_arbiter_feed(&a, LOC_ARB_LNS, 4500U);
+    TEST_ASSERT_EQUAL_UINT32(500U, loc_arbiter_last_age(&a, 5000U));
+
+    loc_arbiter_feed(&a, LOC_ARB_SIM, 4900U);
+    TEST_ASSERT_EQUAL_UINT32(100U, loc_arbiter_last_age(&a, 5000U));
+}
+
 static void test_nothing_blows_up_without_an_arbiter(void)
 {
     loc_arbiter_init(NULL);
@@ -184,6 +282,9 @@ static void test_nothing_blows_up_without_an_arbiter(void)
     TEST_ASSERT_EQUAL_INT(LOC_ARB_NONE, loc_arbiter_pick(NULL, 0U, false));
     TEST_ASSERT_EQUAL_UINT32(UINT32_MAX, loc_arbiter_age(NULL, LOC_ARB_GPS, 0U));
     TEST_ASSERT_EQUAL_UINT32(UINT32_MAX, loc_arbiter_age(&a, (enum loc_arb_src)99, 0U));
+    loc_arbiter_receiver(NULL, true, 0U);
+    TEST_ASSERT_FALSE(loc_arbiter_rx_fix(NULL, 0U));
+    TEST_ASSERT_EQUAL_UINT32(UINT32_MAX, loc_arbiter_last_age(NULL, 0U));
 }
 
 int main(void)
@@ -202,6 +303,12 @@ int main(void)
     RUN_TEST(test_a_simulated_ride_at_one_hertz_never_lets_go);
     RUN_TEST(test_the_age_of_each_source);
     RUN_TEST(test_the_clock_wrapping_does_not_unblock_a_source);
+    RUN_TEST(test_an_epoch_without_a_fix_is_not_a_position);
+    RUN_TEST(test_an_epoch_with_a_fix_is_a_position);
+    RUN_TEST(test_a_receiver_searching_lets_the_phone_in_every_second);
+    RUN_TEST(test_a_silent_receiver_with_a_fix_refuses_the_phone_for_six_seconds);
+    RUN_TEST(test_losing_the_fix_lets_the_phone_in_after_the_block);
+    RUN_TEST(test_the_last_update_age_is_the_youngest_source);
     RUN_TEST(test_nothing_blows_up_without_an_arbiter);
 
     return UNITY_END();

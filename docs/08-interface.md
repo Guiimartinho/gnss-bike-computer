@@ -64,7 +64,7 @@ A tela é uma grade de **2 colunas × 7 linhas** (6 no FEC): 57 px por linha com
 
 | Modo | Tela | Conteúdo |
 |---|---|---|
-| CRS | GPS (automática) | quando a última posição tem mais de 6 s (`LOCATOR_MAX_DATA_AGE_MS`) |
+| CRS | GPS (automática) | quando a posição mais nova de qualquer fonte, o receptor, o PC ou o celular, tem mais de 6 s (`LOCATOR_MAX_DATA_AGE_MS`) |
 | CRS | página 1, sem segmento | Dist · Pwr / Speed · Climb / CAD · HRM / SL · VA / Next · Alt / Avg · Score / STC · SOC |
 | CRS | página 1, 1 segmento | 4 linhas de dados, mini-mapa do segmento nas linhas 5–6 e `partner` (ou Next) na 7 |
 | CRS | página 1, 2+ segmentos | SL · HRM e dois segmentos, com mini-mapa e `partner` conforme o estado de cada um |

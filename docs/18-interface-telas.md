@@ -65,7 +65,7 @@ flowchart LR
 | `zephyr_app/include/ui/ui.h` | a API: `ui_init`, `ui_update`, `ui_key`, `ui_tick`, `ui_notify`, `ui_set_mode`, `ui_show`, `ui_set_progress`, `ui_set_theme`; temas, idiomas, teclas, modos, telas e ações |
 | `zephyr_app/include/ui/ui_model.h` | o retrato do estado, sem tipos do Zephyr nem do LVGL; mapas e trilhas chegam projetados pelo modelo em milésimos da janela (`UI_PM`), como o legacy projeta com `regFenLim()` |
 | `zephyr_app/include/ui/ui_fmt.h`, `zephyr_app/src/ui/ui_fmt.c` | números como o legacy: `_fmkstr` (casas truncadas, `---` acima de 100000), `_secjmkstr` (`HH:MM:SS`) e os limites do `cadran` (`---` acima de 6 caracteres) e do `cadranH` (`-----` acima de 9) |
-| `zephyr_app/src/ui/ui_core.c` | tabela de telas, troca de tela, fila de notificações, teclas, trava do menu nos 5 s iniciais, troca para a tela do GNSS com a posição velha |
+| `zephyr_app/src/ui/ui_core.c` | tabela de telas, troca de tela, fila de notificações, teclas, trava do menu nos 5 s iniciais, troca para a tela do GNSS quando nenhuma fonte dá posição há mais de 6 s |
 | `zephyr_app/src/ui/ui_widgets.c`, `ui_fields.c` | barra de estado, cadran, listas, primitivas de desenho; os campos de dados com o formato de cada um |
 | `zephyr_app/src/ui/ui_scr_crs.c`, `ui_scr_modes.c`, `ui_scr_menus.c`, `ui_scr_system.c` | as telas |
 | `zephyr_app/src/ui/ui_theme.c`, `ui_text.c` | as cores por papel nos dois temas; os textos em português e inglês |
@@ -179,7 +179,7 @@ São **44 telas por tema**, 88 imagens em [`docs/telas/`](telas/README.md), onde
 | PRC | modo PRC | Dist, Pot, Vel, Subida, Cad, FC, Incl e VA; o mapa do percurso nas linhas 5 e 6 (azul a percorrer, verde percorrido; no preto e branco, o percorrido em linha fina), o primeiro segmento em magenta, o ciclista e o zoom em metros; Solar e Bat | `VuePRC.cpp:61-96` |
 | PRC sem percurso | nenhum percurso carregado | "Sem percurso" no lugar do mapa | o legacy só registra no log (`VuePRC.cpp:91`) |
 | FEC | modo FEC | Tempo na largura toda, Cad, FC, Score, Zona (tempo em cada zona de potência, com `>` na atual), Pot, RR e o vetor de potência nas 3 últimas linhas; "Conectando" até o rolo mandar o primeiro dado | `VueFEC.cpp:34-90` |
-| GNSS procurando | CRS ou PRC sem fix ou com a posição mais velha que 6 s | céu com os satélites (cor pelo C/N0; no preto e branco, cheio em uso e vazio fora), satélites em uso, modo do GNSS, idade da última posição e segmentos carregados; Hora; Solar e Bat | `VueGPS.cpp:18-43`, com o céu no lugar do texto do `displayGPS2`; o limite é `LOCATOR_MAX_DATA_AGE_MS` (`parameters.h:39`) |
+| GNSS procurando | CRS, PRC ou Zwift sem posição de nenhuma fonte (o receptor, o PC ou o celular) há mais de 6 s | céu com os satélites (cor pelo C/N0; no preto e branco, cheio em uso e vazio fora), satélites em uso, modo do GNSS, idade da última posição e segmentos carregados; Hora; Solar e Bat | `VueGPS.cpp:18-43`, com o céu no lugar do texto do `displayGPS2`; o limite é `LOCATOR_MAX_DATA_AGE_MS` (`parameters.h:39`) |
 | DBG | menu, Modo DBG | modo e fix do GNSS, satélites por sistema, idade e precisão da posição, bateria, carga, temperatura, segmentos, versão e o C/N0 de cada satélite; Hora; Solar e Bat | `VueDebug.cpp`, com os dados do hardware novo |
 
 ### Menus

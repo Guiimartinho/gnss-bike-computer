@@ -57,9 +57,17 @@ struct model_ctx {
     bool recording;                 /**< an activity is being recorded, as published */
 
     /* inputs, as they last arrived */
+    /**
+     * The last epoch of the receiver, or of the PC in ZWIFT: the state the
+     * status bar and the GNSS screen show, whichever source the position
+     * comes from. A position of the phone never lands here.
+     */
     struct app_gnss_fix fix;
     bool have_fix_msg;
-    uint32_t fix_uptime_ms;         /**< uptime of the last valid position */
+    uint32_t fix_uptime_ms;         /**< uptime of the last epoch of fix with a fix */
+    /** The last position the model took, from any source: where the rider is */
+    struct app_gnss_fix pos;
+    bool have_pos;
     /**
      * The last time the receiver gave, with the uptime it came at: the
      * clock of the status bar counts from it, and so does the time of a

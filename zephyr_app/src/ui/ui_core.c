@@ -18,7 +18,8 @@
 #include "ui_internal.h"
 
 /** Legacy LOCATOR_MAX_DATA_AGE_MS */
-#define UI_FIX_MAX_AGE_S        6U
+/** `LOCATOR_MAX_DATA_AGE_MS` of the legacy (`legacy/source/parameters.h:39`) */
+#define UI_POS_MAX_AGE_MS       6000U
 /** Legacy Menuable::propagateEvent(): no menu before 5 s */
 #define UI_MENU_LOCK_MS         5000U
 /** Legacy NotifiableDevice::addNotif() keeps up to 10 */
@@ -308,13 +309,15 @@ void ui_update(const ui_model_t *m, uint32_t now_ms)
     ui_ctx.now_ms = now_ms;
 
     /*
-     * CRS, PRC and ZWIFT show the GNSS screen while the position is too
-     * old, the PC's included (legacy VueCRS::tasksCRS(), VueCRS.cpp:28)
+     * CRS, PRC and ZWIFT show the GNSS screen while the youngest position
+     * of any source, the PC's and the phone's included, is too old: the
+     * `locator.getLastUpdateAge() > LOCATOR_MAX_DATA_AGE_MS` of the legacy
+     * (`legacy/source/vue/VueCRS.cpp:28`, `VuePRC.cpp:33-34`)
      */
     if (((ui_ctx.mode == UI_MODE_CRS) || (ui_ctx.mode == UI_MODE_PRC) ||
          (ui_ctx.mode == UI_MODE_ZWIFT)) &&
         (is_data_page(cur) || (cur == UI_SCREEN_GPS))) {
-        bool stale = (m->status.gnss != UI_GNSS_FIX) || (m->gnss.fix_age_s > UI_FIX_MAX_AGE_S);
+        bool stale = (m->status.pos_age_ms > UI_POS_MAX_AGE_MS);
 
         if (stale && (cur != UI_SCREEN_GPS)) {
             ui_go(UI_SCREEN_GPS);

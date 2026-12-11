@@ -62,6 +62,12 @@ static ui_gnss_mode_t gnss_mode(uint8_t mode)
     }
 }
 
+/** The last position the model took, from any source, if it is recent */
+static bool pos_recent(const struct model_ctx *ctx, uint32_t now)
+{
+    return ctx->have_pos && ((now - ctx->pos.uptime_ms) <= POS_MAX_AGE_MS);
+}
+
 static void fill_status(const struct model_ctx *ctx, ui_model_t *m, uint32_t now)
 {
     ui_status_t *s = &m->status;
@@ -83,12 +89,15 @@ static void fill_status(const struct model_ctx *ctx, ui_model_t *m, uint32_t now
         }
     }
     /*
-     * The legacy logs every location in CRS and PRC, and the PC's in ZWIFT,
-     * whose loop is the same (`legacy/source/model/BoucleZwift.h:38-40`):
-     * recording while they come.
+     * The legacy logs every location in CRS and PRC, the phone's included,
+     * and the PC's in ZWIFT, whose loop is the same
+     * (`legacy/source/model/BoucleZwift.h:38-40`): recording while they come.
      */
-    s->recording = recent && ((ctx->mode == APP_MODE_ID_CRS) || (ctx->mode == APP_MODE_ID_PRC) ||
-                              (ctx->mode == APP_MODE_ID_DBG) || (ctx->mode == APP_MODE_ID_ZWIFT));
+    s->recording = pos_recent(ctx, now) &&
+                   ((ctx->mode == APP_MODE_ID_CRS) || (ctx->mode == APP_MODE_ID_PRC) ||
+                    (ctx->mode == APP_MODE_ID_DBG) || (ctx->mode == APP_MODE_ID_ZWIFT));
+    /* what turns the ride pages into the GNSS screen (`ui_core.c`) */
+    s->pos_age_ms = loc_arbiter_last_age(&ctx->arb, now);
     s->paused = !ctx->act.running;
     s->charge = (ui_charge_t)ctx->power.charge;
     s->batt_pct = ctx->power.gauge ? ctx->power.pct : 0U;
@@ -541,14 +550,17 @@ static void fill_settings(const struct model_ctx *ctx, ui_model_t *m)
  */
 #define UI_MAP_ASPECT_PM    2243U
 
-/** Where the rider is, or NULL while there is no position */
-static bool rider_position(const struct model_ctx *ctx, float *lat, float *lon)
+/**
+ * Where the rider is: the last position the model took, from any source,
+ * for as long as it is recent; false while there is none
+ */
+static bool rider_position(const struct model_ctx *ctx, uint32_t now, float *lat, float *lon)
 {
-    if (!ctx->have_fix_msg || !ctx->fix.fix) {
+    if (!pos_recent(ctx, now)) {
         return false;
     }
-    *lat = (float)((double)ctx->fix.lat_e7 * 1e-7);
-    *lon = (float)((double)ctx->fix.lon_e7 * 1e-7);
+    *lat = (float)((double)ctx->pos.lat_e7 * 1e-7);
+    *lon = (float)((double)ctx->pos.lon_e7 * 1e-7);
 
     return true;
 }
@@ -566,13 +578,13 @@ static ui_pt_t to_ui(struct map_point p)
  * The legacy draws the segments the rider is on or coming to
  * (`Vue::afficheSegment()`), each in its own window centred on the rider.
  */
-static void fill_segments(const struct model_ctx *ctx, ui_model_t *m)
+static void fill_segments(const struct model_ctx *ctx, ui_model_t *m, uint32_t now)
 {
     float lat;
     float lon;
 
     m->nseg = 0U;
-    if (!rider_position(ctx, &lat, &lon)) {
+    if (!rider_position(ctx, now, &lat, &lon)) {
         return;
     }
 
@@ -612,7 +624,7 @@ static void fill_segments(const struct model_ctx *ctx, ui_model_t *m)
 
         out->rider.x = 500;
         out->rider.y = 500;
-        out->course_deg = ctx->fix.fix ? (int16_t)(ctx->fix.course_mdeg / 1000) : UI_ANGLE_UNKNOWN;
+        out->course_deg = (int16_t)(ctx->pos.course_mdeg / 1000);
         m->nseg++;
     }
 }
@@ -655,7 +667,7 @@ static void fill_profile(const struct model_ctx *ctx, ui_model_t *m)
     m->profile.remain_km = m->route.remain_km;
 }
 
-static void fill_route(const struct model_ctx *ctx, ui_model_t *m)
+static void fill_route(const struct model_ctx *ctx, ui_model_t *m, uint32_t now)
 {
     uint16_t span = map_span_m(ctx->zoom);
     uint16_t bar_pm = 0U;
@@ -667,7 +679,7 @@ static void fill_route(const struct model_ctx *ctx, ui_model_t *m)
     float lat;
     float lon;
 
-    if (!parcours_is_loaded() || !rider_position(ctx, &lat, &lon)) {
+    if (!parcours_is_loaded() || !rider_position(ctx, now, &lat, &lon)) {
         return;
     }
 
@@ -696,7 +708,7 @@ static void fill_route(const struct model_ctx *ctx, ui_model_t *m)
     }
     m->route.rider.x = 500;
     m->route.rider.y = 500;
-    m->route.course_deg = (int16_t)(ctx->fix.course_mdeg / 1000);
+    m->route.course_deg = (int16_t)(ctx->pos.course_mdeg / 1000);
 }
 
 void model_ui_fill(const struct model_ctx *ctx, ui_model_t *m)
@@ -718,7 +730,7 @@ void model_ui_fill(const struct model_ctx *ctx, ui_model_t *m)
     fill_sensors(ctx, m);
     fill_nav(ctx, m);
     fill_settings(ctx, m);
-    fill_segments(ctx, m);
-    fill_route(ctx, m);
+    fill_segments(ctx, m, now);
+    fill_route(ctx, m, now);
     fill_profile(ctx, m);
 }

@@ -36,6 +36,39 @@ uint32_t loc_arbiter_age(const struct loc_arbiter *a, enum loc_arb_src src, uint
     return now_ms - a->seen_ms[src];
 }
 
+void loc_arbiter_receiver(struct loc_arbiter *a, bool fix, uint32_t now_ms)
+{
+    if (a == NULL) {
+        return;
+    }
+
+    a->rx_ms = now_ms;
+    a->rx_fix = fix;
+    if (fix) {
+        loc_arbiter_feed(a, LOC_ARB_GPS, now_ms);
+    }
+}
+
+bool loc_arbiter_rx_fix(const struct loc_arbiter *a, uint32_t now_ms)
+{
+    return (a != NULL) && a->rx_fix && ((now_ms - a->rx_ms) <= LOC_ARB_RX_FIX_MS);
+}
+
+uint32_t loc_arbiter_last_age(const struct loc_arbiter *a, uint32_t now_ms)
+{
+    uint32_t age = UINT32_MAX;
+
+    for (uint32_t s = (uint32_t)LOC_ARB_GPS; s <= (uint32_t)LOC_ARB_SIM; s++) {
+        uint32_t one = loc_arbiter_age(a, (enum loc_arb_src)s, now_ms);
+
+        if (one < age) {
+            age = one;
+        }
+    }
+
+    return age;
+}
+
 /** Take the "arrived and not yet used" mark of one source */
 static bool take(struct loc_arbiter *a, enum loc_arb_src src)
 {

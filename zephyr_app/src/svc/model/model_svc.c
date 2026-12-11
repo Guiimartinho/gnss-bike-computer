@@ -224,9 +224,12 @@ static void ride_open(void)
     /*
      * The position of the source before means nothing to the new ride: the
      * status bar shows the GNSS off, and the pages wait on the GNSS screen,
-     * until the first position of the new source (the PC in ZWIFT).
+     * until the first position of the new source (the PC in ZWIFT). The
+     * arbiter starts over too, so its ages hold nothing from before.
      */
     ctx.have_fix_msg = false;
+    ctx.have_pos = false;
+    loc_arbiter_init(&ctx.arb);
     publish_activity(ACTIVITY_EVENT_NONE, false);
     LOG_INF("a new ride starts");
 }
@@ -563,25 +566,48 @@ static void on_fix(const struct app_gnss_fix *f)
         return;     /* the ride closed with the card going to the PC */
     }
 
+    bool zwift = (ctx.mode == APP_MODE_ID_ZWIFT);
+
+    /*
+     * The state the status bar and the GNSS screen show: the receiver's
+     * own, whichever source the position comes from, or the PC's in ZWIFT,
+     * which rides on the PC alone. A position of the phone says nothing of
+     * the receiver and never lands here.
+     */
+    if (!f->phone && (f->sim == zwift)) {
+        ctx.fix = *f;
+        ctx.have_fix_msg = true;
+        if (f->fix) {
+            ctx.fix_uptime_ms = f->uptime_ms;
+        }
+    }
+    if (!zwift && f->time_valid) {
+        /*
+         * The date of the ride follows the receiver's time even while no
+         * position is taken, as the legacy's does
+         * (`legacy/source/model/Locator.cpp:236-240`)
+         */
+        attitude_update_datetime(&ctx.rx_date);
+    }
+
     /*
      * Which source the model listens to is the rule of the legacy, in
      * `model/loc_arbiter.c` with its own tests: a simulated ride wins and
      * holds the floor for two seconds between its frames, so the receiver
-     * cannot slip a position in and make the bike jump.
+     * cannot slip a position in and make the bike jump; an epoch of the
+     * receiver is a position only with a fix, and the phone is heard only
+     * while the receiver has none.
      */
-    enum loc_arb_src fed = LOC_ARB_GPS;
-
     if (f->sim) {
-        fed = LOC_ARB_SIM;
+        loc_arbiter_feed(&ctx.arb, LOC_ARB_SIM, now);
     } else if (f->phone) {
         /* the phone, over the Location and Navigation service */
-        fed = LOC_ARB_LNS;
+        loc_arbiter_feed(&ctx.arb, LOC_ARB_LNS, now);
     } else {
-        /* the receiver of this device */
+        loc_arbiter_receiver(&ctx.arb, f->fix, now);
     }
-    loc_arbiter_feed(&ctx.arb, fed, now);
 
-    enum loc_arb_src src = loc_arbiter_pick(&ctx.arb, now, ctx.have_fix_msg && ctx.fix.fix);
+    enum loc_arb_src src = loc_arbiter_pick(&ctx.arb, now, loc_arbiter_rx_fix(&ctx.arb, now));
 
     if (src == LOC_ARB_NONE) {
         return;
@@ -594,14 +620,12 @@ static void on_fix(const struct app_gnss_fix *f)
      * bar, and an epoch of the receiver caught on the way into ZWIFT does
      * not land in the ride of the PC.
      */
-    bool zwift = (ctx.mode == APP_MODE_ID_ZWIFT);
-
     if (zwift != (src == LOC_ARB_SIM)) {
         return;
     }
 
-    ctx.fix = *f;
-    ctx.have_fix_msg = true;
+    ctx.pos = *f;
+    ctx.have_pos = true;
 
     if (zwift) {
         /*
@@ -617,17 +641,9 @@ static void on_fix(const struct app_gnss_fix *f)
         date.secj += f->sim_secj;
         date.timestamp = f->uptime_ms;
         attitude_update_datetime(&date);
-    } else if (f->time_valid) {
-        attitude_update_datetime(&ctx.rx_date);
-    } else {
-        /* a position with no time: the date of the ride stays as it was */
     }
     if (!f->fix) {
-        return;
-    }
-    if (!f->phone) {
-        /* the receiver's own fix, or the PC's in ZWIFT, ages the status bar */
-        ctx.fix_uptime_ms = f->uptime_ms;
+        return;     /* never: only a position with a fix is fed */
     }
 
     loc_data_t loc;

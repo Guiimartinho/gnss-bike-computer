@@ -136,6 +136,11 @@ typedef struct {
     bool paused;            /**< the timer is held: the bike is still */
     ui_charge_t charge;
     uint8_t batt_pct;
+    /**
+     * Age of the youngest position of any source, the receiver, the PC or
+     * the phone, refused ones included; UINT32_MAX before the first
+     */
+    uint32_t pos_age_ms;
 } ui_status_t;
 
 /**
